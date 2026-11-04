@@ -1,0 +1,19 @@
+# Changelog
+
+All notable changes to `family-app` are documented in this file.
+Versioning follows the project's `X.Y.Z` scheme:
+- **X:** New application module added to the suite
+- **Y:** New feature or enhancement added
+- **Z:** Bug fixes, patches, or minor maintenance
+
+## [0.1.1] - 2026-11-04
+### Fixed
+- Resolved `ModuleNotFoundError: No module named 'app'` when invoking `pytest` directly by adding `pythonpath = ["."]` to `pyproject.toml`.
+
+## [0.1.0] - 2026-11-04
+### Added
+- Initial project structure using Flask Application Factory pattern (`app/__init__.py`, `app/config.py`, `app/extensions.py`).
+- Healthcheck endpoint (`GET /health`) returning service status and version metadata.
+- Production-ready `Dockerfile` with Gunicorn and non-root user execution.
+- `docker-compose.yml` supporting connection to an existing host PostgreSQL server by default, plus an optional `standalone` profile for self-contained deployments.
+- `pytest` test suite and fixtures (`tests/conftest.py`, `tests/test_factory.py`).
