@@ -1,0 +1,39 @@
+services:
+  family-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: family-app
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "${APP_PORT:-5000}:5000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - family-net
+
+  # Optional standalone PostgreSQL container for GitHub forks / isolated testing.
+  # Start with: docker compose --profile standalone up -d
+  family-db:
+    image: postgres:16-alpine
+    container_name: family-app-db
+    restart: unless-stopped
+    profiles:
+      - standalone
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-family_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-family_password}
+      POSTGRES_DB: ${POSTGRES_DB:-family_app}
+    volumes:
+      - family_db_data:/var/lib/postgresql/data
+    networks:
+      - family-net
+
+networks:
+  family-net:
+    driver: bridge
+
+volumes:
+  family_db_data:
