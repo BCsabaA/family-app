@@ -6,6 +6,14 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [0.2.0] - 2026-11-04
+### Added
+- `User` database model (`core_users` table) with salted password hashing (`Werkzeug`).
+- Automatic initial Admin bootstrap (`ensure_initial_admin`) from `.env` variables and `flask admin` CLI commands (`init-db`, `create-user`).
+- Authentication blueprint (`/login`, `/logout`, `/change-password`) and protected Desktop landing route (`/`).
+- Bootstrap 5 dark-mode Web OS login screen, bottom taskbar, and password change modal.
+- Automated authentication and CLI test suite (`tests/test_auth.py`).
+
 ## [0.1.1] - 2026-11-04
 ### Fixed
 - Resolved `ModuleNotFoundError: No module named 'app'` when invoking `pytest` directly by adding `pythonpath = ["."]` to `pyproject.toml`.

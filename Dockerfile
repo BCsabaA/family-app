@@ -18,8 +18,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy project files
 COPY . .
 
-# Create a non-root user for security
-RUN useradd -m appuser && chown -R appuser:appuser /app
+# Make entrypoint executable and set non-root user
+RUN chmod +x /app/docker-entrypoint.sh && \
+    useradd -m appuser && chown -R appuser:appuser /app
 USER appuser
 
 EXPOSE 5000
@@ -27,4 +28,5 @@ EXPOSE 5000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
     CMD curl -f http://localhost:5000/health || exit 1
 
-CMD ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "3", "wsgi:app"]
+ENTRYPOINT ["/app/docker-entrypoint.sh"]
+

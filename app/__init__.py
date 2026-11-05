@@ -1,8 +1,10 @@
 """Application Factory for family-app."""
 import os
 from flask import Flask, jsonify
+from app.cli import register_cli
 from app.config import config_by_name
 from app.extensions import csrf, db, login_manager, migrate
+from app.models.user import User
 
 
 def create_app(config_name: str | None = None) -> Flask:
@@ -19,10 +21,19 @@ def create_app(config_name: str | None = None) -> Flask:
     login_manager.init_app(app)
     csrf.init_app(app)
 
-    # Temporary user_loader placeholder for v0.1.0 (replaced by User model in v0.2.0)
     @login_manager.user_loader
-    def load_user(user_id: str):
-        return None
+    def load_user(user_id: str) -> User | None:
+        return db.session.get(User, int(user_id))
+
+    # Register CLI commands
+    register_cli(app)
+
+    # Register Blueprints
+    from app.blueprints.auth import auth_bp
+    from app.blueprints.desktop import desktop_bp
+
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(desktop_bp)
 
     # System healthcheck endpoint for Docker & monitoring
     @app.route("/health", methods=["GET"])
@@ -31,9 +42,10 @@ def create_app(config_name: str | None = None) -> Flask:
             {
                 "status": "ok",
                 "app": app.config.get("APP_NAME", "family-app"),
-                "version": app.config.get("APP_VERSION", "0.1.0"),
+                "version": app.config.get("APP_VERSION", "0.2.0"),
                 "environment": config_name,
             }
         ), 200
 
     return app
+
