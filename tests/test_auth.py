@@ -1,4 +1,4 @@
-"""Unit and integration tests for v0.2.0 authentication and user management."""
+"""Unit and integration tests for authentication and user management."""
 from app.cli import ensure_initial_admin
 from app.extensions import db
 from app.models.user import User
@@ -85,7 +85,8 @@ def test_login_and_logout_flow(client, app):
         follow_redirects=True,
     )
     assert ok_resp.status_code == 200
-    assert b"Welcome, Csabi!" in ok_resp.data
+    assert b"Welcome back, Csabi!" in ok_resp.data
+    assert b"Csabi's Desktop" in ok_resp.data
 
     # Logout
     logout_resp = client.post("/logout", follow_redirects=True)

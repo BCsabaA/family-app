@@ -42,7 +42,7 @@ def create_app(config_name: str | None = None) -> Flask:
             {
                 "status": "ok",
                 "app": app.config.get("APP_NAME", "family-app"),
-                "version": app.config.get("APP_VERSION", "0.2.0"),
+                "version": app.config.get("APP_VERSION", "0.3.0"),
                 "environment": config_name,
             }
         ), 200

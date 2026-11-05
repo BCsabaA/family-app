@@ -6,6 +6,14 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [0.3.0] - 2026-11-05
+### Added
+- `Application` (`core_applications`), `Permission` (`core_permissions`), and `UserBookmark` (`core_user_bookmarks`) database models.
+- Role-Based Access Control (RBAC) decorators (`@admin_required`, `@require_permission`) with automatic `WRITE` enforcement on mutating HTTP requests.
+- Automatic seeding of built-in core applications (`admin`, `docs`) during `flask admin init-db`.
+- Customizable "Web OS" Desktop interface with permission-filtered system app icons, private user bookmarks CRUD (`add`, `edit`, `delete`), new-tab launching (`target="_blank"`), and 5 selectable desktop themes.
+- Comprehensive RBAC and Desktop test suite (`tests/test_desktop_rbac.py`).
+
 ## [0.2.0] - 2026-11-04
 ### Added
 - `User` database model (`core_users` table) with salted password hashing (`Werkzeug`).

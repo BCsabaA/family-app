@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="en" data-bs-theme="dark">
+{% set active_theme = current_user.desktop_theme if current_user.is_authenticated and current_user.desktop_theme else 'default-dark' %}
+<html lang="en" data-bs-theme="{{ 'light' if active_theme == 'clean-light' else 'dark' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,25 +11,110 @@
         body {
             min-height: 100vh;
             margin: 0;
+            padding-bottom: 64px;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            transition: background 0.3s ease;
+        }
+        body.theme-default-dark {
             background: radial-gradient(circle at top left, #1e293b 0%, #0f172a 60%, #020617 100%);
             color: #f8fafc;
-            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        }
+        body.theme-ocean-blue {
+            background: radial-gradient(circle at top right, #0284c7 0%, #0f172a 65%, #020617 100%);
+            color: #f8fafc;
+        }
+        body.theme-emerald-forest {
+            background: radial-gradient(circle at top left, #065f46 0%, #064e3b 45%, #022c22 100%);
+            color: #f8fafc;
+        }
+        body.theme-sunset-amber {
+            background: radial-gradient(circle at top center, #7c2d12 0%, #31102f 60%, #090d16 100%);
+            color: #f8fafc;
+        }
+        body.theme-clean-light {
+            background: linear-gradient(135deg, #e0f2fe 0%, #f1f5f9 55%, #e2e8f0 100%);
+            color: #0f172a;
         }
         .glass-panel {
             background: rgba(30, 41, 59, 0.78);
             backdrop-filter: blur(12px);
             border: 1px solid rgba(255, 255, 255, 0.12);
         }
+        body.theme-clean-light .glass-panel {
+            background: rgba(255, 255, 255, 0.85);
+            border: 1px solid rgba(15, 23, 42, 0.12);
+            color: #0f172a;
+        }
+        .desktop-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 1.1rem;
+        }
+        .desktop-tile {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 1rem 0.6rem;
+            border-radius: 1rem;
+            text-decoration: none;
+            color: inherit;
+            transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+            user-select: none;
+        }
+        .desktop-tile:hover {
+            transform: translateY(-4px);
+            background: rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+        }
+        body.theme-clean-light .desktop-tile:hover {
+            background: rgba(15, 23, 42, 0.06);
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.1);
+        }
+        .desktop-icon-circle {
+            width: 60px;
+            height: 60px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.85rem;
+            color: #ffffff;
+            margin-bottom: 0.55rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+        }
+        .desktop-tile-title {
+            font-size: 0.84rem;
+            font-weight: 600;
+            line-height: 1.25;
+            max-width: 110px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .tile-actions {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            opacity: 0;
+            transition: opacity 0.15s ease;
+        }
+        .desktop-tile-wrapper:hover .tile-actions {
+            opacity: 1;
+        }
         .taskbar {
-            height: 52px;
-            background: rgba(15, 23, 42, 0.88);
+            height: 54px;
+            background: rgba(15, 23, 42, 0.9);
             backdrop-filter: blur(14px);
             border-top: 1px solid rgba(255, 255, 255, 0.12);
+            color: #f8fafc;
         }
     </style>
     {% block extra_head %}{% endblock %}
 </head>
-<body class="d-flex flex-column">
+<body class="d-flex flex-column theme-{{ active_theme }}">
     {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
             <div class="position-fixed top-0 end-0 p-3" style="z-index: 1080; max-width: 420px;">

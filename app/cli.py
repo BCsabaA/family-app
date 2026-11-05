@@ -1,9 +1,33 @@
-"""Flask CLI commands and initial admin bootstrap utilities."""
+"""Flask CLI commands and initial admin/app bootstrap utilities."""
 import click
 from flask import Flask, current_app
 from sqlalchemy.exc import OperationalError, ProgrammingError
 from app.extensions import db
+from app.models.application import Application
 from app.models.user import User
+
+DEFAULT_CORE_APPS = [
+    {
+        "slug": "admin",
+        "name": "Admin & Settings",
+        "description": "Manage users, applications, and access permissions",
+        "app_type": "internal",
+        "target_url": "/admin",
+        "icon_class": "bi-sliders",
+        "icon_color": "#0d6efd",
+        "default_sort_order": 10,
+    },
+    {
+        "slug": "docs",
+        "name": "Documentation",
+        "description": "System specification, setup guide, and changelog",
+        "app_type": "internal",
+        "target_url": "/docs",
+        "icon_class": "bi-book-half",
+        "icon_color": "#198754",
+        "default_sort_order": 20,
+    },
+]
 
 
 def ensure_initial_admin() -> User | None:
@@ -33,6 +57,25 @@ def ensure_initial_admin() -> User | None:
     return admin
 
 
+def ensure_default_apps() -> list[Application]:
+    """Seed built-in core applications if they do not exist yet."""
+    created_apps: list[Application] = []
+    try:
+        for app_data in DEFAULT_CORE_APPS:
+            existing = db.session.scalar(
+                db.select(Application).filter_by(slug=app_data["slug"])
+            )
+            if existing is None:
+                new_app = Application(**app_data)
+                db.session.add(new_app)
+                created_apps.append(new_app)
+        if created_apps:
+            db.session.commit()
+    except (OperationalError, ProgrammingError):
+        db.session.rollback()
+    return created_apps
+
+
 def register_cli(app: Flask) -> None:
     """Register custom Flask CLI commands under `flask admin`."""
 
@@ -42,13 +85,16 @@ def register_cli(app: Flask) -> None:
 
     @admin_cli.command("init-db")
     def init_db_command():
-        """Create database tables and bootstrap the initial admin user."""
+        """Create database tables and bootstrap the initial admin user and default apps."""
         db.create_all()
-        created = ensure_initial_admin()
-        if created:
-            click.echo(f"Initialized database and created initial admin: '{created.username}'.")
+        created_admin = ensure_initial_admin()
+        created_apps = ensure_default_apps()
+        if created_admin:
+            click.echo(f"Initialized database and created initial admin: '{created_admin.username}'.")
         else:
             click.echo("Database tables verified. Users already exist.")
+        if created_apps:
+            click.echo(f"Seeded {len(created_apps)} default core application(s).")
 
     @admin_cli.command("create-user")
     @click.option("--username", required=True, help="Unique login username.")
