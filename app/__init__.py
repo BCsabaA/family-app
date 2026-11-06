@@ -29,11 +29,15 @@ def create_app(config_name: str | None = None) -> Flask:
     register_cli(app)
 
     # Register Blueprints
+    from app.blueprints.admin import admin_bp
     from app.blueprints.auth import auth_bp
     from app.blueprints.desktop import desktop_bp
+    from app.blueprints.docs import docs_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(desktop_bp)
+    app.register_blueprint(admin_bp)
+    app.register_blueprint(docs_bp)
 
     # System healthcheck endpoint for Docker & monitoring
     @app.route("/health", methods=["GET"])
@@ -42,10 +46,9 @@ def create_app(config_name: str | None = None) -> Flask:
             {
                 "status": "ok",
                 "app": app.config.get("APP_NAME", "family-app"),
-                "version": app.config.get("APP_VERSION", "0.3.0"),
+                "version": app.config.get("APP_VERSION", "0.5.0"),
                 "environment": config_name,
             }
         ), 200
 
     return app
-

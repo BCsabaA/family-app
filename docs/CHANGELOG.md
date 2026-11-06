@@ -6,6 +6,21 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [0.5.0] - 2026-11-06
+### Added
+- Built-in Documentation application (`/docs` and `/docs/<slug>`) protected by `@require_permission("docs", "READ")`.
+- Dynamic Markdown discovery and HTML rendering (`fenced_code`, `tables`, `toc`) from the repository's `/docs/*.md` files (`SPECIFICATION.md`, `ARCHITECTURE.md`, `SETUP.md`, `CHANGELOG.md`).
+- GitHub Actions CI workflow (`.github/workflows/ci.yml`) running `pytest` with coverage reporting on push and pull requests.
+- Automated test suite for the Documentation module (`tests/test_docs.py`).
+
+## [0.4.0] - 2026-11-05
+### Added
+- Admin & Settings application blueprint (`/admin`) restricted via `@admin_required`.
+- User Management UI and endpoints (list, create, edit profile, password reset, active/admin status toggles, and self-lockout protection).
+- Application & Shared Link Registry (create, edit, and delete internal modules or shared external shortcuts, with deletion protection for core system apps `admin` and `docs`).
+- Interactive RBAC Permission Matrix allowing bulk assignment of `NONE` (0), `READ` (1), and `WRITE` (2) access levels per user and application.
+- Automated test suite for Admin & Settings functionality (`tests/test_admin.py`).
+
 ## [0.3.0] - 2026-11-05
 ### Added
 - `Application` (`core_applications`), `Permission` (`core_permissions`), and `UserBookmark` (`core_user_bookmarks`) database models.

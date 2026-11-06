@@ -1,0 +1,271 @@
+"""Admin & Settings routes (User management, Application registry, Permission Matrix)."""
+import re
+from flask import abort, flash, redirect, render_template, request, url_for
+from flask_login import current_user
+from app.blueprints.admin import admin_bp
+from app.blueprints.desktop.routes import POPULAR_ICONS, _normalize_url
+from app.decorators import admin_required
+from app.extensions import db
+from app.models.application import Application
+from app.models.permission import ACCESS_NONE, ACCESS_READ, ACCESS_WRITE, Permission
+from app.models.user import User
+
+PROTECTED_CORE_SLUGS = {"admin", "docs"}
+SLUG_PATTERN = re.compile(r"[^a-z0-9-]+")
+
+
+def _sanitize_slug(raw_slug: str) -> str:
+    """Normalize a string into a URL-safe lowercase slug."""
+    cleaned = raw_slug.strip().lower().replace("_", "-").replace(" ", "-")
+    return SLUG_PATTERN.sub("", cleaned).strip("-")
+
+
+@admin_bp.route("", methods=["GET"])
+@admin_bp.route("/", methods=["GET"])
+@admin_required
+def index():
+    """Render the Admin & Settings dashboard (Users, Apps, Permission Matrix)."""
+    users = db.session.scalars(db.select(User).order_by(User.id.asc())).all()
+    applications = db.session.scalars(
+        db.select(Application).order_by(
+            Application.default_sort_order.asc(), Application.name.asc()
+        )
+    ).all()
+
+    all_perms = db.session.scalars(db.select(Permission)).all()
+    perm_matrix: dict[tuple[int, int], int] = {
+        (p.user_id, p.app_id): p.access_level for p in all_perms
+    }
+
+    return render_template(
+        "admin/index.html",
+        users=users,
+        applications=applications,
+        perm_matrix=perm_matrix,
+        popular_icons=POPULAR_ICONS,
+        protected_slugs=PROTECTED_CORE_SLUGS,
+    )
+
+
+@admin_bp.route("/users/create", methods=["POST"])
+@admin_required
+def create_user():
+    """Create a new user account."""
+    username = request.form.get("username", "").strip()
+    display_name = request.form.get("display_name", "").strip()
+    password = request.form.get("password", "")
+    is_admin = bool(request.form.get("is_admin"))
+    is_active = bool(request.form.get("is_active", "1"))
+
+    if not username:
+        flash("Username is required.", "warning")
+        return redirect(url_for("admin.index"))
+
+    if len(password) < 6:
+        flash("Password must be at least 6 characters long.", "warning")
+        return redirect(url_for("admin.index"))
+
+    existing = db.session.scalar(db.select(User).filter_by(username=username))
+    if existing is not None:
+        flash(f"Username '{username}' is already taken.", "danger")
+        return redirect(url_for("admin.index"))
+
+    user = User(
+        username=username[:64],
+        display_name=(display_name or username)[:120],
+        is_admin=is_admin,
+        is_active=is_active,
+    )
+    user.set_password(password)
+    db.session.add(user)
+    db.session.commit()
+
+    flash(f"User '{user.username}' created successfully.", "success")
+    return redirect(url_for("admin.index"))
+
+
+@admin_bp.route("/users/<int:user_id>/edit", methods=["POST"])
+@admin_required
+def edit_user(user_id: int):
+    """Update user profile, role, active status, and optionally reset password."""
+    user = db.session.get(User, user_id)
+    if user is None:
+        abort(404)
+
+    display_name = request.form.get("display_name", "").strip()
+    new_password = request.form.get("new_password", "")
+    is_admin = bool(request.form.get("is_admin"))
+    is_active = bool(request.form.get("is_active"))
+
+    # Prevent the active admin from locking themselves out
+    if user.id == current_user.id and (not is_admin or not is_active):
+        flash("You cannot remove admin privileges or deactivate your own account.", "danger")
+        return redirect(url_for("admin.index"))
+
+    if display_name:
+        user.display_name = display_name[:120]
+
+    user.is_admin = is_admin
+    user.is_active = is_active
+
+    if new_password:
+        if len(new_password) < 6:
+            flash("New password must be at least 6 characters long.", "warning")
+            return redirect(url_for("admin.index"))
+        user.set_password(new_password)
+
+    db.session.commit()
+    flash(f"Updated user '{user.username}'.", "success")
+    return redirect(url_for("admin.index"))
+
+
+@admin_bp.route("/apps/create", methods=["POST"])
+@admin_required
+def create_app_entry():
+    """Register a new internal application module or shared external shortcut."""
+    name = request.form.get("name", "").strip()
+    raw_slug = request.form.get("slug", "").strip() or name
+    slug = _sanitize_slug(raw_slug)
+    description = request.form.get("description", "").strip()
+    app_type = request.form.get("app_type", "external").strip().lower()
+    if app_type not in ("internal", "external"):
+        app_type = "external"
+
+    raw_url = request.form.get("target_url", "").strip()
+    target_url = _normalize_url(raw_url) if app_type == "external" else raw_url
+    icon_class = request.form.get("icon_class", "bi-app-indicator").strip() or "bi-app-indicator"
+    icon_color = request.form.get("icon_color", "#0d6efd").strip() or "#0d6efd"
+    default_sort_order = request.form.get("default_sort_order", 100, type=int)
+    is_active = bool(request.form.get("is_active", "1"))
+
+    if not name or not slug or not target_url:
+        flash("Application name, valid slug, and target URL are required.", "warning")
+        return redirect(url_for("admin.index"))
+
+    existing = db.session.scalar(db.select(Application).filter_by(slug=slug))
+    if existing is not None:
+        flash(f"An application with slug '{slug}' already exists.", "danger")
+        return redirect(url_for("admin.index"))
+
+    app_entry = Application(
+        slug=slug[:64],
+        name=name[:120],
+        description=description[:255] if description else None,
+        app_type=app_type,
+        target_url=target_url[:512],
+        icon_class=icon_class[:64],
+        icon_color=icon_color[:32],
+        default_sort_order=default_sort_order if default_sort_order is not None else 100,
+        is_active=is_active,
+    )
+    db.session.add(app_entry)
+    db.session.commit()
+
+    flash(f"Registered application '{app_entry.name}' ({app_entry.slug}).", "success")
+    return redirect(url_for("admin.index"))
+
+
+@admin_bp.route("/apps/<int:app_id>/edit", methods=["POST"])
+@admin_required
+def edit_app_entry(app_id: int):
+    """Update an existing application or shared external link."""
+    app_entry = db.session.get(Application, app_id)
+    if app_entry is None:
+        abort(404)
+
+    name = request.form.get("name", "").strip()
+    description = request.form.get("description", "").strip()
+    app_type = request.form.get("app_type", app_entry.app_type).strip().lower()
+    if app_type not in ("internal", "external"):
+        app_type = app_entry.app_type
+
+    raw_url = request.form.get("target_url", "").strip()
+    target_url = _normalize_url(raw_url) if app_type == "external" else raw_url
+    icon_class = request.form.get("icon_class", app_entry.icon_class).strip() or "bi-app-indicator"
+    icon_color = request.form.get("icon_color", app_entry.icon_color).strip() or "#0d6efd"
+    default_sort_order = request.form.get(
+        "default_sort_order", app_entry.default_sort_order, type=int
+    )
+    is_active = bool(request.form.get("is_active"))
+
+    if app_entry.slug == "admin" and not is_active:
+        flash("The core Admin application cannot be deactivated.", "danger")
+        return redirect(url_for("admin.index"))
+
+    if not name or not target_url:
+        flash("Application name and target URL cannot be empty.", "warning")
+        return redirect(url_for("admin.index"))
+
+    app_entry.name = name[:120]
+    app_entry.description = description[:255] if description else None
+    app_entry.app_type = app_type
+    app_entry.target_url = target_url[:512]
+    app_entry.icon_class = icon_class[:64]
+    app_entry.icon_color = icon_color[:32]
+    app_entry.default_sort_order = (
+        default_sort_order if default_sort_order is not None else app_entry.default_sort_order
+    )
+    app_entry.is_active = is_active
+
+    db.session.commit()
+    flash(f"Updated application '{app_entry.name}'.", "success")
+    return redirect(url_for("admin.index"))
+
+
+@admin_bp.route("/apps/<int:app_id>/delete", methods=["POST"])
+@admin_required
+def delete_app_entry(app_id: int):
+    """Delete a non-protected application or shared external link."""
+    app_entry = db.session.get(Application, app_id)
+    if app_entry is None:
+        abort(404)
+
+    if app_entry.slug in PROTECTED_CORE_SLUGS:
+        flash(f"Core system application '{app_entry.name}' cannot be deleted.", "danger")
+        return redirect(url_for("admin.index")), 400
+
+    name = app_entry.name
+    db.session.delete(app_entry)
+    db.session.commit()
+    flash(f"Deleted application '{name}'.", "info")
+    return redirect(url_for("admin.index"))
+
+
+@admin_bp.route("/permissions/update", methods=["POST"])
+@admin_required
+def update_permissions():
+    """Bulk-update per-user, per-application RBAC access levels from the Permission Matrix."""
+    users = db.session.scalars(db.select(User).filter_by(is_admin=False)).all()
+    applications = db.session.scalars(db.select(Application)).all()
+
+    existing_perms = {
+        (p.user_id, p.app_id): p
+        for p in db.session.scalars(db.select(Permission)).all()
+    }
+
+    valid_levels = {ACCESS_NONE, ACCESS_READ, ACCESS_WRITE}
+
+    for user in users:
+        for app_item in applications:
+            field_name = f"perm_{user.id}_{app_item.id}"
+            if field_name not in request.form:
+                continue
+
+            raw_level = request.form.get(field_name, "0", type=int)
+            level = raw_level if raw_level in valid_levels else ACCESS_NONE
+            key = (user.id, app_item.id)
+
+            if key in existing_perms:
+                existing_perms[key].access_level = level
+            elif level > ACCESS_NONE:
+                db.session.add(
+                    Permission(
+                        user_id=user.id,
+                        app_id=app_item.id,
+                        access_level=level,
+                    )
+                )
+
+    db.session.commit()
+    flash("Permission matrix updated successfully.", "success")
+    return redirect(url_for("admin.index"))

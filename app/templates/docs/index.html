@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}Documentation — family-app{% endblock %}
+
+{% block extra_head %}
+<style>
+    .doc-content h1 {
+        font-size: 1.75rem;
+        font-weight: 700;
+        margin-bottom: 1rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+    }
+    .doc-content h2 {
+        font-size: 1.35rem;
+        font-weight: 600;
+        margin-top: 1.75rem;
+        margin-bottom: 0.75rem;
+        color: #38bdf8;
+    }
+    body.theme-clean-light .doc-content h2 {
+        color: #0284c7;
+    }
+    .doc-content h3 {
+        font-size: 1.1rem;
+        font-weight: 600;
+        margin-top: 1.25rem;
+    }
+    .doc-content pre {
+        background: rgba(15, 23, 42, 0.85);
+        color: #e2e8f0;
+        padding: 1rem;
+        border-radius: 0.75rem;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        overflow-x: auto;
+    }
+    .doc-content code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .doc-content table {
+        width: 100%;
+        margin-bottom: 1.25rem;
+        border-collapse: collapse;
+    }
+    .doc-content table th,
+    .doc-content table td {
+        padding: 0.6rem 0.85rem;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+    body.theme-clean-light .doc-content table th,
+    body.theme-clean-light .doc-content table td {
+        border-color: rgba(15, 23, 42, 0.15);
+    }
+    .doc-nav-link {
+        display: flex;
+        align-items: center;
+        padding: 0.65rem 0.9rem;
+        border-radius: 0.75rem;
+        text-decoration: none;
+        color: inherit;
+        font-weight: 500;
+        transition: background 0.15s ease;
+    }
+    .doc-nav-link:hover {
+        background: rgba(255, 255, 255, 0.08);
+    }
+    .doc-nav-link.active {
+        background: rgba(25, 135, 84, 0.25);
+        border: 1px solid rgba(25, 135, 84, 0.5);
+        font-weight: 600;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4 px-3 px-lg-5">
+    <!-- Top Header -->
+    <div class="glass-panel rounded-4 p-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="rounded-4 bg-success d-flex align-items-center justify-content-center text-white shadow" style="width: 52px; height: 52px;">
+                <i class="bi bi-book-half fs-3"></i>
+            </div>
+            <div>
+                <h1 class="h4 fw-bold mb-1">System Documentation</h1>
+                <p class="small opacity-75 mb-0">Live documentation rendered directly from repository <code>/docs/*.md</code> files</p>
+            </div>
+        </div>
+        <div>
+            <a href="{{ url_for('desktop.index') }}" class="btn btn-sm btn-outline-light px-3 py-2">
+                <i class="bi bi-window-desktop me-1"></i> Desktop
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Sidebar Navigation -->
+        <div class="col-12 col-md-4 col-lg-3">
+            <div class="glass-panel rounded-4 p-3">
+                <h2 class="h6 text-uppercase fw-bold opacity-75 px-2 mb-3">
+                    <i class="bi bi-folder2-open me-2 text-success"></i>Documents
+                </h2>
+                <nav class="d-flex flex-column gap-1">
+                    {% for doc in documents %}
+                        <a href="{{ url_for('docs.index', doc_slug=doc.slug) }}"
+                           class="doc-nav-link {% if active_doc and active_doc.slug == doc.slug %}active{% endif %}">
+                            <i class="bi bi-file-earmark-text me-2 text-success"></i>
+                            <span>{{ doc.title }}</span>
+                            <span class="ms-auto small opacity-50"><code>{{ doc.filename }}</code></span>
+                        </a>
+                    {% endfor %}
+                </nav>
+            </div>
+        </div>
+
+        <!-- Rendered Markdown Content -->
+        <div class="col-12 col-md-8 col-lg-9">
+            <article class="glass-panel rounded-4 p-4 p-lg-5 doc-content">
+                {{ rendered_html | safe }}
+            </article>
+        </div>
+    </div>
+</div>
+{% endblock %}
