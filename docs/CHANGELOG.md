@@ -6,6 +6,11 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [1.0.1] - 2026-11-06
+### Fixed
+- Hardened user creation in `/admin/users/create` with case-insensitive duplicate username validation, explicit boolean switch parsing (`_is_truthy`), and `IntegrityError` session rollback protection to prevent 500 Internal Server Errors when creating Admin accounts.
+- Resolved `UserMixin.is_active` property shadowing on the `User` model (`app/models/user.py`).
+
 ## [1.0.0] - 2026-11-06
 ### Added
 - Custom themed Web OS error pages (`403 Access Denied` and `404 Page Not Found`) with error handlers in `app/__init__.py`.

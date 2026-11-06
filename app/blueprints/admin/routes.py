@@ -2,6 +2,8 @@
 import re
 from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user
+from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from app.blueprints.admin import admin_bp
 from app.blueprints.desktop.routes import POPULAR_ICONS, _normalize_url
 from app.decorators import admin_required
@@ -18,6 +20,13 @@ def _sanitize_slug(raw_slug: str) -> str:
     """Normalize a string into a URL-safe lowercase slug."""
     cleaned = raw_slug.strip().lower().replace("_", "-").replace(" ", "-")
     return SLUG_PATTERN.sub("", cleaned).strip("-")
+
+
+def _is_truthy(val: str | None) -> bool:
+    """Convert HTML form checkbox/switch values reliably to bool."""
+    if val is None:
+        return False
+    return str(val).strip().lower() in ("1", "true", "on", "yes")
 
 
 @admin_bp.route("", methods=["GET"])
@@ -54,8 +63,8 @@ def create_user():
     username = request.form.get("username", "").strip()
     display_name = request.form.get("display_name", "").strip()
     password = request.form.get("password", "")
-    is_admin = bool(request.form.get("is_admin"))
-    is_active = bool(request.form.get("is_active", "1"))
+    is_admin = _is_truthy(request.form.get("is_admin"))
+    is_active = _is_truthy(request.form.get("is_active"))
 
     if not username:
         flash("Username is required.", "warning")
@@ -65,7 +74,9 @@ def create_user():
         flash("Password must be at least 6 characters long.", "warning")
         return redirect(url_for("admin.index"))
 
-    existing = db.session.scalar(db.select(User).filter_by(username=username))
+    existing = db.session.scalar(
+        db.select(User).filter(func.lower(User.username) == username.lower())
+    )
     if existing is not None:
         flash(f"Username '{username}' is already taken.", "danger")
         return redirect(url_for("admin.index"))
@@ -77,10 +88,17 @@ def create_user():
         is_active=is_active,
     )
     user.set_password(password)
-    db.session.add(user)
-    db.session.commit()
 
-    flash(f"User '{user.username}' created successfully.", "success")
+    try:
+        db.session.add(user)
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        flash(f"Could not create user '{username}' due to a database constraint.", "danger")
+        return redirect(url_for("admin.index"))
+
+    role_str = "Admin" if user.is_admin else "Standard"
+    flash(f"{role_str} user '{user.username}' created successfully.", "success")
     return redirect(url_for("admin.index"))
 
 
@@ -94,8 +112,8 @@ def edit_user(user_id: int):
 
     display_name = request.form.get("display_name", "").strip()
     new_password = request.form.get("new_password", "")
-    is_admin = bool(request.form.get("is_admin"))
-    is_active = bool(request.form.get("is_active"))
+    is_admin = _is_truthy(request.form.get("is_admin"))
+    is_active = _is_truthy(request.form.get("is_active"))
 
     # Prevent the active admin from locking themselves out
     if user.id == current_user.id and (not is_admin or not is_active):
@@ -136,7 +154,7 @@ def create_app_entry():
     icon_class = request.form.get("icon_class", "bi-app-indicator").strip() or "bi-app-indicator"
     icon_color = request.form.get("icon_color", "#0d6efd").strip() or "#0d6efd"
     default_sort_order = request.form.get("default_sort_order", 100, type=int)
-    is_active = bool(request.form.get("is_active", "1"))
+    is_active = _is_truthy(request.form.get("is_active", "1"))
 
     if not name or not slug or not target_url:
         flash("Application name, valid slug, and target URL are required.", "warning")
@@ -186,7 +204,7 @@ def edit_app_entry(app_id: int):
     default_sort_order = request.form.get(
         "default_sort_order", app_entry.default_sort_order, type=int
     )
-    is_active = bool(request.form.get("is_active"))
+    is_active = _is_truthy(request.form.get("is_active"))
 
     if app_entry.slug == "admin" and not is_active:
         flash("The core Admin application cannot be deactivated.", "danger")

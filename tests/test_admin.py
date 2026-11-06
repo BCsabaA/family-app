@@ -1,4 +1,4 @@
-"""Unit and integration tests for v0.4.0 Admin & Settings application."""
+"""Unit and integration tests for Admin & Settings application."""
 from app.cli import ensure_default_apps
 from app.decorators import get_user_access_level
 from app.extensions import db
@@ -43,11 +43,11 @@ def test_admin_panel_access_control(client, app):
 
 
 def test_admin_user_create_edit_and_self_lockout_protection(client, app):
-    """Verify user creation, editing, password reset, and self-lockout prevention."""
+    """Verify user creation (standard & admin), editing, password reset, and self-lockout prevention."""
     admin, _ = _seed_admin_and_member()
     client.post("/login", data={"username": "admin_boss", "password": "adminpass"})
 
-    # Create a new user
+    # 1. Create a standard user
     create_resp = client.post(
         "/admin/users/create",
         data={
@@ -63,9 +63,44 @@ def test_admin_user_create_edit_and_self_lockout_protection(client, app):
     assert created_user is not None
     assert created_user.display_name == "Kid Account"
     assert created_user.is_admin is False
+    assert created_user.is_active is True
     assert created_user.check_password("initial123")
 
-    # Edit the user and reset password
+    # 2. Create a new Admin user (with is_admin checkbox checked)
+    create_admin_resp = client.post(
+        "/admin/users/create",
+        data={
+            "username": "co_admin",
+            "display_name": "Co Administrator",
+            "password": "adminpass123",
+            "is_admin": "1",
+            "is_active": "1",
+        },
+        follow_redirects=True,
+    )
+    assert create_admin_resp.status_code == 200
+    assert b"Admin user &#39;co_admin&#39; created successfully." in create_admin_resp.data or b"created successfully" in create_admin_resp.data
+    co_admin = db.session.scalar(db.select(User).filter_by(username="co_admin"))
+    assert co_admin is not None
+    assert co_admin.is_admin is True
+    assert co_admin.is_active is True
+
+    # 3. Case-insensitive duplicate username check
+    dup_resp = client.post(
+        "/admin/users/create",
+        data={
+            "username": "CO_ADMIN",
+            "display_name": "Duplicate Admin",
+            "password": "adminpass123",
+            "is_admin": "1",
+            "is_active": "1",
+        },
+        follow_redirects=True,
+    )
+    assert dup_resp.status_code == 200
+    assert b"already taken" in dup_resp.data
+
+    # 4. Edit the standard user and reset password
     edit_resp = client.post(
         f"/admin/users/{created_user.id}/edit",
         data={
@@ -82,7 +117,7 @@ def test_admin_user_create_edit_and_self_lockout_protection(client, app):
     assert created_user.is_active is False
     assert created_user.check_password("updated456")
 
-    # Verify admin cannot deactivate or demote themselves
+    # 5. Verify admin cannot deactivate or demote themselves
     self_edit = client.post(
         f"/admin/users/{admin.id}/edit",
         data={

@@ -15,13 +15,23 @@ class User(UserMixin, db.Model):
     display_name = db.Column(db.String(120), nullable=False)
     password_hash = db.Column(db.String(256), nullable=False)
     is_admin = db.Column(db.Boolean, default=False, nullable=False)
-    is_active = db.Column(db.Boolean, default=True, nullable=False)
+    active = db.Column("is_active", db.Boolean, default=True, nullable=False)
     desktop_theme = db.Column(db.String(32), default="default-dark", nullable=False)
     created_at = db.Column(
         db.DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc),
         nullable=False,
     )
+
+    @property
+    def is_active(self) -> bool:
+        """Return whether the user account is active (overrides Flask-Login UserMixin)."""
+        return bool(self.active)
+
+    @is_active.setter
+    def is_active(self, value: bool) -> None:
+        """Allow setting is_active directly while storing in the underlying active column."""
+        self.active = bool(value)
 
     def set_password(self, password: str) -> None:
         """Hash and store the user's password."""
