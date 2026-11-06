@@ -76,51 +76,6 @@
                             </button>
                         </td>
                     </tr>
-
-                    <!-- Edit User Modal -->
-                    <div class="modal fade" id="editUserModal-{{ u.id }}" tabindex="-1" aria-hidden="true">
-                        <div class="modal-dialog modal-dialog-centered">
-                            <div class="modal-content glass-panel border-secondary">
-                                <div class="modal-header border-secondary">
-                                    <h5 class="modal-title">
-                                        <i class="bi bi-person-gear me-2 text-info"></i>Edit User: <code>{{ u.username }}</code>
-                                    </h5>
-                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                                </div>
-                                <form method="POST" action="{{ url_for('admin.edit_user', user_id=u.id) }}">
-                                    <div class="modal-body">
-                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                        <div class="mb-3">
-                                            <label class="form-label small">Display Name</label>
-                                            <input type="text" class="form-control" name="display_name" value="{{ u.display_name }}" required maxlength="120">
-                                        </div>
-                                        <div class="mb-3">
-                                            <label class="form-label small">Reset Password <span class="opacity-50">(leave blank to keep current)</span></label>
-                                            <input type="password" class="form-control" name="new_password" minlength="6" placeholder="Enter new password (min. 6 chars)">
-                                        </div>
-                                        <div class="form-check form-switch mb-2">
-                                            <input class="form-check-input" type="checkbox" id="isAdmin-{{ u.id }}" name="is_admin" value="1" {% if u.is_admin %}checked{% endif %} {% if u.id == current_user.id %}disabled{% endif %}>
-                                            {% if u.id == current_user.id %}
-                                                <input type="hidden" name="is_admin" value="1">
-                                            {% endif %}
-                                            <label class="form-check-label small" for="isAdmin-{{ u.id }}">Global Administrator (full access to all apps)</label>
-                                        </div>
-                                        <div class="form-check form-switch">
-                                            <input class="form-check-input" type="checkbox" id="isActive-{{ u.id }}" name="is_active" value="1" {% if u.is_active %}checked{% endif %} {% if u.id == current_user.id %}disabled{% endif %}>
-                                            {% if u.id == current_user.id %}
-                                                <input type="hidden" name="is_active" value="1">
-                                            {% endif %}
-                                            <label class="form-check-label small" for="isActive-{{ u.id }}">Account Active (can log in)</label>
-                                        </div>
-                                    </div>
-                                    <div class="modal-footer border-secondary">
-                                        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                                        <button type="submit" class="btn btn-sm btn-primary">Save User</button>
-                                    </div>
-                                </form>
-                            </div>
-                        </div>
-                    </div>
                     {% endfor %}
                 </tbody>
             </table>
@@ -262,77 +217,130 @@
                             </div>
                         </td>
                     </tr>
-
-                    <!-- Edit Application Modal -->
-                    <div class="modal fade" id="editAppModal-{{ app_item.id }}" tabindex="-1" aria-hidden="true">
-                        <div class="modal-dialog modal-dialog-centered">
-                            <div class="modal-content glass-panel border-secondary">
-                                <div class="modal-header border-secondary">
-                                    <h5 class="modal-title">
-                                        <i class="bi bi-pencil-square me-2 text-info"></i>Edit Application: <code>{{ app_item.slug }}</code>
-                                    </h5>
-                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                                </div>
-                                <form method="POST" action="{{ url_for('admin.edit_app_entry', app_id=app_item.id) }}">
-                                    <div class="modal-body">
-                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                        <div class="mb-3">
-                                            <label class="form-label small">Display Name</label>
-                                            <input type="text" class="form-control" name="name" value="{{ app_item.name }}" required maxlength="120">
-                                        </div>
-                                        <div class="mb-3">
-                                            <label class="form-label small">Description</label>
-                                            <input type="text" class="form-control" name="description" value="{{ app_item.description or '' }}" maxlength="255">
-                                        </div>
-                                        <div class="row g-2 mb-3">
-                                            <div class="col-6">
-                                                <label class="form-label small">Type</label>
-                                                <select class="form-select" name="app_type">
-                                                    <option value="internal" {% if app_item.app_type == 'internal' %}selected{% endif %}>Internal Flask App</option>
-                                                    <option value="external" {% if app_item.app_type == 'external' %}selected{% endif %}>Shared External URL</option>
-                                                </select>
-                                            </div>
-                                            <div class="col-6">
-                                                <label class="form-label small">Sort Order</label>
-                                                <input type="number" class="form-control" name="default_sort_order" value="{{ app_item.default_sort_order }}">
-                                            </div>
-                                        </div>
-                                        <div class="mb-3">
-                                            <label class="form-label small">Target URL or Internal Route</label>
-                                            <input type="text" class="form-control" name="target_url" value="{{ app_item.target_url }}" required>
-                                        </div>
-                                        <div class="row g-2 mb-3">
-                                            <div class="col-8">
-                                                <label class="form-label small">Bootstrap Icon</label>
-                                                <input type="text" class="form-control" name="icon_class" value="{{ app_item.icon_class }}" required>
-                                            </div>
-                                            <div class="col-4">
-                                                <label class="form-label small">Icon Color</label>
-                                                <input type="color" class="form-control form-control-color w-100" name="icon_color" value="{{ app_item.icon_color }}">
-                                            </div>
-                                        </div>
-                                        <div class="form-check form-switch">
-                                            <input class="form-check-input" type="checkbox" id="appActive-{{ app_item.id }}" name="is_active" value="1" {% if app_item.is_active %}checked{% endif %} {% if app_item.slug == 'admin' %}disabled{% endif %}>
-                                            {% if app_item.slug == 'admin' %}
-                                                <input type="hidden" name="is_active" value="1">
-                                            {% endif %}
-                                            <label class="form-check-label small" for="appActive-{{ app_item.id }}">Active (visible on desktops)</label>
-                                        </div>
-                                    </div>
-                                    <div class="modal-footer border-secondary">
-                                        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                                        <button type="submit" class="btn btn-sm btn-primary">Save Changes</button>
-                                    </div>
-                                </form>
-                            </div>
-                        </div>
-                    </div>
                     {% endfor %}
                 </tbody>
             </table>
         </div>
     </section>
 </div>
+
+<!-- ===================================================================== -->
+<!-- ALL MODALS PLACED AT TOP-LEVEL BODY SCOPE (OUTSIDE .glass-panel/TABLE) -->
+<!-- ===================================================================== -->
+
+<!-- Edit User Modals -->
+{% for u in users %}
+<div class="modal fade" id="editUserModal-{{ u.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-panel border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title">
+                    <i class="bi bi-person-gear me-2 text-info"></i>Edit User: <code>{{ u.username }}</code>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{{ url_for('admin.edit_user', user_id=u.id) }}">
+                <div class="modal-body">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label class="form-label small">Display Name</label>
+                        <input type="text" class="form-control" name="display_name" value="{{ u.display_name }}" required maxlength="120">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">Reset Password <span class="opacity-50">(leave blank to keep current)</span></label>
+                        <input type="password" class="form-control" name="new_password" minlength="6" placeholder="Enter new password (min. 6 chars)">
+                    </div>
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" id="isAdmin-{{ u.id }}" name="is_admin" value="1" {% if u.is_admin %}checked{% endif %} {% if u.id == current_user.id %}disabled{% endif %}>
+                        {% if u.id == current_user.id %}
+                            <input type="hidden" name="is_admin" value="1">
+                        {% endif %}
+                        <label class="form-check-label small" for="isAdmin-{{ u.id }}">Global Administrator (full access to all apps)</label>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="isActive-{{ u.id }}" name="is_active" value="1" {% if u.is_active %}checked{% endif %} {% if u.id == current_user.id %}disabled{% endif %}>
+                        {% if u.id == current_user.id %}
+                            <input type="hidden" name="is_active" value="1">
+                        {% endif %}
+                        <label class="form-check-label small" for="isActive-{{ u.id }}">Account Active (can log in)</label>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-primary">Save User</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+<!-- Edit Application Modals -->
+{% for app_item in applications %}
+<div class="modal fade" id="editAppModal-{{ app_item.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-panel border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title">
+                    <i class="bi bi-pencil-square me-2 text-info"></i>Edit Application: <code>{{ app_item.slug }}</code>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{{ url_for('admin.edit_app_entry', app_id=app_item.id) }}">
+                <div class="modal-body">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label class="form-label small">Display Name</label>
+                        <input type="text" class="form-control" name="name" value="{{ app_item.name }}" required maxlength="120">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">Description</label>
+                        <input type="text" class="form-control" name="description" value="{{ app_item.description or '' }}" maxlength="255">
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small">Type</label>
+                            <select class="form-select" name="app_type">
+                                <option value="internal" {% if app_item.app_type == 'internal' %}selected{% endif %}>Internal Flask App</option>
+                                <option value="external" {% if app_item.app_type == 'external' %}selected{% endif %}>Shared External URL</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small">Sort Order</label>
+                            <input type="number" class="form-control" name="default_sort_order" value="{{ app_item.default_sort_order }}">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">Target URL or Internal Route</label>
+                        <input type="text" class="form-control" name="target_url" value="{{ app_item.target_url }}" required>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-8">
+                            <label class="form-label small">Bootstrap Icon</label>
+                            <input type="text" class="form-control" name="icon_class" value="{{ app_item.icon_class }}" required>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small">Icon Color</label>
+                            <input type="color" class="form-control form-control-color w-100" name="icon_color" value="{{ app_item.icon_color }}">
+                        </div>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="appActive-{{ app_item.id }}" name="is_active" value="1" {% if app_item.is_active %}checked{% endif %} {% if app_item.slug == 'admin' %}disabled{% endif %}>
+                        {% if app_item.slug == 'admin' %}
+                            <input type="hidden" name="is_active" value="1">
+                        {% endif %}
+                        <label class="form-check-label small" for="appActive-{{ app_item.id }}">Active (visible on desktops)</label>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
 
 <!-- Create User Modal -->
 <div class="modal fade" id="createUserModal" tabindex="-1" aria-hidden="true">

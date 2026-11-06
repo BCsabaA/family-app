@@ -6,6 +6,11 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [1.0.2] - 2026-11-06
+### Fixed
+- Moved all dynamic edit modals (`editUserModal`, `editAppModal`, `editBookmarkModal`) outside `.glass-panel` and `.table-responsive` containers to prevent CSS `backdrop-filter` stacking-context clipping and backdrop freeze.
+- Enabled SQLAlchemy `pool_pre_ping` and `pool_recycle` in `app/config.py` to prevent intermittent 500 Internal Server Errors across Gunicorn workers.
+
 ## [1.0.1] - 2026-11-06
 ### Fixed
 - Hardened user creation in `/admin/users/create` with case-insensitive duplicate username validation, explicit boolean switch parsing (`_is_truthy`), and `IntegrityError` session rollback protection to prevent 500 Internal Server Errors when creating Admin accounts.
