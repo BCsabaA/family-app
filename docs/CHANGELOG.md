@@ -6,6 +6,12 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [1.0.0] - 2026-11-06
+### Added
+- Custom themed Web OS error pages (`403 Access Denied` and `404 Page Not Found`) with error handlers in `app/__init__.py`.
+- `LICENSE` (MIT) and production-ready `README.md` documentation for GitHub publication and forking.
+- Completed Core Platform v1.0.0 milestone (Authentication, Personalizable Web OS Desktop, RBAC Permission Engine, Admin & Settings App, and Markdown Documentation Viewer).
+
 ## [0.5.0] - 2026-11-06
 ### Added
 - Built-in Documentation application (`/docs` and `/docs/<slug>`) protected by `@require_permission("docs", "READ")`.

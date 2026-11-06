@@ -1,6 +1,6 @@
-"""Application Factory for family-app."""
+"""Application Factory for family-app (v1.0.0 Core Platform)."""
 import os
-from flask import Flask, jsonify
+from flask import Flask, jsonify, render_template
 from app.cli import register_cli
 from app.config import config_by_name
 from app.extensions import csrf, db, login_manager, migrate
@@ -39,6 +39,15 @@ def create_app(config_name: str | None = None) -> Flask:
     app.register_blueprint(admin_bp)
     app.register_blueprint(docs_bp)
 
+    # Custom Web OS error handlers
+    @app.errorhandler(403)
+    def forbidden_error(error):
+        return render_template("errors/403.html"), 403
+
+    @app.errorhandler(404)
+    def not_found_error(error):
+        return render_template("errors/404.html"), 404
+
     # System healthcheck endpoint for Docker & monitoring
     @app.route("/health", methods=["GET"])
     def healthcheck():
@@ -46,7 +55,7 @@ def create_app(config_name: str | None = None) -> Flask:
             {
                 "status": "ok",
                 "app": app.config.get("APP_NAME", "family-app"),
-                "version": app.config.get("APP_VERSION", "0.5.0"),
+                "version": app.config.get("APP_VERSION", "1.0.0"),
                 "environment": config_name,
             }
         ), 200
