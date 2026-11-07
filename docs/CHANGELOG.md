@@ -6,6 +6,11 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [1.1.0] - 2026-11-07
+### Added
+- Inventory module database models (`inv_locations`, `inv_bins`, `inv_categories`, `inv_units`, `inv_items`, `inv_batches`, `inv_transactions`).
+- Seeding of default units of measure (`pcs`, `kg`, `g`, `l`, `ml`, `pack`, `box`) and the `inventory` core application icon during `flask admin init-db`.
+
 ## [1.0.2] - 2026-11-06
 ### Fixed
 - Moved all dynamic edit modals (`editUserModal`, `editAppModal`, `editBookmarkModal`) outside `.glass-panel` and `.table-responsive` containers to prevent CSS `backdrop-filter` stacking-context clipping and backdrop freeze.

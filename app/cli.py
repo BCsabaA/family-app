@@ -4,6 +4,7 @@ from flask import Flask, current_app
 from sqlalchemy.exc import OperationalError, ProgrammingError
 from app.extensions import db
 from app.models.application import Application
+from app.models.inventory import InventoryUnit
 from app.models.user import User
 
 DEFAULT_CORE_APPS = [
@@ -26,6 +27,16 @@ DEFAULT_CORE_APPS = [
         "icon_class": "bi-book-half",
         "icon_color": "#198754",
         "default_sort_order": 20,
+    },
+    {
+        "slug": "inventory",
+        "name": "Inventory",
+        "description": "Multi-location household stock management",
+        "app_type": "internal",
+        "target_url": "/inventory",
+        "icon_class": "bi-box-seam",
+        "icon_color": "#fd7e14",
+        "default_sort_order": 30,
     },
 ]
 
@@ -76,6 +87,27 @@ def ensure_default_apps() -> list[Application]:
     return created_apps
 
 
+def ensure_default_units():
+    """Seed default units of measure if the table is empty."""
+    default_units = [
+        {"code": "pcs", "name": "Pieces", "allow_decimals": False},
+        {"code": "kg", "name": "Kilograms", "allow_decimals": True},
+        {"code": "g", "name": "Grams", "allow_decimals": False},
+        {"code": "l", "name": "Liters", "allow_decimals": True},
+        {"code": "ml", "name": "Milliliters", "allow_decimals": False},
+        {"code": "pack", "name": "Pack", "allow_decimals": False},
+        {"code": "box", "name": "Box", "allow_decimals": False},
+    ]
+    try:
+        for u_data in default_units:
+            existing = db.session.scalar(db.select(InventoryUnit).filter_by(code=u_data["code"]))
+            if existing is None:
+                db.session.add(InventoryUnit(**u_data))
+        db.session.commit()
+    except (OperationalError, ProgrammingError):
+        db.session.rollback()
+
+
 def register_cli(app: Flask) -> None:
     """Register custom Flask CLI commands under `flask admin`."""
 
@@ -85,16 +117,18 @@ def register_cli(app: Flask) -> None:
 
     @admin_cli.command("init-db")
     def init_db_command():
-        """Create database tables and bootstrap the initial admin user and default apps."""
+        """Create database tables and bootstrap initial admin, apps, and units."""
         db.create_all()
         created_admin = ensure_initial_admin()
         created_apps = ensure_default_apps()
+        ensure_default_units()
         if created_admin:
             click.echo(f"Initialized database and created initial admin: '{created_admin.username}'.")
         else:
             click.echo("Database tables verified. Users already exist.")
         if created_apps:
             click.echo(f"Seeded {len(created_apps)} default core application(s).")
+        click.echo("Verified inventory default units of measure.")
 
     @admin_cli.command("create-user")
     @click.option("--username", required=True, help="Unique login username.")
@@ -123,3 +157,4 @@ def register_cli(app: Flask) -> None:
         db.session.commit()
         role_label = "Admin" if admin else "Standard"
         click.echo(f"Created {role_label} user '{user.username}'.")
+
