@@ -1,10 +1,11 @@
-"""Inventory management routes (Locations, Bins, Categories, Units, Items)."""
+"""Inventory management routes (Master Data & Stock Movements)."""
+from datetime import datetime
 from flask import abort, flash, redirect, render_template, request, url_for
-from flask_login import login_required
 from app.blueprints.inventory import inventory_bp
 from app.decorators import require_permission
 from app.extensions import db
 from app.models.inventory import (
+    InventoryBatch,
     InventoryBin,
     InventoryCategory,
     InventoryItem,
@@ -19,15 +20,30 @@ from app.services.inventory_service import (
     transfer_stock,
 )
 
+
 @inventory_bp.route("", methods=["GET"])
 @inventory_bp.route("/", methods=["GET"])
 @require_permission("inventory", "READ")
 def index():
-    """Render Inventory Dashboard and Master Data overview."""
-    locations = db.session.scalars(db.select(InventoryLocation).order_by(InventoryLocation.sort_order)).all()
-    categories = db.session.scalars(db.select(InventoryCategory).order_by(InventoryCategory.sort_order)).all()
-    units = db.session.scalars(db.select(InventoryUnit).order_by(InventoryUnit.code)).all()
-    items = db.session.scalars(db.select(InventoryItem).filter_by(is_active=True).order_by(InventoryItem.name)).all()
+    """Render Inventory Master Data overview."""
+    locations = db.session.scalars(
+        db.select(InventoryLocation).order_by(
+            InventoryLocation.sort_order.asc(), InventoryLocation.name.asc()
+        )
+    ).all()
+    categories = db.session.scalars(
+        db.select(InventoryCategory).order_by(
+            InventoryCategory.sort_order.asc(), InventoryCategory.name.asc()
+        )
+    ).all()
+    units = db.session.scalars(
+        db.select(InventoryUnit).order_by(InventoryUnit.code.asc())
+    ).all()
+    items = db.session.scalars(
+        db.select(InventoryItem)
+        .filter_by(is_active=True)
+        .order_by(InventoryItem.name.asc())
+    ).all()
 
     return render_template(
         "inventory/index.html",
@@ -41,7 +57,7 @@ def index():
 @inventory_bp.route("/locations/add", methods=["POST"])
 @require_permission("inventory", "WRITE")
 def add_location():
-    """Create a new storage location (Room/Area)."""
+    """Create a new storage location (Room/Area) with a default bin."""
     code = request.form.get("code", "").strip().upper()
     name = request.form.get("name", "").strip()
     icon_class = request.form.get("icon_class", "bi-house-door").strip() or "bi-house-door"
@@ -50,11 +66,19 @@ def add_location():
         flash("Location code and name are required.", "warning")
         return redirect(url_for("inventory.index"))
 
+    existing = db.session.scalar(
+        db.select(InventoryLocation).filter(
+            (InventoryLocation.code == code) | (InventoryLocation.name == name)
+        )
+    )
+    if existing:
+        flash("A location with this code or name already exists.", "danger")
+        return redirect(url_for("inventory.index"))
+
     loc = InventoryLocation(code=code[:32], name=name[:100], icon_class=icon_class[:64])
     db.session.add(loc)
     db.session.flush()
 
-    # Automatically create a default bin for the location
     default_bin = InventoryBin(location_id=loc.id, name="General")
     db.session.add(default_bin)
     db.session.commit()
@@ -78,6 +102,13 @@ def add_bin():
     if not loc:
         abort(404)
 
+    existing = db.session.scalar(
+        db.select(InventoryBin).filter_by(location_id=location_id, name=name)
+    )
+    if existing:
+        flash(f"Bin '{name}' already exists in {loc.name}.", "danger")
+        return redirect(url_for("inventory.index"))
+
     bin_obj = InventoryBin(location_id=location_id, name=name[:100])
     db.session.add(bin_obj)
     db.session.commit()
@@ -97,6 +128,11 @@ def add_category():
         flash("Category name is required.", "warning")
         return redirect(url_for("inventory.index"))
 
+    existing = db.session.scalar(db.select(InventoryCategory).filter_by(name=name))
+    if existing:
+        flash(f"Category '{name}' already exists.", "danger")
+        return redirect(url_for("inventory.index"))
+
     cat = InventoryCategory(name=name[:100], color_code=color_code[:32])
     db.session.add(cat)
     db.session.commit()
@@ -114,12 +150,18 @@ def add_item():
     category_id = request.form.get("category_id", type=int) or None
     unit_id = request.form.get("unit_id", type=int)
     default_bin_id = request.form.get("default_bin_id", type=int) or None
-    min_quantity = request.form.get("min_quantity", "0.00", type=float)
+    min_quantity = request.form.get("min_quantity", 0.0, type=float)
     notes = request.form.get("notes", "").strip() or None
 
     if not name or not unit_id:
         flash("Item name and unit of measure are required.", "warning")
         return redirect(url_for("inventory.index"))
+
+    if sku:
+        existing_sku = db.session.scalar(db.select(InventoryItem).filter_by(sku=sku))
+        if existing_sku:
+            flash(f"An item with SKU '{sku}' already exists.", "danger")
+            return redirect(url_for("inventory.index"))
 
     item = InventoryItem(
         name=name[:150],
@@ -127,7 +169,7 @@ def add_item():
         category_id=category_id,
         unit_id=unit_id,
         default_bin_id=default_bin_id,
-        min_quantity=min_quantity,
+        min_quantity=min_quantity if min_quantity is not None else 0.0,
         notes=notes,
     )
     db.session.add(item)
@@ -136,15 +178,27 @@ def add_item():
     flash(f"Created catalog item '{item.name}'.", "success")
     return redirect(url_for("inventory.index"))
 
+
 @inventory_bp.route("/stock", methods=["GET"])
 @require_permission("inventory", "READ")
 def stock_dashboard():
     """Render Stock Overview dashboard with active batches and bins."""
     batches = db.session.scalars(
-        db.select(InventoryBatch).order_by(InventoryBatch.expiration_date.asc().nulls_last())
+        db.select(InventoryBatch).order_by(
+            InventoryBatch.expiration_date.asc().nullslast(),
+            InventoryBatch.id.asc(),
+        )
     ).all()
-    bins = db.session.scalars(db.select(InventoryBin).filter_by(is_active=True)).all()
-    items = db.session.scalars(db.select(InventoryItem).filter_by(is_active=True)).all()
+    bins = db.session.scalars(
+        db.select(InventoryBin)
+        .filter_by(is_active=True)
+        .order_by(InventoryBin.location_id.asc(), InventoryBin.name.asc())
+    ).all()
+    items = db.session.scalars(
+        db.select(InventoryItem)
+        .filter_by(is_active=True)
+        .order_by(InventoryItem.name.asc())
+    ).all()
 
     return render_template(
         "inventory/stock.html",
@@ -161,16 +215,19 @@ def stock_receive():
     try:
         item_id = request.form.get("item_id", type=int)
         bin_id = request.form.get("bin_id", type=int)
-        quantity = request.form.get("quantity")
-        batch_code = request.form.get("batch_code") or None
-        exp_date_str = request.form.get("expiration_date") or None
-        unit_cost = request.form.get("unit_cost") or None
-        note = request.form.get("note") or None
+        quantity = request.form.get("quantity", "").strip()
+        batch_code = request.form.get("batch_code", "").strip() or None
+        exp_date_str = request.form.get("expiration_date", "").strip() or None
+        unit_cost = request.form.get("unit_cost", "").strip() or None
+        note = request.form.get("note", "").strip() or None
 
-        expiration_date = None
-        if exp_date_str:
-            from datetime import datetime
-            expiration_date = datetime.strptime(exp_date_str, "%Y-%m-%d").date()
+        if not item_id or not bin_id or not quantity:
+            flash("Item, target bin, and quantity are required.", "warning")
+            return redirect(url_for("inventory.stock_dashboard"))
+
+        expiration_date = (
+            datetime.strptime(exp_date_str, "%Y-%m-%d").date() if exp_date_str else None
+        )
 
         receive_stock(
             item_id=item_id,
@@ -182,8 +239,8 @@ def stock_receive():
             note=note,
         )
         flash("Stock received successfully.", "success")
-    except (InventoryServiceError, ValueError) as e:
-        flash(f"Error receiving stock: {e}", "danger")
+    except (InventoryServiceError, ValueError) as exc:
+        flash(f"Error receiving stock: {exc}", "danger")
 
     return redirect(url_for("inventory.stock_dashboard"))
 
@@ -194,9 +251,13 @@ def stock_issue():
     """Process stock issue or scrap (Kivét / Selejtezés)."""
     try:
         batch_id = request.form.get("batch_id", type=int)
-        quantity = request.form.get("quantity")
-        movement_type = request.form.get("movement_type", "ISSUE")
-        note = request.form.get("note") or None
+        quantity = request.form.get("quantity", "").strip()
+        movement_type = request.form.get("movement_type", "ISSUE").strip().upper()
+        note = request.form.get("note", "").strip() or None
+
+        if not batch_id or not quantity:
+            flash("Batch and quantity are required.", "warning")
+            return redirect(url_for("inventory.stock_dashboard"))
 
         issue_stock(
             batch_id=batch_id,
@@ -205,8 +266,8 @@ def stock_issue():
             movement_type=movement_type,
         )
         flash("Stock issued / updated successfully.", "success")
-    except InventoryServiceError as e:
-        flash(f"Error issuing stock: {e}", "danger")
+    except (InventoryServiceError, ValueError) as exc:
+        flash(f"Error issuing stock: {exc}", "danger")
 
     return redirect(url_for("inventory.stock_dashboard"))
 
@@ -218,8 +279,12 @@ def stock_transfer():
     try:
         batch_id = request.form.get("batch_id", type=int)
         target_bin_id = request.form.get("target_bin_id", type=int)
-        quantity = request.form.get("quantity")
-        note = request.form.get("note") or None
+        quantity = request.form.get("quantity", "").strip()
+        note = request.form.get("note", "").strip() or None
+
+        if not batch_id or not target_bin_id or not quantity:
+            flash("Source batch, target bin, and quantity are required.", "warning")
+            return redirect(url_for("inventory.stock_dashboard"))
 
         transfer_stock(
             batch_id=batch_id,
@@ -228,7 +293,7 @@ def stock_transfer():
             note=note,
         )
         flash("Stock transferred successfully.", "success")
-    except InventoryServiceError as e:
-        flash(f"Error transferring stock: {e}", "danger")
+    except (InventoryServiceError, ValueError) as exc:
+        flash(f"Error transferring stock: {exc}", "danger")
 
     return redirect(url_for("inventory.stock_dashboard"))

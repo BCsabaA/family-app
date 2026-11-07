@@ -1,5 +1,5 @@
 """Inventory business logic and stock movement service layer."""
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timezone, timedelta
 from decimal import Decimal
 from flask_login import current_user
 from sqlalchemy.exc import IntegrityError
@@ -269,3 +269,66 @@ def adjust_stock(
 
     db.session.commit()
     return remaining_batch
+
+def get_item_stock_totals() -> dict[int, Decimal]:
+    """Return a mapping of {item_id: total_quantity} summed across all active batches."""
+    rows = db.session.execute(
+        db.select(
+            InventoryBatch.item_id,
+            db.func.coalesce(db.func.sum(InventoryBatch.quantity), 0),
+        ).group_by(InventoryBatch.item_id)
+    ).all()
+    return {item_id: Decimal(str(total)) for item_id, total in rows}
+
+
+def get_low_stock_alerts() -> list[dict]:
+    """Return active catalog items with min_quantity > 0 where total stock <= min_quantity."""
+    totals = get_item_stock_totals()
+    items = db.session.scalars(
+        db.select(InventoryItem)
+        .filter(InventoryItem.is_active.is_(True), InventoryItem.min_quantity > 0)
+        .order_by(InventoryItem.name.asc())
+    ).all()
+
+    alerts = []
+    for item in items:
+        current_qty = totals.get(item.id, Decimal("0.00"))
+        min_qty = Decimal(str(item.min_quantity))
+        if current_qty <= min_qty:
+            alerts.append(
+                {
+                    "item": item,
+                    "current_quantity": current_qty,
+                    "min_quantity": min_qty,
+                    "shortage": min_qty - current_qty,
+                }
+            )
+    return alerts
+
+
+def get_expiring_batches(days_ahead: int = 14) -> list[dict]:
+    """Return active batches that are already expired or expiring within `days_ahead` days (FEFO)."""
+    today = date.today()
+    cutoff = today + timedelta(days=days_ahead)
+
+    batches = db.session.scalars(
+        db.select(InventoryBatch)
+        .filter(
+            InventoryBatch.expiration_date.is_not(None),
+            InventoryBatch.expiration_date <= cutoff,
+            InventoryBatch.quantity > 0,
+        )
+        .order_by(InventoryBatch.expiration_date.asc(), InventoryBatch.id.asc())
+    ).all()
+
+    results = []
+    for batch in batches:
+        days_left = (batch.expiration_date - today).days
+        results.append(
+            {
+                "batch": batch,
+                "days_left": days_left,
+                "status": "EXPIRED" if days_left < 0 else "EXPIRING_SOON",
+            }
+        )
+    return results
