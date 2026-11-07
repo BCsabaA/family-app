@@ -67,7 +67,6 @@ def ensure_initial_admin() -> User | None:
     db.session.commit()
     return admin
 
-
 def ensure_default_apps() -> list[Application]:
     """Seed built-in core applications if they do not exist yet."""
     created_apps: list[Application] = []
@@ -85,7 +84,6 @@ def ensure_default_apps() -> list[Application]:
     except (OperationalError, ProgrammingError):
         db.session.rollback()
     return created_apps
-
 
 def ensure_default_units():
     """Seed default units of measure if the table is empty."""

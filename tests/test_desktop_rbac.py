@@ -16,20 +16,19 @@ def _create_user(username: str, password: str = "pass123", is_admin: bool = Fals
     db.session.commit()
     return user
 
-
 def test_ensure_default_apps(app):
-    """Verify default core applications (admin, docs) are seeded idempotently."""
+    """Verify default core applications (admin, docs, inventory) are seeded idempotently."""
     created = ensure_default_apps()
-    assert len(created) == 2
+    assert len(created) == 3  # Frissítve 3-ra az inventory miatt
 
     slugs = {a.slug for a in db.session.scalars(db.select(Application)).all()}
     assert "admin" in slugs
     assert "docs" in slugs
+    assert "inventory" in slugs
 
     # Second call should not duplicate apps
     second = ensure_default_apps()
     assert len(second) == 0
-
 
 def test_rbac_access_levels_and_decorators(app, client):
     """Verify @admin_required and @require_permission enforcement for NONE, READ, WRITE, and Admin."""
