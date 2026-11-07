@@ -1,5 +1,5 @@
-"""Inventory management routes (Master Data & Stock Movements)."""
-from datetime import datetime
+"""Inventory management routes (Master Data, Stock Movements, Alerts, and Audit History)."""
+from datetime import date, datetime
 from flask import abort, flash, redirect, render_template, request, url_for
 from app.blueprints.inventory import inventory_bp
 from app.decorators import require_permission
@@ -10,11 +10,15 @@ from app.models.inventory import (
     InventoryCategory,
     InventoryItem,
     InventoryLocation,
+    InventoryTransaction,
     InventoryUnit,
 )
 from app.services.inventory_service import (
     InventoryServiceError,
     adjust_stock,
+    get_expiring_batches,
+    get_item_stock_totals,
+    get_low_stock_alerts,
     issue_stock,
     receive_stock,
     transfer_stock,
@@ -44,6 +48,7 @@ def index():
         .filter_by(is_active=True)
         .order_by(InventoryItem.name.asc())
     ).all()
+    stock_totals = get_item_stock_totals()
 
     return render_template(
         "inventory/index.html",
@@ -51,6 +56,7 @@ def index():
         categories=categories,
         units=units,
         items=items,
+        stock_totals=stock_totals,
     )
 
 
@@ -182,7 +188,7 @@ def add_item():
 @inventory_bp.route("/stock", methods=["GET"])
 @require_permission("inventory", "READ")
 def stock_dashboard():
-    """Render Stock Overview dashboard with active batches and bins."""
+    """Render Stock Overview dashboard with active batches, bins, and alerts."""
     batches = db.session.scalars(
         db.select(InventoryBatch).order_by(
             InventoryBatch.expiration_date.asc().nullslast(),
@@ -200,11 +206,17 @@ def stock_dashboard():
         .order_by(InventoryItem.name.asc())
     ).all()
 
+    low_stock_alerts = get_low_stock_alerts()
+    expiring_batches = get_expiring_batches(days_ahead=14)
+
     return render_template(
         "inventory/stock.html",
         batches=batches,
         bins=bins,
         items=items,
+        low_stock_alerts=low_stock_alerts,
+        expiring_batches=expiring_batches,
+        today=date.today(),
     )
 
 
@@ -297,3 +309,59 @@ def stock_transfer():
         flash(f"Error transferring stock: {exc}", "danger")
 
     return redirect(url_for("inventory.stock_dashboard"))
+
+
+@inventory_bp.route("/stock/adjust", methods=["POST"])
+@require_permission("inventory", "WRITE")
+def stock_adjust():
+    """Process stock count adjustment (Leltári korrekció)."""
+    try:
+        batch_id = request.form.get("batch_id", type=int)
+        new_quantity = request.form.get("new_quantity", "").strip()
+        note = request.form.get("note", "").strip() or None
+
+        if not batch_id or new_quantity == "":
+            flash("Batch and new quantity are required.", "warning")
+            return redirect(url_for("inventory.stock_dashboard"))
+
+        adjust_stock(
+            batch_id=batch_id,
+            new_quantity=new_quantity,
+            note=note,
+        )
+        flash("Stock quantity adjusted successfully.", "success")
+    except (InventoryServiceError, ValueError) as exc:
+        flash(f"Error adjusting stock: {exc}", "danger")
+
+    return redirect(url_for("inventory.stock_dashboard"))
+
+
+@inventory_bp.route("/history", methods=["GET"])
+@require_permission("inventory", "READ")
+def transaction_history():
+    """Render searchable and filterable stock movement audit log."""
+    movement_type = request.args.get("movement_type", "").strip().upper()
+    item_id = request.args.get("item_id", type=int)
+
+    stmt = db.select(InventoryTransaction).order_by(
+        InventoryTransaction.created_at.desc(),
+        InventoryTransaction.id.desc(),
+    )
+    if movement_type in {"RECEIPT", "ISSUE", "TRANSFER", "ADJUST", "SCRAP"}:
+        stmt = stmt.filter_by(movement_type=movement_type)
+    if item_id:
+        stmt = stmt.filter_by(item_id=item_id)
+
+    transactions = db.session.scalars(stmt.limit(200)).all()
+    items = db.session.scalars(
+        db.select(InventoryItem).order_by(InventoryItem.name.asc())
+    ).all()
+
+    return render_template(
+        "inventory/history.html",
+        transactions=transactions,
+        items=items,
+        selected_type=movement_type,
+        selected_item_id=item_id,
+    )
+

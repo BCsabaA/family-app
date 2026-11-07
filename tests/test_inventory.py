@@ -93,3 +93,60 @@ def test_inventory_and_stock_dashboard_routes(client, app):
     assert b"Stock received successfully." in resp_rec.data
     assert b"LOT-100" in resp_rec.data
 
+def test_low_stock_expiry_alerts_and_history_route(client, app):
+    """Verify v2.0.0 low-stock alerts, FEFO expiry warnings, and /inventory/history log."""
+    from datetime import date, timedelta
+    from app.services.inventory_service import get_expiring_batches, get_low_stock_alerts, receive_stock
+
+    ensure_default_apps()
+    ensure_default_units()
+
+    admin = User(username="v2_admin", display_name="V2 Admin", is_admin=True)
+    admin.set_password("pass123")
+    loc = InventoryLocation(code="FRG", name="Fridge")
+    bin_obj = InventoryBin(location=loc, name="Top Shelf")
+    db.session.add_all([admin, loc, bin_obj])
+    db.session.commit()
+
+    unit_pcs = db.session.scalar(db.select(InventoryUnit).filter_by(code="pcs"))
+    milk = InventoryItem(name="Fresh Milk", sku="MILK-01", unit_id=unit_pcs.id, min_quantity=5)
+    db.session.add(milk)
+    db.session.commit()
+
+    # Receive 2 pcs (below min_quantity=5) expiring in 3 days
+    soon_date = date.today() + timedelta(days=3)
+    receive_stock(
+        item_id=milk.id,
+        bin_id=bin_obj.id,
+        quantity=2,
+        batch_code="EXP-SOON",
+        expiration_date=soon_date,
+        note="Test expiry and low stock",
+    )
+
+    # 1. Verify Low-Stock alert triggers (2 <= 5)
+    low_alerts = get_low_stock_alerts()
+    assert len(low_alerts) == 1
+    assert low_alerts[0]["item"].id == milk.id
+    assert low_alerts[0]["shortage"] == 3
+
+    # 2. Verify Expiring batch alert triggers
+    exp_alerts = get_expiring_batches(days_ahead=14)
+    assert len(exp_alerts) == 1
+    assert exp_alerts[0]["status"] == "EXPIRING_SOON"
+    assert exp_alerts[0]["days_left"] == 3
+
+    # 3. Verify /inventory/stock and /inventory/history render alerts and logs
+    client.post("/login", data={"username": "v2_admin", "password": "pass123"})
+
+    stock_resp = client.get("/inventory/stock")
+    assert stock_resp.status_code == 200
+    assert b"Low-Stock Alerts" in stock_resp.data
+    assert b"Expiry Alerts" in stock_resp.data
+
+    hist_resp = client.get("/inventory/history?movement_type=RECEIPT")
+    assert hist_resp.status_code == 200
+    assert b"Transaction History" in hist_resp.data
+    assert b"Fresh Milk" in hist_resp.data
+    assert b"Test expiry and low stock" in hist_resp.data
+

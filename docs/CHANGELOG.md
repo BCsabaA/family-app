@@ -6,6 +6,13 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [2.0.0] - 2026-11-07
+### Added
+- Completed the **Inventory Management (`inv_`)** application module (`v2.0.0` major release).
+- Added Low-Stock Alerts (`total_quantity <= min_quantity`) and FEFO Expiration Alerts (expired and expiring within 14 days) to the Stock Dashboard (`/inventory/stock`).
+- Added searchable and filterable **Transaction History** audit log (`/inventory/history`) and physical stock count adjustment (`ADJUST`) modal.
+- Added automated unit and integration tests for low-stock calculation, expiry tracking, and audit log filtering.
+
 ## [1.1.0] - 2026-11-07
 ### Added
 - Inventory module database models (`inv_locations`, `inv_bins`, `inv_categories`, `inv_units`, `inv_items`, `inv_batches`, `inv_transactions`).

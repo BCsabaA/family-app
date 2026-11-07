@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block title %}Transaction History — family-app{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4 px-3 px-lg-5">
+    {% include "inventory/_nav.html" %}
+
+    <!-- Top Header & Filter Bar -->
+    <div class="glass-panel rounded-4 p-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="rounded-4 bg-info d-flex align-items-center justify-content-center text-dark shadow" style="width: 52px; height: 52px;">
+                <i class="bi bi-clock-history fs-3"></i>
+            </div>
+            <div>
+                <h1 class="h4 fw-bold mb-1">Transaction History (Audit Log)</h1>
+                <p class="small opacity-75 mb-0">Complete material document log of receipts, issues, transfers, and adjustments</p>
+            </div>
+        </div>
+
+        <form method="GET" action="{{ url_for('inventory.transaction_history') }}" class="d-flex flex-wrap align-items-center gap-2">
+            <select name="movement_type" class="form-select form-select-sm" style="width: auto;">
+                <option value="">All Movement Types</option>
+                {% for mtype in ['RECEIPT', 'ISSUE', 'TRANSFER', 'ADJUST', 'SCRAP'] %}
+                    <option value="{{ mtype }}" {% if selected_type == mtype %}selected{% endif %}>{{ mtype }}</option>
+                {% endfor %}
+            </select>
+            <select name="item_id" class="form-select form-select-sm" style="width: auto;">
+                <option value="">All Items</option>
+                {% for item in items %}
+                    <option value="{{ item.id }}" {% if selected_item_id == item.id %}selected{% endif %}>{{ item.name }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-sm btn-primary px-3">
+                <i class="bi bi-funnel me-1"></i> Filter
+            </button>
+            {% if selected_type or selected_item_id %}
+                <a href="{{ url_for('inventory.transaction_history') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+            {% endif %}
+        </form>
+    </div>
+
+    <!-- Transactions Table -->
+    <section class="glass-panel rounded-4 p-4">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr class="small text-uppercase opacity-75">
+                        <th>Timestamp (UTC)</th>
+                        <th>Type</th>
+                        <th>Item</th>
+                        <th>Quantity</th>
+                        <th>From Bin</th>
+                        <th>To Bin</th>
+                        <th>User</th>
+                        <th>Note</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for tx in transactions %}
+                    <tr>
+                        <td class="small text-secondary">
+                            <code>{{ tx.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</code>
+                        </td>
+                        <td>
+                            {% if tx.movement_type == 'RECEIPT' %}
+                                <span class="badge bg-success">RECEIPT</span>
+                            {% elif tx.movement_type == 'ISSUE' %}
+                                <span class="badge bg-primary">ISSUE</span>
+                            {% elif tx.movement_type == 'TRANSFER' %}
+                                <span class="badge bg-warning text-dark">TRANSFER</span>
+                            {% elif tx.movement_type == 'ADJUST' %}
+                                <span class="badge bg-info text-dark">ADJUST</span>
+                            {% elif tx.movement_type == 'SCRAP' %}
+                                <span class="badge bg-danger">SCRAP</span>
+                            {% else %}
+                                <span class="badge bg-secondary">{{ tx.movement_type }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="fw-semibold">{{ tx.item.name }}</td>
+                        <td>
+                            <strong>{{ tx.quantity }}</strong> <code>{{ tx.item.unit.code }}</code>
+                        </td>
+                        <td class="small">
+                            {% if tx.from_bin %}
+                                {{ tx.from_bin.location.name }} &gt; {{ tx.from_bin.name }}
+                            {% else %}
+                                <span class="opacity-50">—</span>
+                            {% endif %}
+                        </td>
+                        <td class="small">
+                            {% if tx.to_bin %}
+                                {{ tx.to_bin.location.name }} &gt; {{ tx.to_bin.name }}
+                            {% else %}
+                                <span class="opacity-50">—</span>
+                            {% endif %}
+                        </td>
+                        <td class="small">
+                            {% if tx.user %}
+                                <code>@{{ tx.user.username }}</code>
+                            {% else %}
+                                <span class="opacity-50">system</span>
+                            {% endif %}
+                        </td>
+                        <td class="small opacity-75">{{ tx.note or '—' }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="8" class="text-center py-4 opacity-75">
+                            No inventory transactions match your filter criteria.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{% endblock %}
