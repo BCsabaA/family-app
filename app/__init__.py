@@ -33,11 +33,13 @@ def create_app(config_name: str | None = None) -> Flask:
     from app.blueprints.auth import auth_bp
     from app.blueprints.desktop import desktop_bp
     from app.blueprints.docs import docs_bp
+    from app.blueprints.inventory import inventory_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(desktop_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(docs_bp)
+    app.register_blueprint(inventory_bp)
 
     # Custom Web OS error handlers
     @app.errorhandler(403)
