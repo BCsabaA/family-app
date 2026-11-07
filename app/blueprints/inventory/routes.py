@@ -11,7 +11,13 @@ from app.models.inventory import (
     InventoryLocation,
     InventoryUnit,
 )
-
+from app.services.inventory_service import (
+    InventoryServiceError,
+    adjust_stock,
+    issue_stock,
+    receive_stock,
+    transfer_stock,
+)
 
 @inventory_bp.route("", methods=["GET"])
 @inventory_bp.route("/", methods=["GET"])
@@ -129,3 +135,100 @@ def add_item():
 
     flash(f"Created catalog item '{item.name}'.", "success")
     return redirect(url_for("inventory.index"))
+
+@inventory_bp.route("/stock", methods=["GET"])
+@require_permission("inventory", "READ")
+def stock_dashboard():
+    """Render Stock Overview dashboard with active batches and bins."""
+    batches = db.session.scalars(
+        db.select(InventoryBatch).order_by(InventoryBatch.expiration_date.asc().nulls_last())
+    ).all()
+    bins = db.session.scalars(db.select(InventoryBin).filter_by(is_active=True)).all()
+    items = db.session.scalars(db.select(InventoryItem).filter_by(is_active=True)).all()
+
+    return render_template(
+        "inventory/stock.html",
+        batches=batches,
+        bins=bins,
+        items=items,
+    )
+
+
+@inventory_bp.route("/stock/receive", methods=["POST"])
+@require_permission("inventory", "WRITE")
+def stock_receive():
+    """Process stock receipt (Bevételezés)."""
+    try:
+        item_id = request.form.get("item_id", type=int)
+        bin_id = request.form.get("bin_id", type=int)
+        quantity = request.form.get("quantity")
+        batch_code = request.form.get("batch_code") or None
+        exp_date_str = request.form.get("expiration_date") or None
+        unit_cost = request.form.get("unit_cost") or None
+        note = request.form.get("note") or None
+
+        expiration_date = None
+        if exp_date_str:
+            from datetime import datetime
+            expiration_date = datetime.strptime(exp_date_str, "%Y-%m-%d").date()
+
+        receive_stock(
+            item_id=item_id,
+            bin_id=bin_id,
+            quantity=quantity,
+            batch_code=batch_code,
+            expiration_date=expiration_date,
+            unit_cost=unit_cost,
+            note=note,
+        )
+        flash("Stock received successfully.", "success")
+    except (InventoryServiceError, ValueError) as e:
+        flash(f"Error receiving stock: {e}", "danger")
+
+    return redirect(url_for("inventory.stock_dashboard"))
+
+
+@inventory_bp.route("/stock/issue", methods=["POST"])
+@require_permission("inventory", "WRITE")
+def stock_issue():
+    """Process stock issue or scrap (Kivét / Selejtezés)."""
+    try:
+        batch_id = request.form.get("batch_id", type=int)
+        quantity = request.form.get("quantity")
+        movement_type = request.form.get("movement_type", "ISSUE")
+        note = request.form.get("note") or None
+
+        issue_stock(
+            batch_id=batch_id,
+            quantity=quantity,
+            note=note,
+            movement_type=movement_type,
+        )
+        flash("Stock issued / updated successfully.", "success")
+    except InventoryServiceError as e:
+        flash(f"Error issuing stock: {e}", "danger")
+
+    return redirect(url_for("inventory.stock_dashboard"))
+
+
+@inventory_bp.route("/stock/transfer", methods=["POST"])
+@require_permission("inventory", "WRITE")
+def stock_transfer():
+    """Process stock transfer between bins (Áttárolás)."""
+    try:
+        batch_id = request.form.get("batch_id", type=int)
+        target_bin_id = request.form.get("target_bin_id", type=int)
+        quantity = request.form.get("quantity")
+        note = request.form.get("note") or None
+
+        transfer_stock(
+            batch_id=batch_id,
+            target_bin_id=target_bin_id,
+            quantity=quantity,
+            note=note,
+        )
+        flash("Stock transferred successfully.", "success")
+    except InventoryServiceError as e:
+        flash(f"Error transferring stock: {e}", "danger")
+
+    return redirect(url_for("inventory.stock_dashboard"))
