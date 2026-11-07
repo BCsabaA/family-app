@@ -197,7 +197,7 @@ def test_admin_permission_matrix_bulk_update(client, app):
     _, member = _seed_admin_and_member()
     docs_app = db.session.scalar(db.select(Application).filter_by(slug="docs"))
     inv_app = Application(
-        slug="inventory",
+        slug="inventory-test",
         name="Inventory",
         app_type="internal",
         target_url="/inventory",
@@ -220,7 +220,7 @@ def test_admin_permission_matrix_bulk_update(client, app):
     assert b"Permission matrix updated successfully." in matrix_resp.data
 
     assert get_user_access_level(member, "docs") == ACCESS_READ
-    assert get_user_access_level(member, "inventory") == ACCESS_WRITE
+    assert get_user_access_level(member, "inventory-test") == ACCESS_WRITE
 
     # Revoke inventory access back to NONE (0)
     client.post(

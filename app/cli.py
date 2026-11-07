@@ -68,7 +68,7 @@ def ensure_initial_admin() -> User | None:
     return admin
 
 def ensure_default_apps() -> list[Application]:
-    """Seed built-in core applications if they do not exist yet."""
+    """Seed built-in core applications if they do not exist yet (idempotent)."""
     created_apps: list[Application] = []
     try:
         for app_data in DEFAULT_CORE_APPS:

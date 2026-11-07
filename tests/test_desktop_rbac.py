@@ -34,7 +34,7 @@ def test_rbac_access_levels_and_decorators(app, client):
     """Verify @admin_required and @require_permission enforcement for NONE, READ, WRITE, and Admin."""
     ensure_default_apps()
     inv_app = Application(
-        slug="inventory",
+        slug="inventory-test",
         name="Inventory",
         app_type="internal",
         target_url="/inventory",
@@ -56,10 +56,10 @@ def test_rbac_access_levels_and_decorators(app, client):
     )
     db.session.commit()
 
-    assert get_user_access_level(admin, "inventory") == ACCESS_WRITE
-    assert get_user_access_level(reader, "inventory") == ACCESS_READ
-    assert get_user_access_level(writer, "inventory") == ACCESS_WRITE
-    assert get_user_access_level(outsider, "inventory") == ACCESS_NONE
+    assert get_user_access_level(admin, "inventory-test") == ACCESS_WRITE
+    assert get_user_access_level(reader, "inventory-test") == ACCESS_READ
+    assert get_user_access_level(writer, "inventory-test") == ACCESS_WRITE
+    assert get_user_access_level(outsider, "inventory-test") == ACCESS_NONE
 
     # Register temporary test routes on the app instance
     @app.route("/test-admin-only")
@@ -68,7 +68,7 @@ def test_rbac_access_levels_and_decorators(app, client):
         return jsonify({"ok": True})
 
     @app.route("/test-inv", methods=["GET", "POST"])
-    @require_permission("inventory", "READ")
+    @require_permission("inventory-test", "READ")
     def _inv_route():
         return jsonify({"ok": True})
 
