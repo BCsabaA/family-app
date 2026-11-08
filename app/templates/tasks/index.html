@@ -1,0 +1,454 @@
+{% extends "base.html" %}
+
+{% block title %}Task Manager — family-app{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4 px-3 px-lg-5">
+    {% include "tasks/_nav.html" %}
+
+    <!-- Top Header -->
+    <div class="glass-panel rounded-4 p-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="rounded-4 d-flex align-items-center justify-content-center text-white shadow" style="width: 52px; height: 52px; background-color: #20c997;">
+                <i class="bi bi-check2-square fs-3"></i>
+            </div>
+            <div>
+                <h1 class="h4 fw-bold mb-1">Task Manager — Projects &amp; Global Tags</h1>
+                <p class="small opacity-75 mb-0">Organize family projects, track completion progress, and manage shared global tags</p>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <button type="button" class="btn btn-sm btn-primary px-3 py-2 fw-semibold" data-bs-toggle="modal" data-bs-target="#addProjectModal">
+                <i class="bi bi-folder-plus me-1"></i> New Project
+            </button>
+            <button type="button" class="btn btn-sm btn-info text-dark px-3 py-2 fw-semibold" data-bs-toggle="modal" data-bs-target="#addTagModal">
+                <i class="bi bi-tag-fill me-1"></i> New Global Tag
+            </button>
+        </div>
+    </div>
+
+    <!-- Quick Summary Row -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="glass-panel rounded-4 p-3 d-flex align-items-center gap-3">
+                <div class="rounded-3 bg-primary bg-opacity-25 text-primary p-3 fs-4">
+                    <i class="bi bi-kanban-fill"></i>
+                </div>
+                <div>
+                    <span class="small opacity-75 d-block">Total Projects</span>
+                    <strong class="fs-5">{{ project_cards|length }} Projects</strong>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="glass-panel rounded-4 p-3 d-flex align-items-center gap-3">
+                <div class="rounded-3 bg-info bg-opacity-25 text-info p-3 fs-4">
+                    <i class="bi bi-tags-fill"></i>
+                </div>
+                <div>
+                    <span class="small opacity-75 d-block">Global Tags (core_tags)</span>
+                    <strong class="fs-5">{{ tags|length }} Shared Tags</strong>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="glass-panel rounded-4 p-3 d-flex align-items-center gap-3">
+                <div class="rounded-3 bg-warning bg-opacity-25 text-warning p-3 fs-4">
+                    <i class="bi bi-inbox-fill"></i>
+                </div>
+                <div>
+                    <span class="small opacity-75 d-block">Unassigned / Inbox Tasks</span>
+                    <strong class="fs-5">{{ inbox_count }} Tasks</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 1. Projects Grid with Progress Bars -->
+    <section class="glass-panel rounded-4 p-4 mb-4">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+            <h2 class="h5 fw-bold mb-0">
+                <i class="bi bi-kanban text-primary me-2"></i>Projects ({{ project_cards|length }})
+            </h2>
+            <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#addProjectModal">
+                <i class="bi bi-plus-lg me-1"></i> Create Project
+            </button>
+        </div>
+
+        <div class="row g-3">
+            {% for card in project_cards %}
+            {% set proj = card.project %}
+            <div class="col-md-6 col-xl-4">
+                <div class="card glass-panel border-secondary h-100 p-3 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="rounded-3 d-inline-flex align-items-center justify-content-center text-white shadow-sm" style="width: 40px; height: 40px; background-color: {{ proj.color_code }};">
+                                    <i class="bi {{ proj.icon_class }} fs-5"></i>
+                                </span>
+                                <div>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <h3 class="h6 fw-bold mb-0">{{ proj.name }}</h3>
+                                        <span class="badge bg-dark border border-secondary"><code>{{ proj.code }}</code></span>
+                                    </div>
+                                    <div class="small opacity-75">
+                                        {% if proj.owner %}
+                                            <i class="bi bi-person me-1"></i>{{ proj.owner.display_name }}
+                                        {% else %}
+                                            <span class="opacity-50">No owner assigned</span>
+                                        {% endif %}
+                                        {% if proj.due_date %}
+                                            <span class="ms-2"><i class="bi bi-calendar-event me-1"></i>{{ proj.due_date }}</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-center gap-1">
+                                <span class="badge {% if proj.status == 'ACTIVE' %}bg-success{% elif proj.status == 'COMPLETED' %}bg-primary{% elif proj.status == 'ON_HOLD' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">
+                                    {{ proj.status }}
+                                </span>
+                                <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" data-bs-toggle="modal" data-bs-target="#editProjectModal-{{ proj.id }}" title="Edit Project">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        {% if proj.description %}
+                            <p class="small opacity-75 mb-2">{{ proj.description }}</p>
+                        {% endif %}
+
+                        <!-- Global Tags on Project -->
+                        {% if proj.tags %}
+                        <div class="d-flex flex-wrap gap-1 mb-3">
+                            {% for t in proj.tags %}
+                                <span class="badge rounded-pill" style="background-color: {{ t.color_code }}; font-size: 0.7rem;">
+                                    <i class="bi {{ t.icon_class }} me-1"></i>#{{ t.slug }}
+                                </span>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Progress & Estimated Time Footer -->
+                    <div class="mt-2 pt-2 border-top border-secondary">
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span>Progress: <strong>{{ card.done_tasks }} / {{ card.total_tasks }}</strong> tasks</span>
+                            <span class="fw-bold">{{ card.percent }}%</span>
+                        </div>
+                        <div class="progress bg-dark mb-2" style="height: 8px;">
+                            <div class="progress-bar bg-success" role="progressbar" style="width: {{ card.percent }}%;" aria-valuenow="{{ card.percent }}" aria-valuemin="0" aria-valuemax="100"></div>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center small opacity-75">
+                            <span>
+                                <i class="bi bi-hourglass-split me-1 text-warning"></i>
+                                Est. Remaining:
+                                {% if card.remaining_minutes >= 60 %}
+                                    <strong>{{ card.remaining_minutes // 60 }}h {{ card.remaining_minutes % 60 }}m</strong>
+                                {% else %}
+                                    <strong>{{ card.remaining_minutes }}m</strong>
+                                {% endif %}
+                            </span>
+                            <span>{{ card.open_tasks }} open</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="col-12 text-center py-4 opacity-75">
+                No projects created yet. Click "New Project" to start organizing tasks.
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <!-- 2. Global Tags Registry Section -->
+    <section class="glass-panel rounded-4 p-4">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+            <div>
+                <h2 class="h5 fw-bold mb-1">
+                    <i class="bi bi-tags-fill text-info me-2"></i>Global Tags Registry ({{ tags|length }})
+                </h2>
+                <p class="small opacity-75 mb-0">Shared across Projects, Tasks, and future family-app modules</p>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#addTagModal">
+                <i class="bi bi-plus-lg me-1"></i> New Global Tag
+            </button>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            {% for tag in tags %}
+            <div class="glass-panel rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 border border-secondary">
+                <span class="badge rounded-pill" style="background-color: {{ tag.color_code }};">
+                    <i class="bi {{ tag.icon_class }} me-1"></i>{{ tag.name }}
+                </span>
+                <code class="small opacity-75">#{{ tag.slug }}</code>
+                {% if not tag.is_active %}
+                    <span class="badge bg-secondary">Inactive</span>
+                {% endif %}
+                <button type="button" class="btn btn-sm btn-link text-info p-0 ms-1" data-bs-toggle="modal" data-bs-target="#editTagModal-{{ tag.id }}" title="Edit Tag">
+                    <i class="bi bi-pencil-square"></i>
+                </button>
+            </div>
+            {% else %}
+            <p class="small opacity-75 mb-0">No global tags registered yet. You can create tags here or inline while creating a project/task.</p>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+
+<!-- ===================================================================== -->
+<!-- TOP-LEVEL MODALS                                                      -->
+<!-- ===================================================================== -->
+
+<!-- Create Project Modal -->
+<div class="modal fade" id="addProjectModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-panel border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title"><i class="bi bi-folder-plus me-2 text-primary"></i>Create New Project</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{{ url_for('tasks.add_project') }}">
+                <div class="modal-body">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="row g-2 mb-3">
+                        <div class="col-8">
+                            <label class="form-label small">Project Name</label>
+                            <input type="text" class="form-control" name="name" required maxlength="120" placeholder="e.g. Terrace Renovation">
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small">Short Code</label>
+                            <input type="text" class="form-control" name="code" required maxlength="16" placeholder="e.g. RENO">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">Description</label>
+                        <input type="text" class="form-control" name="description" maxlength="500" placeholder="Optional project summary">
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small">Project Owner</label>
+                            <select class="form-select" name="owner_id">
+                                <option value="">— Unassigned —</option>
+                                {% for u in users %}
+                                    <option value="{{ u.id }}" {% if u.id == current_user.id %}selected{% endif %}>{{ u.display_name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small">Target Due Date</label>
+                            <input type="date" class="form-control" name="due_date">
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-8">
+                            <label class="form-label small">Bootstrap Icon</label>
+                            <input type="text" class="form-control" name="icon_class" value="bi-kanban" required>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small">Color</label>
+                            <input type="color" class="form-control form-control-color w-100" name="color_code" value="#0d6efd">
+                        </div>
+                    </div>
+                    {% if tags %}
+                    <div class="mb-3">
+                        <label class="form-label small d-block">Select Existing Global Tags</label>
+                        <div class="d-flex flex-wrap gap-2">
+                            {% for t in tags %}
+                            {% if t.is_active %}
+                            <div class="form-check form-check-inline m-0">
+                                <input class="form-check-input" type="checkbox" name="tag_ids" value="{{ t.id }}" id="newProjTag-{{ t.id }}">
+                                <label class="form-check-label small badge rounded-pill" style="background-color: {{ t.color_code }};" for="newProjTag-{{ t.id }}">
+                                    #{{ t.slug }}
+                                </label>
+                            </div>
+                            {% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                    <div class="mb-2">
+                        <label class="form-label small">Create &amp; Attach New Tags Inline <span class="opacity-50">(comma-separated)</span></label>
+                        <input type="text" class="form-control" name="inline_tags" placeholder="e.g. Outdoor, Summer 2027">
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-primary">Create Project</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Project Modals -->
+{% for card in project_cards %}
+{% set proj = card.project %}
+{% set proj_tag_ids = proj.tags | map(attribute='id') | list %}
+<div class="modal fade" id="editProjectModal-{{ proj.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-panel border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title"><i class="bi bi-pencil-square me-2 text-info"></i>Edit Project: <code>{{ proj.code }}</code></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{{ url_for('tasks.edit_project', project_id=proj.id) }}">
+                <div class="modal-body">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="row g-2 mb-3">
+                        <div class="col-7">
+                            <label class="form-label small">Project Name</label>
+                            <input type="text" class="form-control" name="name" value="{{ proj.name }}" required maxlength="120">
+                        </div>
+                        <div class="col-5">
+                            <label class="form-label small">Status</label>
+                            <select class="form-select" name="status">
+                                {% for st in project_statuses %}
+                                    <option value="{{ st }}" {% if proj.status == st %}selected{% endif %}>{{ st }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">Description</label>
+                        <input type="text" class="form-control" name="description" value="{{ proj.description or '' }}" maxlength="500">
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small">Owner</label>
+                            <select class="form-select" name="owner_id">
+                                <option value="">— Unassigned —</option>
+                                {% for u in users %}
+                                    <option value="{{ u.id }}" {% if proj.owner_id == u.id %}selected{% endif %}>{{ u.display_name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small">Target Due Date</label>
+                            <input type="date" class="form-control" name="due_date" value="{{ proj.due_date.isoformat() if proj.due_date else '' }}">
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-8">
+                            <label class="form-label small">Bootstrap Icon</label>
+                            <input type="text" class="form-control" name="icon_class" value="{{ proj.icon_class }}" required>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small">Color</label>
+                            <input type="color" class="form-control form-control-color w-100" name="color_code" value="{{ proj.color_code }}">
+                        </div>
+                    </div>
+                    {% if tags %}
+                    <div class="mb-3">
+                        <label class="form-label small d-block">Attached Global Tags</label>
+                        <div class="d-flex flex-wrap gap-2">
+                            {% for t in tags %}
+                            <div class="form-check form-check-inline m-0">
+                                <input class="form-check-input" type="checkbox" name="tag_ids" value="{{ t.id }}" id="editProjTag-{{ proj.id }}-{{ t.id }}" {% if t.id in proj_tag_ids %}checked{% endif %}>
+                                <label class="form-check-label small badge rounded-pill" style="background-color: {{ t.color_code }};" for="editProjTag-{{ proj.id }}-{{ t.id }}">
+                                    #{{ t.slug }}
+                                </label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                    <div class="mb-2">
+                        <label class="form-label small">Add New Inline Tags <span class="opacity-50">(comma-separated)</span></label>
+                        <input type="text" class="form-control" name="inline_tags" placeholder="e.g. Urgent, DIY">
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+<!-- Add Global Tag Modal -->
+<div class="modal fade" id="addTagModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-panel border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title"><i class="bi bi-tag-fill me-2 text-info"></i>Create Global Tag</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{{ url_for('tasks.add_global_tag') }}">
+                <div class="modal-body">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label class="form-label small">Tag Name</label>
+                        <input type="text" class="form-control" name="name" required maxlength="64" placeholder="e.g. Home Renovation">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">Description</label>
+                        <input type="text" class="form-control" name="description" maxlength="255" placeholder="Optional description">
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-8">
+                            <label class="form-label small">Bootstrap Icon</label>
+                            <input type="text" class="form-control" name="icon_class" value="bi-tag-fill" required>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small">Badge Color</label>
+                            <input type="color" class="form-control form-control-color w-100" name="color_code" value="#0dcaf0">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-info text-dark fw-semibold">Save Tag</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Global Tag Modals -->
+{% for tag in tags %}
+<div class="modal fade" id="editTagModal-{{ tag.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-panel border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title"><i class="bi bi-pencil-square me-2 text-info"></i>Edit Tag: <code>#{{ tag.slug }}</code></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{{ url_for('tasks.edit_global_tag', tag_id=tag.id) }}">
+                <div class="modal-body">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label class="form-label small">Tag Name</label>
+                        <input type="text" class="form-control" name="name" value="{{ tag.name }}" required maxlength="64">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">Description</label>
+                        <input type="text" class="form-control" name="description" value="{{ tag.description or '' }}" maxlength="255">
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-8">
+                            <label class="form-label small">Bootstrap Icon</label>
+                            <input type="text" class="form-control" name="icon_class" value="{{ tag.icon_class }}" required>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small">Badge Color</label>
+                            <input type="color" class="form-control form-control-color w-100" name="color_code" value="{{ tag.color_code }}">
+                        </div>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" name="is_active" value="1" id="tagActive-{{ tag.id }}" {% if tag.is_active %}checked{% endif %}>
+                        <label class="form-check-label small" for="tagActive-{{ tag.id }}">Tag Active</label>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}

@@ -6,6 +6,12 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [2.3.0] - 2026-11-08
+### Added
+- Created `tasks` Blueprint (`/tasks`) protected by `@require_permission("tasks", "READ")` and `"WRITE"`.
+- Built Projects & Global Tags dashboard (`app/templates/tasks/index.html`) featuring project progress bars, remaining estimated time summaries, and inline global tag creation.
+- Added integration tests for `/tasks` project and global tag routes (`tests/test_tasks.py`).
+
 ## [2.2.0] - 2026-11-08
 ### Added
 - Implemented Task & Global Tag Service Layer (`app/services/task_service.py`).

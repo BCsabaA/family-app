@@ -56,3 +56,57 @@ def test_project_task_and_subtask_hierarchy(app):
     assert fetched_task.recurrence_rule == "WEEKLY"
     assert len(fetched_task.subtasks) == 2
     assert fetched_task.subtasks[0].is_completed is True
+
+def test_tasks_blueprint_projects_and_tags_routes(client, app):
+    """Verify /tasks dashboard, project creation with inline tags, and global tag management."""
+    ensure_default_apps()
+
+    admin = User(username="task_admin", display_name="Task Admin", is_admin=True)
+    admin.set_password("pass123")
+    outsider = User(username="task_outsider", display_name="Outsider", is_admin=False)
+    outsider.set_password("pass123")
+    db.session.add_all([admin, outsider])
+    db.session.commit()
+
+    # 1. User with NONE permission gets 403
+    client.post("/login", data={"username": "task_outsider", "password": "pass123"})
+    assert client.get("/tasks").status_code == 403
+    client.post("/logout")
+
+    # 2. Admin can access /tasks and create projects + inline tags
+    client.post("/login", data={"username": "task_admin", "password": "pass123"})
+    resp = client.get("/tasks")
+    assert resp.status_code == 200
+    assert b"Task Manager" in resp.data
+
+    create_proj_resp = client.post(
+        "/tasks/projects/add",
+        data={
+            "code": "yard",
+            "name": "Backyard Makeover",
+            "description": "Garden and patio tasks",
+            "color_code": "#198754",
+            "icon_class": "bi-tree",
+            "owner_id": str(admin.id),
+            "due_date": "2027-06-15",
+            "inline_tags": "Garden, Outdoor",
+        },
+        follow_redirects=True,
+    )
+    assert create_proj_resp.status_code == 200
+    assert b"Backyard Makeover" in create_proj_resp.data
+    assert b"#garden" in create_proj_resp.data
+    assert b"#outdoor" in create_proj_resp.data
+
+    # 3. Create a global tag directly via /tasks/tags/add
+    tag_resp = client.post(
+        "/tasks/tags/add",
+        data={
+            "name": "Family Priority",
+            "color_code": "#dc3545",
+            "icon_class": "bi-star-fill",
+        },
+        follow_redirects=True,
+    )
+    assert tag_resp.status_code == 200
+    assert b"#family-priority" in tag_resp.data
