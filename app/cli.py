@@ -38,6 +38,16 @@ DEFAULT_CORE_APPS = [
         "icon_color": "#fd7e14",
         "default_sort_order": 30,
     },
+    {
+        "slug": "tasks",
+        "name": "Task Manager",
+        "description": "Projects, global tags, and recurring family tasks",
+        "app_type": "internal",
+        "target_url": "/tasks",
+        "icon_class": "bi-check2-square",
+        "icon_color": "#20c997",
+        "default_sort_order": 40,
+    },
 ]
 
 

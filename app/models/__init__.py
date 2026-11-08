@@ -11,6 +11,8 @@ from app.models.inventory import (
     InventoryUnit,
 )
 from app.models.permission import ACCESS_NONE, ACCESS_READ, ACCESS_WRITE, Permission
+from app.models.tag import GlobalTag
+from app.models.task import TaskItem, TaskProject, TaskSubtask
 from app.models.user import User
 
 __all__ = [
@@ -28,5 +30,9 @@ __all__ = [
     "InventoryItem",
     "InventoryBatch",
     "InventoryTransaction",
+    "GlobalTag",
+    "TaskProject",
+    "TaskItem",
+    "TaskSubtask",
 ]
 

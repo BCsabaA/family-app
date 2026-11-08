@@ -6,6 +6,13 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [2.1.0] - 2026-11-07
+### Added
+- Introduced Global Tags model (`core_tags`) for cross-application tagging.
+- Introduced Task Manager database models (`task_projects`, `task_items`, `task_subtasks`) supporting estimated time frames, recurrence rules, and checklist subtasks.
+- Seeded `Task Manager` core application icon during `flask admin init-db`.
+- Added automated unit tests for tasks, projects, and subtasks (`tests/test_tasks.py`).
+
 ## [2.0.0] - 2026-11-07
 ### Added
 - Completed the **Inventory Management (`inv_`)** application module (`v2.0.0` major release).
