@@ -107,6 +107,7 @@ class InventoryItem(db.Model):
     )
     min_quantity = db.Column(db.Numeric(10, 2), nullable=False, default=0.00)
     notes = db.Column(db.String(500), nullable=True)
+    is_stocked = db.Column(db.Boolean, nullable=False, default=True, index=True)  # True = Inventory + Shopping, False = Shopping only    
     is_active = db.Column(db.Boolean, nullable=False, default=True)
     created_at = db.Column(
         db.DateTime(timezone=True),

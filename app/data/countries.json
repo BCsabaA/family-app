@@ -1,0 +1,17 @@
+[
+  {"code": "HU", "name": "Hungary", "default_currency_code": "HUF", "flag_emoji": "🇭🇺", "is_active": true},
+  {"code": "RO", "name": "Romania", "default_currency_code": "RON", "flag_emoji": "🇷🇴", "is_active": true},
+  {"code": "AT", "name": "Austria", "default_currency_code": "EUR", "flag_emoji": "🇦🇹", "is_active": true},
+  {"code": "SK", "name": "Slovakia", "default_currency_code": "EUR", "flag_emoji": "🇸🇰", "is_active": true},
+  {"code": "HR", "name": "Croatia", "default_currency_code": "EUR", "flag_emoji": "🇭🇷", "is_active": true},
+  {"code": "SI", "name": "Slovenia", "default_currency_code": "EUR", "flag_emoji": "🇸🇮", "is_active": true},
+  {"code": "DE", "name": "Germany", "default_currency_code": "EUR", "flag_emoji": "🇩🇪", "is_active": true},
+  {"code": "GR", "name": "Greece", "default_currency_code": "EUR", "flag_emoji": "🇬🇷", "is_active": true},
+  {"code": "IT", "name": "Italy", "default_currency_code": "EUR", "flag_emoji": "🇮🇹", "is_active": true},
+  {"code": "PL", "name": "Poland", "default_currency_code": "PLN", "flag_emoji": "🇵🇱", "is_active": true},
+  {"code": "CZ", "name": "Czechia", "default_currency_code": "CZK", "flag_emoji": "🇨🇿", "is_active": true},
+  {"code": "RS", "name": "Serbia", "default_currency_code": "RSD", "flag_emoji": "🇷🇸", "is_active": true},
+  {"code": "CH", "name": "Switzerland", "default_currency_code": "CHF", "flag_emoji": "🇨🇭", "is_active": true},
+  {"code": "GB", "name": "United Kingdom", "default_currency_code": "GBP", "flag_emoji": "🇬🇧", "is_active": true},
+  {"code": "US", "name": "United States", "default_currency_code": "USD", "flag_emoji": "🇺🇸", "is_active": true}
+]

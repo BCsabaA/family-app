@@ -1,0 +1,11 @@
+[
+  {"code": "HUF", "name": "Hungarian Forint", "symbol": "Ft", "is_active": true},
+  {"code": "RON", "name": "Romanian Leu", "symbol": "lei", "is_active": true},
+  {"code": "EUR", "name": "Euro", "symbol": "€", "is_active": true},
+  {"code": "USD", "name": "US Dollar", "symbol": "$", "is_active": true},
+  {"code": "GBP", "name": "British Pound", "symbol": "£", "is_active": true},
+  {"code": "CHF", "name": "Swiss Franc", "symbol": "CHF", "is_active": true},
+  {"code": "PLN", "name": "Polish Zloty", "symbol": "zł", "is_active": true},
+  {"code": "CZK", "name": "Czech Koruna", "symbol": "Kč", "is_active": true},
+  {"code": "RSD", "name": "Serbian Dinar", "symbol": "din", "is_active": true}
+]

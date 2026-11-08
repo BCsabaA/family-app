@@ -1,10 +1,14 @@
-"""Flask CLI commands and initial admin/app bootstrap utilities."""
+"""Flask CLI commands and initial admin, app, unit, currency, and country bootstrap utilities."""
+import json
+from pathlib import Path
 import click
 from flask import Flask, current_app
+from sqlalchemy import inspect, text
 from sqlalchemy.exc import OperationalError, ProgrammingError
 from app.extensions import db
 from app.models.application import Application
 from app.models.inventory import InventoryUnit
+from app.models.shopping import Country, Currency
 from app.models.user import User
 
 DEFAULT_CORE_APPS = [
@@ -48,7 +52,32 @@ DEFAULT_CORE_APPS = [
         "icon_color": "#20c997",
         "default_sort_order": 40,
     },
+    {
+        "slug": "shopping",
+        "name": "Shopping List",
+        "description": "Multi-store shopping lists with aisle routing and stock sync",
+        "app_type": "internal",
+        "target_url": "/shopping",
+        "icon_class": "bi-cart-check",
+        "icon_color": "#e83e8c",
+        "default_sort_order": 50,
+    },
 ]
+
+
+def ensure_schema_upgrades() -> None:
+    """Safely apply non-destructive column additions to existing database tables."""
+    try:
+        inspector = inspect(db.engine)
+        if "inv_items" in inspector.get_table_names():
+            columns = {col["name"] for col in inspector.get_columns("inv_items")}
+            if "is_stocked" not in columns:
+                db.session.execute(
+                    text("ALTER TABLE inv_items ADD COLUMN is_stocked BOOLEAN NOT NULL DEFAULT TRUE")
+                )
+                db.session.commit()
+    except Exception:
+        db.session.rollback()
 
 
 def ensure_initial_admin() -> User | None:
@@ -77,6 +106,7 @@ def ensure_initial_admin() -> User | None:
     db.session.commit()
     return admin
 
+
 def ensure_default_apps() -> list[Application]:
     """Seed built-in core applications if they do not exist yet (idempotent)."""
     created_apps: list[Application] = []
@@ -95,8 +125,9 @@ def ensure_default_apps() -> list[Application]:
         db.session.rollback()
     return created_apps
 
-def ensure_default_units():
-    """Seed default units of measure if the table is empty."""
+
+def ensure_default_units() -> None:
+    """Seed default units of measure if they do not exist yet."""
     default_units = [
         {"code": "pcs", "name": "Pieces", "allow_decimals": False},
         {"code": "kg", "name": "Kilograms", "allow_decimals": True},
@@ -108,12 +139,63 @@ def ensure_default_units():
     ]
     try:
         for u_data in default_units:
-            existing = db.session.scalar(db.select(InventoryUnit).filter_by(code=u_data["code"]))
+            existing = db.session.scalar(
+                db.select(InventoryUnit).filter_by(code=u_data["code"])
+            )
             if existing is None:
                 db.session.add(InventoryUnit(**u_data))
         db.session.commit()
-    except (OperationalError, ProgrammingError):
+    except Exception:
         db.session.rollback()
+
+
+def ensure_currencies_and_countries() -> tuple[int, int]:
+    """Seed currencies and countries from app/data/*.json files idempotently."""
+    data_dir = Path(__file__).resolve().parent / "data"
+    currencies_file = data_dir / "currencies.json"
+    countries_file = data_dir / "countries.json"
+
+    added_currencies = 0
+    added_countries = 0
+
+    try:
+        if currencies_file.exists():
+            currencies_data = json.loads(currencies_file.read_text(encoding="utf-8"))
+            for c_data in currencies_data:
+                code = c_data["code"].strip().upper()
+                if db.session.get(Currency, code) is None:
+                    db.session.add(
+                        Currency(
+                            code=code,
+                            name=c_data["name"].strip(),
+                            symbol=c_data["symbol"].strip(),
+                            is_active=bool(c_data.get("is_active", True)),
+                        )
+                    )
+                    added_currencies += 1
+            db.session.flush()
+
+        if countries_file.exists():
+            countries_data = json.loads(countries_file.read_text(encoding="utf-8"))
+            for cnt_data in countries_data:
+                code = cnt_data["code"].strip().upper()
+                if db.session.get(Country, code) is None:
+                    db.session.add(
+                        Country(
+                            code=code,
+                            name=cnt_data["name"].strip(),
+                            default_currency_code=cnt_data.get("default_currency_code"),
+                            flag_emoji=cnt_data.get("flag_emoji"),
+                            is_active=bool(cnt_data.get("is_active", True)),
+                        )
+                    )
+                    added_countries += 1
+
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+
+    return added_currencies, added_countries
 
 
 def register_cli(app: Flask) -> None:
@@ -125,18 +207,22 @@ def register_cli(app: Flask) -> None:
 
     @admin_cli.command("init-db")
     def init_db_command():
-        """Create database tables and bootstrap initial admin, apps, and units."""
+        """Create database tables, apply schema upgrades, and seed initial master data."""
         db.create_all()
+        ensure_schema_upgrades()
         created_admin = ensure_initial_admin()
         created_apps = ensure_default_apps()
         ensure_default_units()
+        added_curr, added_cnt = ensure_currencies_and_countries()
         if created_admin:
             click.echo(f"Initialized database and created initial admin: '{created_admin.username}'.")
         else:
             click.echo("Database tables verified. Users already exist.")
         if created_apps:
             click.echo(f"Seeded {len(created_apps)} default core application(s).")
-        click.echo("Verified inventory default units of measure.")
+        click.echo(
+            f"Verified units, currencies (+{added_curr}), and countries (+{added_cnt})."
+        )
 
     @admin_cli.command("create-user")
     @click.option("--username", required=True, help="Unique login username.")

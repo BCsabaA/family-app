@@ -6,6 +6,13 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [3.1.0] - 2026-11-08
+### Added
+- Added `Currency` (`core_currencies`) and `Country` (`core_countries`) models with idempotent JSON seeding (`app/data/currencies.json`, `app/data/countries.json`).
+- Added `Store` (`core_stores`), `StoreCategory` (`shop_store_categories` with customizable `aisle_order`), `ShoppingList` (`shop_lists`), and `ShoppingListItem` (`shop_list_items`) models.
+- Extended `InventoryItem` (`inv_items`) with `is_stocked` boolean flag and automatic non-destructive schema migration (`ensure_schema_upgrades`) in `flask admin init-db`.
+- Seeded `Shopping List` core application icon and added unit tests (`tests/test_shopping.py`).
+
 ## [3.0.0] - 2026-11-08
 ### Added
 - Completed the **Task Manager (`task_`) & Global Tags (`core_tags`)** major release (`v3.0.0`).
