@@ -6,6 +6,13 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [2.4.0] - 2026-11-08
+### Added
+- Added interactive Task Workspace (`/tasks/list`) supporting task creation, editing, quick status transitions, and project/status filtering.
+- Added flexible planned time frame input (minutes, hours, days) with automatic conversion (`convert_to_minutes`).
+- Added interactive subtask checklist modal (`/tasks/items/<id>/subtasks/add`, toggle, and delete routes).
+- Added integration tests for task workspace routes, duration conversion, checklists, and recurring task completion (`tests/test_tasks.py`).
+
 ## [2.3.0] - 2026-11-08
 ### Added
 - Created `tasks` Blueprint (`/tasks`) protected by `@require_permission("tasks", "READ")` and `"WRITE"`.

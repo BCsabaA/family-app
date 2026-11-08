@@ -110,3 +110,71 @@ def test_tasks_blueprint_projects_and_tags_routes(client, app):
     )
     assert tag_resp.status_code == 200
     assert b"#family-priority" in tag_resp.data
+
+def test_task_workspace_crud_checklist_and_recurrence_routes(client, app):
+    """Verify /tasks/list task creation (with hours->minutes conversion), checklist routes, and DONE recurrence."""
+    ensure_default_apps()
+
+    admin = User(username="work_admin", display_name="Work Admin", is_admin=True)
+    admin.set_password("pass123")
+    db.session.add(admin)
+    db.session.commit()
+
+    client.post("/login", data={"username": "work_admin", "password": "pass123"})
+
+    # 1. Create a recurring task with 2 hours estimated time and 2 checklist lines
+    create_resp = client.post(
+        "/tasks/items/add",
+        data={
+            "title": "Clean gutters",
+            "priority": "HIGH",
+            "assignee_id": str(admin.id),
+            "due_date": "2026-11-10",
+            "estimated_value": "2",
+            "estimated_unit": "hours",
+            "recurrence_rule": "MONTHLY",
+            "recurrence_interval": "1",
+            "inline_tags": "Roof, Autumn",
+            "subtasks_text": "Get ladder\nClear leaves",
+        },
+        follow_redirects=True,
+    )
+    assert create_resp.status_code == 200
+    assert b"Clean gutters" in create_resp.data
+    assert b"#roof" in create_resp.data
+
+    task = db.session.scalar(db.select(TaskItem).filter_by(title="Clean gutters"))
+    assert task is not None
+    assert task.estimated_minutes == 120
+    assert len(task.subtasks) == 2
+
+    # 2. Add a 3rd checklist item and toggle it via route
+    client.post(
+        f"/tasks/items/{task.id}/subtasks/add",
+        data={"title": "Flush downspout"},
+        follow_redirects=True,
+    )
+    db.session.refresh(task)
+    assert len(task.subtasks) == 3
+
+    sub_to_toggle = task.subtasks[0]
+    client.post(f"/tasks/subtasks/{sub_to_toggle.id}/toggle", follow_redirects=True)
+    db.session.refresh(sub_to_toggle)
+    assert sub_to_toggle.is_completed is True
+
+    # 3. Mark recurring task DONE via route -> should spawn next month's instance (2026-12-10)
+    status_resp = client.post(
+        f"/tasks/items/{task.id}/status",
+        data={"status": "DONE"},
+        follow_redirects=True,
+    )
+    assert status_resp.status_code == 200
+    assert b"Next recurring instance scheduled for 2026-12-10" in status_resp.data
+
+    all_gutter_tasks = db.session.scalars(
+        db.select(TaskItem).filter_by(title="Clean gutters").order_by(TaskItem.due_date.asc())
+    ).all()
+    assert len(all_gutter_tasks) == 2
+    assert all_gutter_tasks[0].status == "DONE"
+    assert all_gutter_tasks[1].status == "TODO"
+    assert all_gutter_tasks[1].due_date == date(2026, 12, 10)

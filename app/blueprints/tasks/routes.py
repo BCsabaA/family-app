@@ -1,5 +1,5 @@
-"""Task Manager routes (Projects Overview & Global Tags Management - v2.3.0)."""
-from datetime import datetime
+"""Task Manager routes (Projects, Global Tags, Task Workspace & Subtask Checklists - v2.4.0)."""
+from datetime import date, datetime
 from flask import abort, flash, redirect, render_template, request, url_for
 from app.blueprints.desktop.routes import POPULAR_ICONS
 from app.blueprints.tasks import tasks_bp
@@ -9,15 +9,33 @@ from app.models.tag import GlobalTag
 from app.models.task import TaskItem, TaskProject
 from app.models.user import User
 from app.services.task_service import (
-     VALID_PROJECT_STATUSES,
+    VALID_PRIORITIES,
+    VALID_PROJECT_STATUSES,
+    VALID_RECURRENCE_RULES,
+    VALID_TASK_STATUSES,
     TaskServiceError,
+    add_subtask,
+    convert_to_minutes,
     create_project,
+    create_task,
+    delete_subtask,
     get_or_create_global_tag,
     get_project_progress,
     resolve_tags,
+    set_task_status,
     slugify_tag,
     spawn_due_recurring_tasks,
+    toggle_subtask,
+    update_task,
 )
+
+
+def _redirect_back(default_endpoint: str = "tasks.task_list"):
+    """Redirect to the 'next' form/query target if safe, otherwise to default_endpoint."""
+    next_url = request.form.get("next") or request.args.get("next")
+    if next_url and next_url.startswith("/"):
+        return redirect(next_url)
+    return redirect(url_for(default_endpoint))
 
 
 @tasks_bp.route("", methods=["GET"])
@@ -166,7 +184,7 @@ def add_global_tag():
     except TaskServiceError as exc:
         flash(f"Could not create tag: {exc}", "danger")
 
-    return redirect(url_for("tasks.index"))
+    return _redirect_back("tasks.index")
 
 
 @tasks_bp.route("/tags/<int:tag_id>/edit", methods=["POST"])
@@ -197,3 +215,212 @@ def edit_global_tag(tag_id: int):
     db.session.commit()
     flash(f"Updated global tag '#{tag.slug}'.", "success")
     return redirect(url_for("tasks.index"))
+
+
+# =====================================================================
+# v2.4.0 — TASK WORKSPACE, STATUS TRANSITIONS & SUBTASK CHECKLISTS
+# =====================================================================
+
+@tasks_bp.route("/list", methods=["GET"])
+@require_permission("tasks", "READ")
+def task_list():
+    """Render the interactive Task Workspace (list, checklists, recurrence, quick actions)."""
+    spawn_due_recurring_tasks()
+
+    project_id = request.args.get("project_id", type=int)
+    status_filter = request.args.get("status", "").strip().upper()
+
+    stmt = db.select(TaskItem).order_by(
+        TaskItem.due_date.asc().nullslast(),
+        TaskItem.id.desc(),
+    )
+    if project_id is not None:
+        if project_id == 0:
+            stmt = stmt.filter(TaskItem.project_id.is_(None))
+        else:
+            stmt = stmt.filter_by(project_id=project_id)
+
+    if status_filter in VALID_TASK_STATUSES:
+        stmt = stmt.filter_by(status=status_filter)
+
+    tasks = db.session.scalars(stmt).all()
+    projects = db.session.scalars(
+        db.select(TaskProject).order_by(TaskProject.name.asc())
+    ).all()
+    tags = db.session.scalars(
+        db.select(GlobalTag).filter_by(is_active=True).order_by(GlobalTag.name.asc())
+    ).all()
+    users = db.session.scalars(
+        db.select(User).filter_by(active=True).order_by(User.display_name.asc())
+    ).all()
+
+    return render_template(
+        "tasks/list.html",
+        tasks=tasks,
+        projects=projects,
+        tags=tags,
+        users=users,
+        selected_project_id=project_id,
+        selected_status=status_filter,
+        priorities=["LOW", "MEDIUM", "HIGH", "CRITICAL"],
+        statuses=["TODO", "IN_PROGRESS", "BLOCKED", "DONE", "CANCELLED"],
+        recurrence_rules=["NONE", "DAILY", "WEEKLY", "MONTHLY", "YEARLY"],
+        today=date.today(),
+    )
+
+
+@tasks_bp.route("/items/add", methods=["POST"])
+@require_permission("tasks", "WRITE")
+def add_task_item():
+    """Create a new task item with duration conversion, recurrence, tags, and checklist lines."""
+    try:
+        title = request.form.get("title", "")
+        project_id = request.form.get("project_id", type=int) or None
+        description = request.form.get("description", "")
+        priority = request.form.get("priority", "MEDIUM")
+        assignee_id = request.form.get("assignee_id", type=int) or None
+        due_date_str = request.form.get("due_date", "").strip()
+        due_date = (
+            datetime.strptime(due_date_str, "%Y-%m-%d").date() if due_date_str else None
+        )
+
+        duration_val = request.form.get("estimated_value", "").strip()
+        duration_unit = request.form.get("estimated_unit", "minutes")
+        estimated_minutes = convert_to_minutes(duration_val, duration_unit)
+
+        recurrence_rule = request.form.get("recurrence_rule", "NONE")
+        recurrence_interval = request.form.get("recurrence_interval", 1, type=int)
+
+        tag_ids = request.form.getlist("tag_ids", type=int)
+        inline_tags = request.form.get("inline_tags", "")
+
+        raw_subtasks = request.form.get("subtasks_text", "")
+        subtask_titles = [line.strip() for line in raw_subtasks.splitlines() if line.strip()]
+
+        task = create_task(
+            title=title,
+            project_id=project_id,
+            description=description,
+            priority=priority,
+            assignee_id=assignee_id,
+            due_date=due_date,
+            estimated_minutes=estimated_minutes,
+            recurrence_rule=recurrence_rule,
+            recurrence_interval=recurrence_interval,
+            tag_ids=tag_ids,
+            inline_tag_names=inline_tags,
+            subtask_titles=subtask_titles,
+        )
+        flash(f"Task '{task.title}' created successfully.", "success")
+    except (TaskServiceError, ValueError) as exc:
+        flash(f"Could not create task: {exc}", "danger")
+
+    return _redirect_back("tasks.task_list")
+
+
+@tasks_bp.route("/items/<int:task_id>/edit", methods=["POST"])
+@require_permission("tasks", "WRITE")
+def edit_task_item(task_id: int):
+    """Edit an existing task item, including its tags, recurrence, and estimated time."""
+    try:
+        title = request.form.get("title", "")
+        project_id = request.form.get("project_id", type=int) or None
+        description = request.form.get("description", "")
+        priority = request.form.get("priority", "MEDIUM")
+        status = request.form.get("status", "TODO")
+        assignee_id = request.form.get("assignee_id", type=int) or None
+        due_date_str = request.form.get("due_date", "").strip()
+        due_date = (
+            datetime.strptime(due_date_str, "%Y-%m-%d").date() if due_date_str else None
+        )
+
+        duration_val = request.form.get("estimated_value", "").strip()
+        duration_unit = request.form.get("estimated_unit", "minutes")
+        estimated_minutes = convert_to_minutes(duration_val, duration_unit)
+
+        recurrence_rule = request.form.get("recurrence_rule", "NONE")
+        recurrence_interval = request.form.get("recurrence_interval", 1, type=int)
+
+        tag_ids = request.form.getlist("tag_ids", type=int)
+        inline_tags = request.form.get("inline_tags", "")
+
+        task = update_task(
+            task_id=task_id,
+            title=title,
+            project_id=project_id,
+            description=description,
+            priority=priority,
+            status=status,
+            assignee_id=assignee_id,
+            due_date=due_date,
+            estimated_minutes=estimated_minutes,
+            recurrence_rule=recurrence_rule,
+            recurrence_interval=recurrence_interval,
+            tag_ids=tag_ids,
+            inline_tag_names=inline_tags,
+        )
+        flash(f"Task '{task.title}' updated.", "success")
+    except (TaskServiceError, ValueError) as exc:
+        flash(f"Could not update task: {exc}", "danger")
+
+    return _redirect_back("tasks.task_list")
+
+
+@tasks_bp.route("/items/<int:task_id>/status", methods=["POST"])
+@require_permission("tasks", "WRITE")
+def change_task_status(task_id: int):
+    """Quickly transition a task's status (spawns next recurring instance if marked DONE)."""
+    new_status = request.form.get("status", "TODO")
+    try:
+        task, spawned = set_task_status(task_id, new_status)
+        if spawned:
+            flash(
+                f"Task '{task.title}' marked DONE. Next recurring instance scheduled for {spawned.due_date}.",
+                "success",
+            )
+        else:
+            flash(f"Task '{task.title}' status changed to {task.status}.", "info")
+    except TaskServiceError as exc:
+        flash(f"Could not change status: {exc}", "danger")
+
+    return _redirect_back("tasks.task_list")
+
+
+@tasks_bp.route("/items/<int:task_id>/subtasks/add", methods=["POST"])
+@require_permission("tasks", "WRITE")
+def add_task_subtask(task_id: int):
+    """Add a new checklist item to an existing task."""
+    title = request.form.get("title", "")
+    try:
+        sub = add_subtask(task_id, title)
+        flash(f"Added checklist item '{sub.title}'.", "success")
+    except TaskServiceError as exc:
+        flash(f"Could not add checklist item: {exc}", "danger")
+
+    return _redirect_back("tasks.task_list")
+
+
+@tasks_bp.route("/subtasks/<int:subtask_id>/toggle", methods=["POST"])
+@require_permission("tasks", "WRITE")
+def toggle_task_subtask(subtask_id: int):
+    """Toggle completion state of a checklist item."""
+    try:
+        toggle_subtask(subtask_id)
+    except TaskServiceError as exc:
+        flash(f"Could not update checklist item: {exc}", "danger")
+
+    return _redirect_back("tasks.task_list")
+
+
+@tasks_bp.route("/subtasks/<int:subtask_id>/delete", methods=["POST"])
+@require_permission("tasks", "WRITE")
+def delete_task_subtask(subtask_id: int):
+    """Delete a checklist item."""
+    try:
+        delete_subtask(subtask_id)
+        flash("Checklist item removed.", "info")
+    except TaskServiceError as exc:
+        flash(f"Could not delete checklist item: {exc}", "danger")
+
+    return _redirect_back("tasks.task_list")
+

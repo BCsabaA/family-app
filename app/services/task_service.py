@@ -404,3 +404,82 @@ def delete_subtask(subtask_id: int) -> None:
     db.session.delete(subtask)
     db.session.commit()
 
+def convert_to_minutes(value: int | float | str | None, unit: str = "minutes") -> int | None:
+    """Convert a numeric duration value (in minutes, hours, or days) into integer minutes."""
+    if value is None or str(value).strip() == "":
+        return None
+    try:
+        num = float(str(value).strip())
+    except ValueError as exc:
+        raise TaskServiceError("Invalid estimated duration number.") from exc
+
+    if num <= 0:
+        raise TaskServiceError("Estimated time must be greater than zero.")
+
+    unit_clean = (unit or "minutes").strip().lower()
+    if unit_clean in ("m", "min", "mins", "minute", "minutes"):
+        return int(round(num))
+    if unit_clean in ("h", "hr", "hrs", "hour", "hours"):
+        return int(round(num * 60))
+    if unit_clean in ("d", "day", "days"):
+        return int(round(num * 60 * 24))
+
+    raise TaskServiceError(f"Unsupported duration unit '{unit}'.")
+
+
+def update_task(
+    task_id: int,
+    title: str,
+    project_id: int | None = None,
+    description: str | None = None,
+    priority: str = "MEDIUM",
+    status: str | None = None,
+    assignee_id: int | None = None,
+    due_date: date | None = None,
+    estimated_minutes: int | None = None,
+    recurrence_rule: str | None = None,
+    recurrence_interval: int = 1,
+    tag_ids: list[int] | None = None,
+    inline_tag_names: str | list[str] | None = None,
+) -> TaskItem:
+    """Update an existing task's attributes, recurrence settings, and global tags."""
+    task = db.session.get(TaskItem, task_id)
+    if not task:
+        raise TaskServiceError("Task not found.")
+
+    clean_title = title.strip()
+    if not clean_title:
+        raise TaskServiceError("Task title is required.")
+
+    prio = (priority or task.priority).strip().upper()
+    if prio not in VALID_PRIORITIES:
+        raise TaskServiceError(f"Invalid priority '{priority}'.")
+
+    rule = (recurrence_rule or "NONE").strip().upper()
+    if rule not in VALID_RECURRENCE_RULES:
+        raise TaskServiceError(f"Invalid recurrence rule '{recurrence_rule}'.")
+    stored_rule = None if rule == "NONE" else rule
+
+    interval = max(1, int(recurrence_interval or 1))
+
+    if estimated_minutes is not None and int(estimated_minutes) <= 0:
+        raise TaskServiceError("Estimated time must be greater than zero minutes.")
+
+    task.title = clean_title[:200]
+    task.project_id = project_id
+    task.description = description.strip() if description else None
+    task.priority = prio
+    task.assignee_id = assignee_id
+    task.due_date = due_date
+    task.estimated_minutes = int(estimated_minutes) if estimated_minutes is not None else None
+    task.recurrence_rule = stored_rule
+    task.recurrence_interval = interval
+    task.tags = resolve_tags(tag_ids=tag_ids, inline_tag_names=inline_tag_names)
+
+    if status and status.strip().upper() != task.status:
+        set_task_status(task.id, status)
+    else:
+        db.session.commit()
+
+    return task
+
