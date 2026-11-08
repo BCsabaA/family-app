@@ -32,6 +32,8 @@ def receive_stock(
     item = db.session.get(InventoryItem, item_id)
     if not item or not item.is_active:
         raise InventoryServiceError("Item not found or inactive.")
+    if not item.is_stocked:
+        raise InventoryServiceError(f"Item '{item.name}' is marked as non-stocked (shopping-only) and cannot be received into inventory bins.")
 
     bin_obj = db.session.get(InventoryBin, bin_id)
     if not bin_obj or not bin_obj.is_active:
@@ -286,7 +288,9 @@ def get_low_stock_alerts() -> list[dict]:
     totals = get_item_stock_totals()
     items = db.session.scalars(
         db.select(InventoryItem)
-        .filter(InventoryItem.is_active.is_(True), InventoryItem.min_quantity > 0)
+        .filter(InventoryItem.is_active.is_(True),
+        InventoryItem.is_stocked.is_(True),
+        InventoryItem.min_quantity > 0)
         .order_by(InventoryItem.name.asc())
     ).all()
 

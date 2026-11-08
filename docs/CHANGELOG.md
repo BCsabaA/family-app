@@ -6,6 +6,14 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [3.2.0] - 2026-11-08
+### Added
+- Implemented Shopping & Store Service Layer (`app/services/shopping_service.py`).
+- Added store category walk-through routing (`set_store_category_order`) and intelligent In-Store list query (`query_shopping_list_items`) sorting by `(aisle_order ASC, category.name ASC, item.name ASC)` with `include_uncategorized` toggle.
+- Enforced `is_stocked` validation in `inventory_service.receive_stock` and `get_low_stock_alerts`.
+- Added 1-click Low-Stock to Shopping List import (`import_low_stock_to_list`) and Cart-to-Inventory automatic putaway (`checkout_cart_items`).
+- Added unit test suite for store routing and shopping service (`tests/test_shopping_service.py`).
+
 ## [3.1.0] - 2026-11-08
 ### Added
 - Added `Currency` (`core_currencies`) and `Country` (`core_countries`) models with idempotent JSON seeding (`app/data/currencies.json`, `app/data/countries.json`).
