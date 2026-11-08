@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+
+{% block title %}Stores & Aisle Routing — family-app{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4 px-3 px-lg-5">
+    {% include "shopping/_nav.html" %}
+
+    <!-- Top Header -->
+    <div class="glass-panel rounded-4 p-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="rounded-4 d-flex align-items-center justify-content-center text-white shadow" style="width: 52px; height: 52px; background-color: #e83e8c;">
+                <i class="bi bi-shop fs-3"></i>
+            </div>
+            <div>
+                <h1 class="h4 fw-bold mb-1">Stores &amp; Aisle Routing</h1>
+                <p class="small opacity-75 mb-0">Configure multi-country stores (currency, country) and custom category walk-through sequences</p>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <button type="button" class="btn btn-sm btn-primary px-3 py-2 fw-semibold" data-bs-toggle="modal" data-bs-target="#addStoreModal">
+                <i class="bi bi-shop-window me-1"></i> New Store
+            </button>
+        </div>
+    </div>
+
+    <!-- Stores Grid -->
+    <div class="row g-4">
+        {% for store in stores %}
+        <div class="col-12 col-lg-6">
+            <div class="glass-panel rounded-4 p-4 h-100 d-flex flex-column justify-content-between border border-secondary">
+                <div>
+                    <div class="d-flex align-items-start justify-content-between gap-2 mb-3">
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="rounded-3 d-inline-flex align-items-center justify-content-center text-white shadow-sm" style="width: 48px; height: 48px; background-color: {{ store.color_code }};">
+                                <i class="bi {{ store.icon_class }} fs-4"></i>
+                            </span>
+                            <div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <h2 class="h5 fw-bold mb-0">{{ store.name }}</h2>
+                                    <span class="badge bg-dark border border-secondary"><code>{{ store.code }}</code></span>
+                                </div>
+                                <div class="small opacity-75 mt-1">
+                                    {% if store.country %}
+                                        <span class="me-2">{{ store.country.flag_emoji or '' }} {{ store.country.name }}</span>
+                                    {% endif %}
+                                    <span class="badge bg-secondary">Currency: {{ store.currency_code }}</span>
+                                    {% if store.city_or_address %}
+                                        <span class="ms-2"><i class="bi bi-geo-alt me-1"></i>{{ store.city_or_address }}</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Store Aisle Routing Sequence -->
+                    <div class="mb-3">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <h3 class="small text-uppercase opacity-75 fw-bold mb-0">
+                                <i class="bi bi-signpost-split me-1 text-info"></i>Walk-Through Aisle Order
+                            </h3>
+                            <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" data-bs-toggle="modal" data-bs-target="#aisleModal-{{ store.id }}">
+                                <i class="bi bi-plus"></i> Map Category
+                            </button>
+                        </div>
+
+                        {% if store.store_categories %}
+                        <div class="d-flex flex-wrap gap-2">
+                            {% for sc in store.store_categories %}
+                            <div class="badge bg-dark border border-secondary text-light px-2 py-2 d-inline-flex align-items-center gap-2">
+                                <span class="badge bg-primary rounded-pill">#{{ sc.aisle_order }}</span>
+                                <span style="color: {{ sc.category.color_code }};">
+                                    <i class="bi bi-tag-fill me-1"></i>{{ sc.category.name }}
+                                </span>
+                                {% if sc.aisle_label %}
+                                    <code class="small opacity-75">({{ sc.aisle_label }})</code>
+                                {% endif %}
+                                <form method="POST" action="{{ url_for('shopping.remove_store_aisle', store_id=store.id, category_id=sc.category_id) }}" class="m-0 d-inline">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-sm btn-link text-danger p-0 ms-1" title="Remove">
+                                        <i class="bi bi-x"></i>
+                                    </button>
+                                </form>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <p class="small opacity-50 mb-0">No aisle routing mapped yet. Click "Map Category" to define the store walk-through order.</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="col-12 text-center py-5 glass-panel rounded-4 opacity-75">
+            No stores configured yet. Click "New Store" to set up your first store (e.g. Auchan HU, Auchan RO).
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- ===================================================================== -->
+<!-- TOP-LEVEL MODALS                                                      -->
+<!-- ===================================================================== -->
+
+<!-- Add Store Modal -->
+<div class="modal fade" id="addStoreModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-panel border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title"><i class="bi bi-shop-window me-2 text-primary"></i>Create New Store</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{{ url_for('shopping.add_store') }}">
+                <div class="modal-body">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="row g-2 mb-3">
+                        <div class="col-8">
+                            <label class="form-label small">Store Name</label>
+                            <input type="text" class="form-control" name="name" required maxlength="120" placeholder="e.g. Auchan România">
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small">Short Code</label>
+                            <input type="text" class="form-control" name="code" required maxlength="32" placeholder="e.g. AUCHAN-RO">
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small">Country</label>
+                            <select class="form-select" name="country_code" required>
+                                {% for cnt in countries %}
+                                    <option value="{{ cnt.code }}">{{ cnt.flag_emoji or '' }} {{ cnt.name }} ({{ cnt.default_currency_code }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small">Currency Override <span class="opacity-50">(optional)</span></label>
+                            <select class="form-select" name="currency_code">
+                                <option value="">— Use Country Default —</option>
+                                {% for curr in currencies %}
+                                    <option value="{{ curr.code }}">{{ curr.code }} ({{ curr.symbol }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">City / Address / Region <span class="opacity-50">(optional)</span></label>
+                        <input type="text" class="form-control" name="city_or_address" maxlength="255" placeholder="e.g. Oradea">
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-8">
+                            <label class="form-label small">Bootstrap Icon</label>
+                            <input type="text" class="form-control" name="icon_class" value="bi-shop" required>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small">Color</label>
+                            <input type="color" class="form-control form-control-color w-100" name="color_code" value="#0d6efd">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-primary">Create Store</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Per-Store Aisle Routing Modals -->
+{% for store in stores %}
+<div class="modal fade" id="aisleModal-{{ store.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-panel border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title"><i class="bi bi-signpost-split me-2 text-info"></i>Map Category Aisle: {{ store.name }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{{ url_for('shopping.save_store_aisle', store_id=store.id) }}">
+                <div class="modal-body">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label class="form-label small">Product Category</label>
+                        <select class="form-select" name="category_id" required>
+                            <option value="">— Choose category —</option>
+                            {% for cat in categories %}
+                                <option value="{{ cat.id }}">{{ cat.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small">Aisle Order (Sequence)</label>
+                            <input type="number" class="form-control" name="aisle_order" value="10" required min="1" placeholder="e.g. 10, 20, 30">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small">Aisle Label <span class="opacity-50">(optional)</span></label>
+                            <input type="text" class="form-control" name="aisle_label" maxlength="64" placeholder="e.g. Folyosó 4">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-info text-dark fw-semibold">Save Aisle Mapping</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}

@@ -6,6 +6,12 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [3.3.0] - 2026-11-08
+### Added
+- Created `shopping` Blueprint (`/shopping`) protected by `@require_permission("shopping", "READ")` and `"WRITE"`.
+- Built Stores & Aisle Routing dashboard (`app/templates/shopping/stores.html`) to manage multi-country stores, currencies, and custom walk-through aisle sequences (`aisle_order`).
+- Added integration tests for shopping store routes and country/currency selection (`tests/test_shopping.py`).
+
 ## [3.2.0] - 2026-11-08
 ### Added
 - Implemented Shopping & Store Service Layer (`app/services/shopping_service.py`).

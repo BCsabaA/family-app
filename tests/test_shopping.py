@@ -6,6 +6,7 @@ from app.cli import ensure_currencies_and_countries, ensure_default_apps, ensure
 from app.extensions import db
 from app.models.inventory import InventoryCategory, InventoryItem, InventoryUnit
 from app.models.shopping import Country, Currency, ShoppingList, ShoppingListItem, Store, StoreCategory
+from app.models.user import User
 
 
 def test_json_currencies_and_countries_seeded(app):
@@ -86,3 +87,36 @@ def test_multi_country_stores_aisle_categories_and_stocked_switch(app):
     assert len(shop_list.items) == 2
     assert milk.is_stocked is True
     assert croissant.is_stocked is False
+
+def test_shopping_blueprint_stores_routes(client, app):
+    """Verify /shopping stores dashboard access and store creation route."""
+    ensure_default_apps()
+    ensure_currencies_and_countries()
+
+    admin = User(username="shop_admin", display_name="Shop Admin", is_admin=True)
+    admin.set_password("pass123")
+    db.session.add(admin)
+    db.session.commit()
+
+    client.post("/login", data={"username": "shop_admin", "password": "pass123"})
+
+    resp = client.get("/shopping")
+    assert resp.status_code == 200
+    assert b"Stores & Aisle Routing" in resp.data
+
+    add_store_resp = client.post(
+        "/shopping/stores/add",
+        data={
+            "code": "DM-HU",
+            "name": "dm Magyarország",
+            "country_code": "HU",
+            "currency_code": "HUF",
+            "city_or_address": "Budapest",
+            "color_code": "#ffc107",
+            "icon_class": "bi-bag",
+        },
+        follow_redirects=True,
+    )
+    assert add_store_resp.status_code == 200
+    assert b"dm Magyarorsz" in add_store_resp.data
+    assert b"DM-HU" in add_store_resp.data
