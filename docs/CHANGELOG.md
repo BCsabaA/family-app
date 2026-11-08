@@ -6,6 +6,14 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [4.0.0] - 2026-11-08
+### Added
+- Completed the **Shopping List & Multi-Store Aisle Routing (`shop_`)** major release (`v4.0.0`).
+- Added interactive **In-Store Shopping Lists Workspace** (`/shopping/lists`) featuring "Where am I?" store filtering, automatic walk-through aisle ordering (`aisle_order` -> alphabetical), and a `Show/Hide Uncategorized` switch.
+- Added 1-click **Import Low-Stock** button to pull inventory shortages onto any shopping list.
+- Added **Checkout & Putaway** workflow (`/shopping/lists/<id>/checkout`) that automatically receives `is_stocked=True` cart items into Inventory bins while completing `is_stocked=False` items.
+- Added end-to-end integration tests for In-Store filtering and cart checkout (`tests/test_shopping.py`).
+
 ## [3.4.0] - 2026-11-08
 ### Added
 - Added Unified Item Catalog UI (`/shopping/catalog`) and `is_stocked` toggle route (`/inventory/items/<id>/toggle-stocked`).

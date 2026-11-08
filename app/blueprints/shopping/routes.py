@@ -1,4 +1,4 @@
-"""Shopping List routes (Stores Management & Aisle Routing - v3.3.0)."""
+"""Shopping List routes (Stores, Aisle Routing, Unified Catalog, and In-Store Lists Workspace - v4.0.0)."""
 from flask import abort, flash, redirect, render_template, request, url_for
 from app.blueprints.desktop.routes import POPULAR_ICONS
 from app.blueprints.shopping import shopping_bp
@@ -10,14 +10,36 @@ from app.models.inventory import (
     InventoryItem,
     InventoryUnit,
 )
-from app.models.shopping import Country, Currency, Store, StoreCategory
+from app.models.shopping import (
+    Country,
+    Currency,
+    ShoppingList,
+    ShoppingListItem,
+    Store,
+)
+from app.models.tag import GlobalTag
+from app.services.inventory_service import get_low_stock_alerts
 from app.services.shopping_service import (
     ShoppingServiceError,
+    add_item_to_shopping_list,
+    checkout_cart_items,
+    create_catalog_item,
+    create_shopping_list,
     create_store,
+    import_low_stock_to_list,
+    query_shopping_list_items,
     remove_store_category,
     set_store_category_order,
-    create_catalog_item,
+    toggle_cart_item,
 )
+
+
+def _redirect_back(default_endpoint: str = "shopping.lists_workspace", **kwargs):
+    """Redirect to 'next' parameter if safe, otherwise to default_endpoint."""
+    next_url = request.form.get("next") or request.args.get("next")
+    if next_url and next_url.startswith("/"):
+        return redirect(next_url)
+    return redirect(url_for(default_endpoint, **kwargs))
 
 
 @shopping_bp.route("", methods=["GET"])
@@ -122,6 +144,7 @@ def remove_store_aisle(store_id: int, category_id: int):
 
     return redirect(url_for("shopping.index"))
 
+
 @shopping_bp.route("/catalog", methods=["GET"])
 @require_permission("shopping", "READ")
 def catalog():
@@ -183,4 +206,230 @@ def add_catalog_item_route():
     except (ShoppingServiceError, ValueError) as exc:
         flash(f"Could not create catalog item: {exc}", "danger")
 
-    return redirect(url_for("shopping.catalog"))
+    return _redirect_back("shopping.catalog")
+
+
+# =====================================================================
+# v4.0.0 — IN-STORE SHOPPING LIST WORKSPACE, LOW-STOCK SYNC & CHECKOUT
+# =====================================================================
+
+@shopping_bp.route("/lists", methods=["GET"])
+@require_permission("shopping", "READ")
+def lists_workspace():
+    """Render interactive In-Store Shopping Lists workspace with store aisle routing and filters."""
+    active_lists = db.session.scalars(
+        db.select(ShoppingList)
+        .filter_by(status="ACTIVE")
+        .order_by(ShoppingList.id.asc())
+    ).all()
+
+    # Auto-bootstrap a default shopping list if none exists yet
+    if not active_lists:
+        default_list = create_shopping_list(name="General Shopping List")
+        active_lists = [default_list]
+
+    selected_list_id = request.args.get("list_id", type=int) or active_lists[0].id
+    current_list = db.session.get(ShoppingList, selected_list_id) or active_lists[0]
+
+    # Store filter: explicit query param, or fallback when user chooses
+    if "store_id" in request.args:
+        raw_store = request.args.get("store_id", "").strip()
+        selected_store_id = int(raw_store) if raw_store.isdigit() and int(raw_store) > 0 else None
+    else:
+        selected_store_id = current_list.default_store_id
+
+    selected_store = db.session.get(Store, selected_store_id) if selected_store_id else None
+
+    # Show uncategorized switch (default True when not explicitly set to '0')
+    uncat_param = request.args.get("show_uncategorized", "1").strip().lower()
+    show_uncategorized = uncat_param not in ("0", "false", "no", "off")
+
+    selected_category_id = request.args.get("category_id", type=int)
+    selected_tag_id = request.args.get("tag_id", type=int)
+
+    decorated_items = query_shopping_list_items(
+        list_id=current_list.id,
+        store_id=selected_store_id,
+        include_uncategorized=show_uncategorized,
+        category_id=selected_category_id,
+        tag_id=selected_tag_id,
+        include_purchased=False,
+    )
+
+    in_cart_count = sum(1 for d in decorated_items if d["line"].status == "IN_CART")
+    needed_count = sum(1 for d in decorated_items if d["line"].status == "NEEDED")
+
+    stores = db.session.scalars(
+        db.select(Store).filter_by(is_active=True).order_by(Store.name.asc())
+    ).all()
+    catalog_items = db.session.scalars(
+        db.select(InventoryItem).filter_by(is_active=True).order_by(InventoryItem.name.asc())
+    ).all()
+    categories = db.session.scalars(
+        db.select(InventoryCategory).order_by(InventoryCategory.name.asc())
+    ).all()
+    units = db.session.scalars(
+        db.select(InventoryUnit).order_by(InventoryUnit.code.asc())
+    ).all()
+    bins = db.session.scalars(
+        db.select(InventoryBin).filter_by(is_active=True).order_by(InventoryBin.name.asc())
+    ).all()
+    tags = db.session.scalars(
+        db.select(GlobalTag).filter_by(is_active=True).order_by(GlobalTag.name.asc())
+    ).all()
+    low_stock_count = len(get_low_stock_alerts())
+
+    return render_template(
+        "shopping/lists.html",
+        active_lists=active_lists,
+        current_list=current_list,
+        decorated_items=decorated_items,
+        in_cart_count=in_cart_count,
+        needed_count=needed_count,
+        stores=stores,
+        selected_store_id=selected_store_id,
+        selected_store=selected_store,
+        show_uncategorized=show_uncategorized,
+        selected_category_id=selected_category_id,
+        selected_tag_id=selected_tag_id,
+        catalog_items=catalog_items,
+        categories=categories,
+        units=units,
+        bins=bins,
+        tags=tags,
+        low_stock_count=low_stock_count,
+    )
+
+
+@shopping_bp.route("/lists/add", methods=["POST"])
+@require_permission("shopping", "WRITE")
+def add_shopping_list_route():
+    """Create a new named shopping list."""
+    try:
+        name = request.form.get("name", "")
+        default_store_id = request.form.get("default_store_id", type=int) or None
+        tag_ids = request.form.getlist("tag_ids", type=int)
+        inline_tags = request.form.get("inline_tags", "")
+
+        slist = create_shopping_list(
+            name=name,
+            default_store_id=default_store_id,
+            tag_ids=tag_ids,
+            inline_tag_names=inline_tags,
+        )
+        flash(f"Shopping list '{slist.name}' created.", "success")
+        return redirect(url_for("shopping.lists_workspace", list_id=slist.id))
+    except ShoppingServiceError as exc:
+        flash(f"Could not create shopping list: {exc}", "danger")
+        return redirect(url_for("shopping.lists_workspace"))
+
+
+@shopping_bp.route("/lists/<int:list_id>/items/add", methods=["POST"])
+@require_permission("shopping", "WRITE")
+def add_list_item_route(list_id: int):
+    """Add an existing catalog item (or create a new inline catalog item) onto a shopping list."""
+    try:
+        item_id = request.form.get("item_id", type=int)
+        new_item_name = request.form.get("new_item_name", "").strip()
+
+        if not item_id and new_item_name:
+            unit_id = request.form.get("new_item_unit_id", type=int)
+            cat_id = request.form.get("new_item_category_id", type=int) or None
+            is_stocked = str(request.form.get("new_item_is_stocked", "0")).lower() in ("1", "true", "on", "yes")
+            created_item = create_catalog_item(
+                name=new_item_name,
+                unit_id=unit_id,
+                category_id=cat_id,
+                is_stocked=is_stocked,
+            )
+            item_id = created_item.id
+
+        if not item_id:
+            raise ShoppingServiceError("Please select a catalog item or enter a new item name.")
+
+        planned_quantity = request.form.get("planned_quantity", "1").strip() or "1"
+        preferred_store_id = request.form.get("preferred_store_id", type=int) or None
+        unit_price = request.form.get("unit_price", "").strip() or None
+        note = request.form.get("note", "").strip() or None
+        tag_ids = request.form.getlist("tag_ids", type=int)
+        inline_tags = request.form.get("inline_tags", "")
+
+        line = add_item_to_shopping_list(
+            list_id=list_id,
+            item_id=item_id,
+            planned_quantity=planned_quantity,
+            preferred_store_id=preferred_store_id,
+            unit_price=unit_price,
+            note=note,
+            tag_ids=tag_ids,
+            inline_tag_names=inline_tags,
+        )
+        flash(f"Added '{line.item.name}' to shopping list.", "success")
+    except (ShoppingServiceError, ValueError) as exc:
+        flash(f"Could not add item to list: {exc}", "danger")
+
+    return _redirect_back("shopping.lists_workspace", list_id=list_id)
+
+
+@shopping_bp.route("/items/<int:list_item_id>/toggle", methods=["POST"])
+@require_permission("shopping", "WRITE")
+def toggle_list_item_route(list_item_id: int):
+    """Toggle a shopping list item between NEEDED and IN_CART."""
+    try:
+        purchased_qty = request.form.get("purchased_quantity", "").strip() or None
+        unit_price = request.form.get("unit_price", "").strip() or None
+        line = toggle_cart_item(
+            list_item_id=list_item_id,
+            purchased_quantity=purchased_qty,
+            unit_price=unit_price,
+        )
+        return _redirect_back("shopping.lists_workspace", list_id=line.list_id)
+    except (ShoppingServiceError, ValueError) as exc:
+        flash(f"Could not update cart item: {exc}", "danger")
+        return _redirect_back("shopping.lists_workspace")
+
+
+@shopping_bp.route("/items/<int:list_item_id>/delete", methods=["POST"])
+@require_permission("shopping", "WRITE")
+def delete_list_item_route(list_item_id: int):
+    """Remove a line item from a shopping list."""
+    line = db.session.get(ShoppingListItem, list_item_id)
+    if line is None:
+        abort(404)
+    list_id = line.list_id
+    db.session.delete(line)
+    db.session.commit()
+    flash("Removed item from shopping list.", "info")
+    return _redirect_back("shopping.lists_workspace", list_id=list_id)
+
+
+@shopping_bp.route("/lists/<int:list_id>/import-low-stock", methods=["POST"])
+@require_permission("shopping", "WRITE")
+def import_low_stock_route(list_id: int):
+    """One-click import of all Low-Stock Inventory items onto the current shopping list."""
+    try:
+        imported = import_low_stock_to_list(list_id)
+        flash(f"Imported/updated {len(imported)} low-stock item(s) onto the shopping list.", "success")
+    except ShoppingServiceError as exc:
+        flash(f"Could not import low-stock items: {exc}", "danger")
+
+    return _redirect_back("shopping.lists_workspace", list_id=list_id)
+
+
+@shopping_bp.route("/lists/<int:list_id>/checkout", methods=["POST"])
+@require_permission("shopping", "WRITE")
+def checkout_list_route(list_id: int):
+    """Checkout all IN_CART items (automatically receives stocked items into Inventory bins)."""
+    try:
+        fallback_bin_id = request.form.get("fallback_bin_id", type=int) or None
+        summary = checkout_cart_items(list_id=list_id, fallback_bin_id=fallback_bin_id)
+        flash(
+            f"Checkout complete: {summary['stocked_to_inventory']} stocked item(s) received into Inventory, "
+            f"{summary['completed_non_stocked']} non-stocked item(s) completed.",
+            "success",
+        )
+    except ShoppingServiceError as exc:
+        flash(f"Checkout failed: {exc}", "danger")
+
+    return _redirect_back("shopping.lists_workspace", list_id=list_id)
+

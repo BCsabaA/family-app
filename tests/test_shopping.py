@@ -171,3 +171,113 @@ def test_unified_catalog_stocked_filter_and_searchable_select(client, app):
     assert b"data-searchable-select=\"receiveItemSelect\"" in stock_page.data
     assert b"AA Alkaline Battery Pack" in stock_page.data
     assert b"Fresh Bouquet of Flowers" not in stock_page.data
+
+def test_in_store_shopping_list_workflow_and_checkout_routes(client, app):
+    """Verify v4.0.0 /shopping/lists In-Store filtering, uncategorized switch, and cart checkout to inventory."""
+    from decimal import Decimal
+    from app.models.inventory import InventoryBatch, InventoryBin, InventoryLocation
+    from app.models.user import User
+    from app.services.shopping_service import create_store, set_store_category_order
+
+    ensure_default_apps()
+    ensure_default_units()
+    ensure_currencies_and_countries()
+
+    admin = User(username="list_admin", display_name="List Admin", is_admin=True)
+    admin.set_password("pass123")
+    loc = InventoryLocation(code="KIT", name="Kitchen")
+    bin_obj = InventoryBin(location=loc, name="Pantry Shelf")
+    cat_dairy = InventoryCategory(name="Dairy", color_code="#0dcaf0")
+    cat_tools = InventoryCategory(name="Hardware", color_code="#fd7e14")
+    db.session.add_all([admin, loc, bin_obj, cat_dairy, cat_tools])
+    db.session.commit()
+
+    store_ro = create_store(code="AUCHAN-RO", name="Auchan Oradea", country_code="RO")
+    set_store_category_order(store_ro.id, cat_dairy.id, aisle_order=10, aisle_label="Aisle 1")
+
+    unit_pcs = db.session.scalar(db.select(InventoryUnit).filter_by(code="pcs"))
+    milk = InventoryItem(
+        name="Romanian Milk",
+        category_id=cat_dairy.id,
+        unit_id=unit_pcs.id,
+        is_stocked=True,
+        default_bin_id=bin_obj.id,
+    )
+    hammer = InventoryItem(
+        name="Steel Hammer",
+        category_id=cat_tools.id,
+        unit_id=unit_pcs.id,
+        is_stocked=True,
+        default_bin_id=bin_obj.id,
+    )
+    napkins = InventoryItem(
+        name="Paper Napkins",
+        category_id=None,
+        unit_id=unit_pcs.id,
+        is_stocked=False,
+    )
+    db.session.add_all([milk, hammer, napkins])
+    db.session.commit()
+
+    client.post("/login", data={"username": "list_admin", "password": "pass123"})
+
+    # 1. Open /shopping/lists (auto-creates General Shopping List)
+    resp = client.get("/shopping/lists")
+    assert resp.status_code == 200
+    slist = db.session.scalar(db.select(ShoppingList))
+    assert slist is not None
+
+    # 2. Add Milk (Dairy), Hammer (Hardware), and Napkins (Uncategorized) onto the list
+    for item in (milk, hammer, napkins):
+        client.post(
+            f"/shopping/lists/{slist.id}/items/add",
+            data={"item_id": str(item.id), "planned_quantity": "3"},
+            follow_redirects=True,
+        )
+
+    # Helper to extract only the shopping list table body (excluding modal dropdowns)
+    def _extract_tbody(html_bytes: bytes) -> bytes:
+        start = html_bytes.find(b"<tbody>")
+        end = html_bytes.find(b"</tbody>")
+        return html_bytes[start:end] if start != -1 and end != -1 else html_bytes
+
+    # 3. Filter In-Store for Auchan RO with show_uncategorized=0 -> ONLY Milk should appear in table!
+    resp_ro_strict = client.get(
+        f"/shopping/lists?list_id={slist.id}&store_id={store_ro.id}&show_uncategorized=0"
+    )
+    assert resp_ro_strict.status_code == 200
+    tbody_strict = _extract_tbody(resp_ro_strict.data)
+    assert b"Romanian Milk" in tbody_strict
+    assert b"Steel Hammer" not in tbody_strict
+    assert b"Paper Napkins" not in tbody_strict
+
+    # 4. Filter In-Store for Auchan RO with show_uncategorized=1 -> Milk AND Paper Napkins appear in table
+    resp_ro_uncat = client.get(
+        f"/shopping/lists?list_id={slist.id}&store_id={store_ro.id}&show_uncategorized=1"
+    )
+    tbody_uncat = _extract_tbody(resp_ro_uncat.data)
+    assert b"Romanian Milk" in tbody_uncat
+    assert b"Paper Napkins" in tbody_uncat
+    assert b"Steel Hammer" not in tbody_uncat
+
+    # 5. Toggle Milk and Napkins into cart and run Checkout -> Milk goes into InventoryBatch!
+    milk_line = db.session.scalar(
+        db.select(ShoppingListItem).filter_by(list_id=slist.id, item_id=milk.id)
+    )
+    napkin_line = db.session.scalar(
+        db.select(ShoppingListItem).filter_by(list_id=slist.id, item_id=napkins.id)
+    )
+    client.post(f"/shopping/items/{milk_line.id}/toggle", follow_redirects=True)
+    client.post(f"/shopping/items/{napkin_line.id}/toggle", follow_redirects=True)
+
+    checkout_resp = client.post(
+        f"/shopping/lists/{slist.id}/checkout",
+        follow_redirects=True,
+    )
+    assert checkout_resp.status_code == 200
+    assert b"1 stocked item(s) received into Inventory" in checkout_resp.data
+
+    batch = db.session.scalar(db.select(InventoryBatch).filter_by(item_id=milk.id))
+    assert batch is not None
+    assert batch.quantity == Decimal("3")
+
