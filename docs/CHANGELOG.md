@@ -6,6 +6,13 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [3.4.0] - 2026-11-08
+### Added
+- Added Unified Item Catalog UI (`/shopping/catalog`) and `is_stocked` toggle route (`/inventory/items/<id>/toggle-stocked`).
+- Filtered `/inventory/stock` receipt item selector to show only `is_stocked=True` items while keeping all items available for shopping lists.
+- Added reusable client-side searchable select filter component (`app/templates/components/_searchable_select.html`) for large item lists.
+- Added integration tests for unified catalog creation and inventory receipt filtering (`tests/test_shopping.py`).
+
 ## [3.3.0] - 2026-11-08
 ### Added
 - Created `shopping` Blueprint (`/shopping`) protected by `@require_permission("shopping", "READ")` and `"WRITE"`.

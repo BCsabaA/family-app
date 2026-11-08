@@ -196,15 +196,19 @@
             <form method="POST" action="{{ url_for('inventory.stock_receive') }}">
                 <div class="modal-body">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <div class="mb-3">
-                        <label class="form-label small">Select Item</label>
-                        <select class="form-select" name="item_id" required>
-                            <option value="">— Choose catalog item —</option>
-                            {% for item in items %}
-                                <option value="{{ item.id }}">{{ item.name }} ({{ item.unit.code }})</option>
-                            {% endfor %}
-                        </select>
-                    </div>
+                 <div class="mb-3">
+                     <label class="form-label small">Select Stocked Item <span class="opacity-50">(type to filter)</span></label>
+                     <input type="text" class="form-control form-control-sm mb-1" placeholder="🔍 Quick search item by name, category, or SKU..." data-searchable-select="receiveItemSelect">
+                     <select class="form-select" name="item_id" id="receiveItemSelect" required>
+                         <option value="">— Choose stocked catalog item —</option>
+                         {% for item in items %}
+                             <option value="{{ item.id }}" data-search="{{ item.name }} {{ item.sku or '' }} {{ item.category.name if item.category else '' }}">
+                                 {{ item.name }} ({{ item.unit.code }}){% if item.category %} — [{{ item.category.name }}]{% endif %}
+                             </option>
+                         {% endfor %}
+                     </select>
+                 </div>
+
                     <div class="mb-3">
                         <label class="form-label small">Target Storage Bin</label>
                         <select class="form-select" name="bin_id" required>
@@ -372,5 +376,6 @@
     </div>
 </div>
 {% endfor %}
+{% include "components/_searchable_select.html" %}
 {% endblock %}
 

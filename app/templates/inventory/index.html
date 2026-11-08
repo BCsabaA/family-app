@@ -1,10 +1,11 @@
 {% extends "base.html" %}
 
-{% block title %}Inventory Management — family-app{% endblock %}
+{% block title %}Inventory Management - family-app{% endblock %}
 
 {% block content %}
 <div class="container-fluid py-4 px-3 px-lg-5">
     {% include "inventory/_nav.html" %}
+
     <!-- Top Header -->
     <div class="glass-panel rounded-4 p-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
         <div class="d-flex align-items-center gap-3">
@@ -13,10 +14,10 @@
             </div>
             <div>
                 <h1 class="h4 fw-bold mb-1">Inventory Management</h1>
-                <p class="small opacity-75 mb-0">Multi-location warehouse, catalog master data, and batch tracking</p>
+                <p class="small opacity-75 mb-0">Multi-location warehouse, unified item master catalog, and bin structure</p>
             </div>
         </div>
-        <div class="d-flex align-items-center gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
             <button type="button" class="btn btn-sm btn-primary px-3 py-2 fw-semibold" data-bs-toggle="modal" data-bs-target="#addItemModal">
                 <i class="bi bi-plus-circle-fill me-1"></i> New Item
             </button>
@@ -26,9 +27,6 @@
             <button type="button" class="btn btn-sm btn-outline-light px-3 py-2" data-bs-toggle="modal" data-bs-target="#addCategoryModal">
                 <i class="bi bi-tag me-1"></i> Add Category
             </button>
-            <a href="{{ url_for('desktop.index') }}" class="btn btn-sm btn-outline-light px-3 py-2">
-                <i class="bi bi-window-desktop me-1"></i> Desktop
-            </a>
         </div>
     </div>
 
@@ -51,7 +49,7 @@
                     <i class="bi bi-collection-fill"></i>
                 </div>
                 <div>
-                    <span class="small opacity-75 d-block">Catalog Items</span>
+                    <span class="small opacity-75 d-block">Master Catalog Items</span>
                     <strong class="fs-5">{{ items|length }} Products</strong>
                 </div>
             </div>
@@ -73,7 +71,7 @@
     <section class="glass-panel rounded-4 p-4 mb-4">
         <div class="d-flex align-items-center justify-content-between mb-3">
             <h2 class="h5 fw-bold mb-0">
-                <i class="bi bi-box-seam text-primary me-2"></i>Catalog Items (Master Data)
+                <i class="bi bi-box-seam text-primary me-2"></i>Unified Catalog Items (Master Data)
             </h2>
             <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#addItemModal">
                 <i class="bi bi-plus-lg me-1"></i> Add Item
@@ -85,21 +83,34 @@
                 <thead>
                     <tr class="small text-uppercase opacity-75">
                         <th>Item Name</th>
-                        <th>SKU / Barcode</th>
+                        <th>Mode</th>
+                        <th>SKU</th>
                         <th>Category</th>
                         <th>Unit</th>
-                        <th>Min. Qty</th>
+                        <th>In Stock / Min</th>
                         <th>Default Bin</th>
                         <th class="text-end">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for item in items %}
+                    {% set curr_qty = stock_totals.get(item.id, 0) if stock_totals is defined else 0 %}
                     <tr>
                         <td class="fw-semibold">
                             {{ item.name }}
                             {% if item.notes %}
                                 <div class="small opacity-75 text-truncate" style="max-width: 250px;">{{ item.notes }}</div>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if item.is_stocked %}
+                                <span class="badge bg-success-subtle text-success border border-success-subtle">
+                                    <i class="bi bi-box-seam me-1"></i>Stocked
+                                </span>
+                            {% else %}
+                                <span class="badge bg-secondary-subtle text-light border border-secondary">
+                                    <i class="bi bi-cart me-1"></i>Shopping Only
+                                </span>
                             {% endif %}
                         </td>
                         <td><code>{{ item.sku or '—' }}</code></td>
@@ -113,23 +124,41 @@
                             {% endif %}
                         </td>
                         <td><code>{{ item.unit.code }}</code></td>
-                        <td>{{ item.min_quantity }}</td>
+                        <td>
+                            {% if item.is_stocked %}
+                                <strong class="text-info">{{ curr_qty }}</strong> / <span class="opacity-75">{{ item.min_quantity }}</span>
+                            {% else %}
+                                <span class="small opacity-50">Non-stocked</span>
+                            {% endif %}
+                        </td>
                         <td>
                             {% if item.default_bin %}
                                 <span class="small text-secondary">
-                                    <i class="bi bi-geo-alt me-1"></i>{{ item.default_bin.location.name }} > {{ item.default_bin.name }}
+                                    <i class="bi bi-geo-alt me-1"></i>{{ item.default_bin.location.name }} &gt; {{ item.default_bin.name }}
                                 </span>
                             {% else %}
                                 <span class="opacity-50">—</span>
                             {% endif %}
                         </td>
                         <td class="text-end">
-                            <a href="{{ url_for('inventory.stock_dashboard') }}" class="btn btn-sm btn-outline-info"><i class="bi bi-stack me-1"></i> Stock</a>
+                            <div class="d-inline-flex gap-1">
+                                <form method="POST" action="{{ url_for('inventory.toggle_item_stocked', item_id=item.id) }}" class="m-0">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary" title="Toggle Stocked / Shopping-Only">
+                                        <i class="bi bi-arrow-repeat"></i>
+                                    </button>
+                                </form>
+                                {% if item.is_stocked %}
+                                <a href="{{ url_for('inventory.stock_dashboard') }}" class="btn btn-sm btn-outline-info">
+                                    <i class="bi bi-stack me-1"></i> Stock
+                                </a>
+                                {% endif %}
+                            </div>
                         </td>
                     </tr>
                     {% else %}
                     <tr>
-                        <td colspan="7" class="text-center py-4 opacity-75">
+                        <td colspan="8" class="text-center py-4 opacity-75">
                             No catalog items found. Click "New Item" to add your first product.
                         </td>
                     </tr>
@@ -286,7 +315,7 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
             <div class="modal-header border-secondary">
-                <h5 class="modal-title"><i class="bi bi-box-seam me-2 text-primary"></i>Add Catalog Item</h5>
+                <h5 class="modal-title"><i class="bi bi-box-seam me-2 text-primary"></i>Add Unified Catalog Item</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form method="POST" action="{{ url_for('inventory.add_item') }}">
@@ -326,19 +355,26 @@
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">Default Storage Bin <span class="opacity-50">(optional)</span></label>
+                        <label class="form-label small">Default Storage Bin <span class="opacity-50">(for stocked items)</span></label>
                         <select class="form-select" name="default_bin_id">
                             <option value="">— None —</option>
                             {% for loc in locations %}
                                 <optgroup label="{{ loc.name }}">
                                     {% for bin in loc.bins %}
-                                        <option value="{{ bin.id }}">{{ loc.name }} > {{ bin.name }}</option>
+                                        <option value="{{ bin.id }}">{{ loc.name }} &gt; {{ bin.name }}</option>
                                     {% endfor %}
                                 </optgroup>
                             {% endfor %}
                         </select>
                     </div>
                     <div class="mb-3">
+                        <label class="form-label small">Inventory Tracking Mode</label>
+                        <select class="form-select" name="is_stocked">
+                            <option value="1" selected>📦 Stocked Item (Inventory + Shopping List)</option>
+                            <option value="0">🛒 Non-Stocked Item (Shopping List Only)</option>
+                        </select>
+                    </div>
+                    <div class="mb-2">
                         <label class="form-label small">Notes / Description</label>
                         <input type="text" class="form-control" name="notes" maxlength="500" placeholder="Optional notes">
                     </div>
@@ -352,3 +388,4 @@
     </div>
 </div>
 {% endblock %}
+

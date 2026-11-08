@@ -120,3 +120,54 @@ def test_shopping_blueprint_stores_routes(client, app):
     assert add_store_resp.status_code == 200
     assert b"dm Magyarorsz" in add_store_resp.data
     assert b"DM-HU" in add_store_resp.data
+
+def test_unified_catalog_stocked_filter_and_searchable_select(client, app):
+    """Verify v3.4.0 unified catalog routes, stocked vs non-stocked filtering on /inventory/stock, and searchable picker."""
+    from app.models.user import User
+
+    ensure_default_apps()
+    ensure_default_units()
+    ensure_currencies_and_countries()
+
+    admin = User(username="cat_admin", display_name="Catalog Admin", is_admin=True)
+    admin.set_password("pass123")
+    db.session.add(admin)
+    db.session.commit()
+
+    client.post("/login", data={"username": "cat_admin", "password": "pass123"})
+
+    unit_pcs = db.session.scalar(db.select(InventoryUnit).filter_by(code="pcs"))
+
+    # 1. Create a non-stocked item via /shopping/catalog/add
+    resp_non_stocked = client.post(
+        "/shopping/catalog/add",
+        data={
+            "name": "Fresh Bouquet of Flowers",
+            "unit_id": str(unit_pcs.id),
+            "is_stocked": "0",
+        },
+        follow_redirects=True,
+    )
+    assert resp_non_stocked.status_code == 200
+    assert b"Fresh Bouquet of Flowers" in resp_non_stocked.data
+    assert b"Shopping-Only" in resp_non_stocked.data
+
+    # 2. Create a stocked item via /shopping/catalog/add
+    resp_stocked = client.post(
+        "/shopping/catalog/add",
+        data={
+            "name": "AA Alkaline Battery Pack",
+            "unit_id": str(unit_pcs.id),
+            "is_stocked": "1",
+        },
+        follow_redirects=True,
+    )
+    assert resp_stocked.status_code == 200
+    assert b"AA Alkaline Battery Pack" in resp_stocked.data
+
+    # 3. Verify /inventory/stock includes the stocked item in its searchable select, but NOT the non-stocked item!
+    stock_page = client.get("/inventory/stock")
+    assert stock_page.status_code == 200
+    assert b"data-searchable-select=\"receiveItemSelect\"" in stock_page.data
+    assert b"AA Alkaline Battery Pack" in stock_page.data
+    assert b"Fresh Bouquet of Flowers" not in stock_page.data

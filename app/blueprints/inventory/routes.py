@@ -1,4 +1,4 @@
-"""Inventory management routes (Master Data, Stock Movements, Alerts, and Audit History)."""
+"""Inventory management routes (Master Data, Stock Movements, Alerts, and Audit History - v3.4.0)."""
 from datetime import date, datetime
 from flask import abort, flash, redirect, render_template, request, url_for
 from app.blueprints.inventory import inventory_bp
@@ -29,7 +29,7 @@ from app.services.inventory_service import (
 @inventory_bp.route("/", methods=["GET"])
 @require_permission("inventory", "READ")
 def index():
-    """Render Inventory Master Data overview."""
+    """Render Inventory Master Data overview (shows both stocked and shopping-only catalog items)."""
     locations = db.session.scalars(
         db.select(InventoryLocation).order_by(
             InventoryLocation.sort_order.asc(), InventoryLocation.name.asc()
@@ -150,7 +150,7 @@ def add_category():
 @inventory_bp.route("/items/add", methods=["POST"])
 @require_permission("inventory", "WRITE")
 def add_item():
-    """Create a new catalog item (Master Data)."""
+    """Create a new catalog item (Master Data) with is_stocked flag."""
     name = request.form.get("name", "").strip()
     sku = request.form.get("sku", "").strip() or None
     category_id = request.form.get("category_id", type=int) or None
@@ -158,6 +158,12 @@ def add_item():
     default_bin_id = request.form.get("default_bin_id", type=int) or None
     min_quantity = request.form.get("min_quantity", 0.0, type=float)
     notes = request.form.get("notes", "").strip() or None
+
+    # Default is_stocked to True if omitted by legacy forms, otherwise parse checkbox/select
+    if "is_stocked" in request.form:
+        is_stocked = str(request.form.get("is_stocked", "")).lower() in ("1", "true", "on", "yes")
+    else:
+        is_stocked = True
 
     if not name or not unit_id:
         flash("Item name and unit of measure are required.", "warning")
@@ -174,21 +180,38 @@ def add_item():
         sku=sku[:64] if sku else None,
         category_id=category_id,
         unit_id=unit_id,
-        default_bin_id=default_bin_id,
-        min_quantity=min_quantity if min_quantity is not None else 0.0,
+        default_bin_id=default_bin_id if is_stocked else None,
+        min_quantity=(min_quantity if min_quantity is not None else 0.0) if is_stocked else 0.0,
         notes=notes,
+        is_stocked=is_stocked,
     )
     db.session.add(item)
     db.session.commit()
 
-    flash(f"Created catalog item '{item.name}'.", "success")
+    mode_label = "Stocked" if item.is_stocked else "Shopping-Only (Non-Stocked)"
+    flash(f"Created catalog item '{item.name}' [{mode_label}].", "success")
+    return redirect(url_for("inventory.index"))
+
+
+@inventory_bp.route("/items/<int:item_id>/toggle-stocked", methods=["POST"])
+@require_permission("inventory", "WRITE")
+def toggle_item_stocked(item_id: int):
+    """Toggle an item between Stocked (Inventory + Shopping) and Non-Stocked (Shopping Only)."""
+    item = db.session.get(InventoryItem, item_id)
+    if item is None:
+        abort(404)
+
+    item.is_stocked = not item.is_stocked
+    db.session.commit()
+    state_str = "Stocked (Inventory + Shopping)" if item.is_stocked else "Shopping-Only (Non-Stocked)"
+    flash(f"Item '{item.name}' is now set to: {state_str}.", "info")
     return redirect(url_for("inventory.index"))
 
 
 @inventory_bp.route("/stock", methods=["GET"])
 @require_permission("inventory", "READ")
 def stock_dashboard():
-    """Render Stock Overview dashboard with active batches, bins, and alerts."""
+    """Render Stock Overview dashboard (only stocked items are selectable for receipt)."""
     batches = db.session.scalars(
         db.select(InventoryBatch).order_by(
             InventoryBatch.expiration_date.asc().nullslast(),
@@ -200,9 +223,10 @@ def stock_dashboard():
         .filter_by(is_active=True)
         .order_by(InventoryBin.location_id.asc(), InventoryBin.name.asc())
     ).all()
+    # IMPORTANT: Only items with is_stocked=True can be received into inventory bins
     items = db.session.scalars(
         db.select(InventoryItem)
-        .filter_by(is_active=True)
+        .filter_by(is_active=True, is_stocked=True)
         .order_by(InventoryItem.name.asc())
     ).all()
 
