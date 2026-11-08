@@ -6,6 +6,14 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [2.2.0] - 2026-11-08
+### Added
+- Implemented Task & Global Tag Service Layer (`app/services/task_service.py`).
+- Added idempotent global tag creation and inline comma-separated tag resolution.
+- Added project completion percentage and remaining estimated minutes calculation (`get_project_progress`).
+- Added dual recurrence engine: spawns next task instance on completion (`DONE`) and automatically generates catch-up instances for overdue unfinished recurring tasks (`spawn_due_recurring_tasks`).
+- Added unit test suite for task service operations (`tests/test_task_service.py`).
+
 ## [2.1.0] - 2026-11-07
 ### Added
 - Introduced Global Tags model (`core_tags`) for cross-application tagging.
