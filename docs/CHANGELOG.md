@@ -6,6 +6,14 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [3.0.0] - 2026-11-08
+### Added
+- Completed the **Task Manager (`task_`) & Global Tags (`core_tags`)** major release (`v3.0.0`).
+- Added 4-column visual **Kanban Board** (`/tasks/board`) with per-column estimated time totals, quick status transition buttons, and checklist modals.
+- Added combined multi-criteria filtering (`query_filtered_tasks`) across Project/Inbox, Assignee (`My Tasks` / `Unassigned`), Global Tag (`#slug`), Priority, and Status.
+- Added **Overdue** and **Due Today** deadline alert banners (`get_task_deadline_alerts`) to the Task Workspace and Kanban Board.
+- Added automated integration tests for Kanban board rendering, tag filtering, and deadline alerts (`tests/test_tasks.py`).
+
 ## [2.4.0] - 2026-11-08
 ### Added
 - Added interactive Task Workspace (`/tasks/list`) supporting task creation, editing, quick status transitions, and project/status filtering.

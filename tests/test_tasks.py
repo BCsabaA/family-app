@@ -178,3 +178,61 @@ def test_task_workspace_crud_checklist_and_recurrence_routes(client, app):
     assert all_gutter_tasks[0].status == "DONE"
     assert all_gutter_tasks[1].status == "TODO"
     assert all_gutter_tasks[1].due_date == date(2026, 12, 10)
+
+def test_kanban_board_combined_filters_and_deadline_alerts(client, app):
+    """Verify v3.0.0 Kanban board, combined global tag/assignee filtering, and overdue/due-today alerts."""
+    from datetime import timedelta
+    from app.services.task_service import create_task, get_task_deadline_alerts
+
+    ensure_default_apps()
+
+    u1 = User(username="kanban_u1", display_name="Kanban One", is_admin=True)
+    u1.set_password("pass123")
+    u2 = User(username="kanban_u2", display_name="Kanban Two", is_admin=True)
+    u2.set_password("pass123")
+    db.session.add_all([u1, u2])
+    db.session.commit()
+
+    today = date.today()
+    yesterday = today - timedelta(days=1)
+
+    t_overdue = create_task(
+        title="Fix broken fence",
+        priority="CRITICAL",
+        assignee_id=u1.id,
+        due_date=yesterday,
+        estimated_minutes=90,
+        inline_tag_names="Urgent, Exterior",
+    )
+    t_today = create_task(
+        title="Pay water bill",
+        priority="HIGH",
+        assignee_id=u2.id,
+        due_date=today,
+        estimated_minutes=15,
+        inline_tag_names="Finance",
+    )
+
+    # 1. Verify deadline alert service
+    alerts_all = get_task_deadline_alerts(reference_date=today)
+    assert len(alerts_all["overdue"]) == 1
+    assert alerts_all["overdue"][0].id == t_overdue.id
+    assert len(alerts_all["due_today"]) == 1
+    assert alerts_all["due_today"][0].id == t_today.id
+
+    # 2. Verify Kanban board route and tag filtering
+    client.post("/login", data={"username": "kanban_u1", "password": "pass123"})
+
+    board_resp = client.get("/tasks/board")
+    assert board_resp.status_code == 200
+    assert b"Kanban Board" in board_resp.data
+    assert b"Overdue Tasks" in board_resp.data
+    assert b"Due Today" in board_resp.data
+    assert b"Fix broken fence" in board_resp.data
+    assert b"Pay water bill" in board_resp.data
+
+    # Filter Kanban board by #exterior tag -> only 'Fix broken fence' should appear in cards
+    exterior_tag = db.session.scalar(db.select(GlobalTag).filter_by(slug="exterior"))
+    filtered_resp = client.get(f"/tasks/board?tag_id={exterior_tag.id}&assignee_id={u1.id}")
+    assert filtered_resp.status_code == 200
+    assert b"Fix broken fence" in filtered_resp.data

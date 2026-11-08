@@ -1,4 +1,4 @@
-"""Task Manager routes (Projects, Global Tags, Task Workspace & Subtask Checklists - v2.4.0)."""
+"""Task Manager routes (Projects, Global Tags, Task Workspace, Kanban Board & Alerts - v3.0.0)."""
 from datetime import date, datetime
 from flask import abort, flash, redirect, render_template, request, url_for
 from app.blueprints.desktop.routes import POPULAR_ICONS
@@ -9,10 +9,7 @@ from app.models.tag import GlobalTag
 from app.models.task import TaskItem, TaskProject
 from app.models.user import User
 from app.services.task_service import (
-    VALID_PRIORITIES,
     VALID_PROJECT_STATUSES,
-    VALID_RECURRENCE_RULES,
-    VALID_TASK_STATUSES,
     TaskServiceError,
     add_subtask,
     convert_to_minutes,
@@ -21,6 +18,8 @@ from app.services.task_service import (
     delete_subtask,
     get_or_create_global_tag,
     get_project_progress,
+    get_task_deadline_alerts,
+    query_filtered_tasks,
     resolve_tags,
     set_task_status,
     slugify_tag,
@@ -70,12 +69,15 @@ def index():
         )
     ) or 0
 
+    deadline_alerts = get_task_deadline_alerts()
+
     return render_template(
         "tasks/index.html",
         project_cards=project_cards,
         tags=tags,
         users=users,
         inbox_count=inbox_count,
+        deadline_alerts=deadline_alerts,
         popular_icons=POPULAR_ICONS,
         project_statuses=sorted(VALID_PROJECT_STATUSES),
     )
@@ -218,32 +220,30 @@ def edit_global_tag(tag_id: int):
 
 
 # =====================================================================
-# v2.4.0 — TASK WORKSPACE, STATUS TRANSITIONS & SUBTASK CHECKLISTS
+# TASK WORKSPACE (LIST), KANBAN BOARD, FILTERS & DEADLINE ALERTS
 # =====================================================================
 
 @tasks_bp.route("/list", methods=["GET"])
 @require_permission("tasks", "READ")
 def task_list():
-    """Render the interactive Task Workspace (list, checklists, recurrence, quick actions)."""
+    """Render the interactive Task Workspace with combined filters and deadline alerts."""
     spawn_due_recurring_tasks()
 
     project_id = request.args.get("project_id", type=int)
     status_filter = request.args.get("status", "").strip().upper()
+    priority_filter = request.args.get("priority", "").strip().upper()
+    assignee_id = request.args.get("assignee_id", type=int)
+    tag_id = request.args.get("tag_id", type=int)
 
-    stmt = db.select(TaskItem).order_by(
-        TaskItem.due_date.asc().nullslast(),
-        TaskItem.id.desc(),
+    tasks = query_filtered_tasks(
+        project_id=project_id,
+        status=status_filter,
+        priority=priority_filter,
+        assignee_id=assignee_id,
+        tag_id=tag_id,
     )
-    if project_id is not None:
-        if project_id == 0:
-            stmt = stmt.filter(TaskItem.project_id.is_(None))
-        else:
-            stmt = stmt.filter_by(project_id=project_id)
+    deadline_alerts = get_task_deadline_alerts(assignee_id=assignee_id)
 
-    if status_filter in VALID_TASK_STATUSES:
-        stmt = stmt.filter_by(status=status_filter)
-
-    tasks = db.session.scalars(stmt).all()
     projects = db.session.scalars(
         db.select(TaskProject).order_by(TaskProject.name.asc())
     ).all()
@@ -257,11 +257,82 @@ def task_list():
     return render_template(
         "tasks/list.html",
         tasks=tasks,
+        deadline_alerts=deadline_alerts,
         projects=projects,
         tags=tags,
         users=users,
         selected_project_id=project_id,
         selected_status=status_filter,
+        selected_priority=priority_filter,
+        selected_assignee_id=assignee_id,
+        selected_tag_id=tag_id,
+        priorities=["LOW", "MEDIUM", "HIGH", "CRITICAL"],
+        statuses=["TODO", "IN_PROGRESS", "BLOCKED", "DONE", "CANCELLED"],
+        recurrence_rules=["NONE", "DAILY", "WEEKLY", "MONTHLY", "YEARLY"],
+        today=date.today(),
+    )
+
+
+@tasks_bp.route("/board", methods=["GET"])
+@require_permission("tasks", "READ")
+def kanban_board():
+    """Render 4-column visual Kanban Board (TODO, IN_PROGRESS, BLOCKED, DONE) with filters."""
+    spawn_due_recurring_tasks()
+
+    project_id = request.args.get("project_id", type=int)
+    priority_filter = request.args.get("priority", "").strip().upper()
+    assignee_id = request.args.get("assignee_id", type=int)
+    tag_id = request.args.get("tag_id", type=int)
+
+    filtered_tasks = query_filtered_tasks(
+        project_id=project_id,
+        priority=priority_filter,
+        assignee_id=assignee_id,
+        tag_id=tag_id,
+    )
+
+    columns = {
+        "TODO": [],
+        "IN_PROGRESS": [],
+        "BLOCKED": [],
+        "DONE": [],
+    }
+    column_minutes = {
+        "TODO": 0,
+        "IN_PROGRESS": 0,
+        "BLOCKED": 0,
+        "DONE": 0,
+    }
+    for task in filtered_tasks:
+        if task.status in columns:
+            columns[task.status].append(task)
+            column_minutes[task.status] += task.estimated_minutes or 0
+
+    deadline_alerts = get_task_deadline_alerts(assignee_id=assignee_id)
+
+    projects = db.session.scalars(
+        db.select(TaskProject).order_by(TaskProject.name.asc())
+    ).all()
+    tags = db.session.scalars(
+        db.select(GlobalTag).filter_by(is_active=True).order_by(GlobalTag.name.asc())
+    ).all()
+    users = db.session.scalars(
+        db.select(User).filter_by(active=True).order_by(User.display_name.asc())
+    ).all()
+
+    return render_template(
+        "tasks/board.html",
+        columns=columns,
+        column_minutes=column_minutes,
+        all_board_tasks=filtered_tasks,
+        deadline_alerts=deadline_alerts,
+        projects=projects,
+        tags=tags,
+        users=users,
+        selected_project_id=project_id,
+        selected_priority=priority_filter,
+        selected_assignee_id=assignee_id,
+        selected_tag_id=tag_id,
         priorities=["LOW", "MEDIUM", "HIGH", "CRITICAL"],
         statuses=["TODO", "IN_PROGRESS", "BLOCKED", "DONE", "CANCELLED"],
         recurrence_rules=["NONE", "DAILY", "WEEKLY", "MONTHLY", "YEARLY"],

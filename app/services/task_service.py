@@ -483,3 +483,80 @@ def update_task(
 
     return task
 
+def query_filtered_tasks(
+    project_id: int | None = None,
+    status: str | None = None,
+    priority: str | None = None,
+    assignee_id: int | None = None,
+    tag_id: int | None = None,
+) -> list[TaskItem]:
+    """Return tasks matching combined project, status, priority, assignee, and global tag filters."""
+    stmt = db.select(TaskItem).order_by(
+        TaskItem.due_date.asc().nullslast(),
+        TaskItem.id.desc(),
+    )
+
+    if project_id is not None:
+        if project_id == 0:
+            stmt = stmt.filter(TaskItem.project_id.is_(None))
+        else:
+            stmt = stmt.filter(TaskItem.project_id == project_id)
+
+    if status:
+        status_clean = status.strip().upper()
+        if status_clean in VALID_TASK_STATUSES:
+            stmt = stmt.filter(TaskItem.status == status_clean)
+
+    if priority:
+        prio_clean = priority.strip().upper()
+        if prio_clean in VALID_PRIORITIES:
+            stmt = stmt.filter(TaskItem.priority == prio_clean)
+
+    if assignee_id is not None:
+        if assignee_id == 0:
+            stmt = stmt.filter(TaskItem.assignee_id.is_(None))
+        else:
+            stmt = stmt.filter(TaskItem.assignee_id == assignee_id)
+
+    if tag_id:
+        stmt = stmt.filter(TaskItem.tags.any(GlobalTag.id == tag_id))
+
+    return list(db.session.scalars(stmt).all())
+
+
+def get_task_deadline_alerts(
+    reference_date: date | None = None,
+    assignee_id: int | None = None,
+) -> dict[str, list[TaskItem]]:
+    """Return overdue and due-today open tasks (TODO, IN_PROGRESS, BLOCKED)."""
+    today = reference_date or date.today()
+    open_statuses = ["TODO", "IN_PROGRESS", "BLOCKED"]
+
+    base_stmt = db.select(TaskItem).filter(
+        TaskItem.status.in_(open_statuses),
+        TaskItem.due_date.is_not(None),
+    )
+    if assignee_id is not None:
+        if assignee_id == 0:
+            base_stmt = base_stmt.filter(TaskItem.assignee_id.is_(None))
+        else:
+            base_stmt = base_stmt.filter(TaskItem.assignee_id == assignee_id)
+
+    overdue = list(
+        db.session.scalars(
+            base_stmt.filter(TaskItem.due_date < today).order_by(
+                TaskItem.due_date.asc(), TaskItem.id.asc()
+            )
+        ).all()
+    )
+    due_today = list(
+        db.session.scalars(
+            base_stmt.filter(TaskItem.due_date == today).order_by(TaskItem.id.asc())
+        ).all()
+    )
+
+    return {
+        "overdue": overdue,
+        "due_today": due_today,
+    }
+
