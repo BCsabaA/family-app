@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Stores & Aisle Routing — family-app{% endblock %}
+{% block title %}Stores & Aisle Routing - family-app{% endblock %}
 
 {% block content %}
 <div class="container-fluid py-4 px-3 px-lg-5">
@@ -39,6 +39,9 @@
                                 <div class="d-flex align-items-center gap-2">
                                     <h2 class="h5 fw-bold mb-0">{{ store.name }}</h2>
                                     <span class="badge bg-dark border border-secondary"><code>{{ store.code }}</code></span>
+                                    {% if not store.is_active %}
+                                        <span class="badge bg-secondary">Inactive</span>
+                                    {% endif %}
                                 </div>
                                 <div class="small opacity-75 mt-1">
                                     {% if store.country %}
@@ -51,6 +54,9 @@
                                 </div>
                             </div>
                         </div>
+                        <button type="button" class="btn btn-sm btn-outline-info py-1 px-2" data-bs-toggle="modal" data-bs-target="#editStoreModal-{{ store.id }}" title="Edit Store">
+                            <i class="bi bi-pencil"></i>
+                        </button>
                     </div>
 
                     <!-- Store Aisle Routing Sequence -->
@@ -167,8 +173,71 @@
     </div>
 </div>
 
-<!-- Per-Store Aisle Routing Modals -->
+<!-- Per-Store Edit & Aisle Routing Modals -->
 {% for store in stores %}
+<!-- Edit Store Modal -->
+<div class="modal fade" id="editStoreModal-{{ store.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-panel border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title"><i class="bi bi-pencil-square me-2 text-info"></i>Edit Store: <code>{{ store.code }}</code></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{{ url_for('shopping.edit_store', store_id=store.id) }}">
+                <div class="modal-body">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label class="form-label small">Store Name</label>
+                        <input type="text" class="form-control" name="name" value="{{ store.name }}" required maxlength="120">
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small">Country</label>
+                            <select class="form-select" name="country_code" required>
+                                {% for cnt in countries %}
+                                    <option value="{{ cnt.code }}" {% if store.country_code == cnt.code %}selected{% endif %}>{{ cnt.flag_emoji or '' }} {{ cnt.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small">Currency</label>
+                            <select class="form-select" name="currency_code" required>
+                                {% for curr in currencies %}
+                                    <option value="{{ curr.code }}" {% if store.currency_code == curr.code %}selected{% endif %}>{{ curr.code }} ({{ curr.symbol }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">City / Address</label>
+                        <input type="text" class="form-control" name="city_or_address" value="{{ store.city_or_address or '' }}" maxlength="255">
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-8">
+                            <label class="form-label small">Bootstrap Icon</label>
+                            <input type="text" class="form-control" name="icon_class" value="{{ store.icon_class }}" required>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small">Color</label>
+                            <input type="color" class="form-control form-control-color w-100" name="color_code" value="{{ store.color_code }}">
+                        </div>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input type="hidden" name="is_active" value="0">
+                        <input class="form-check-input" type="checkbox" name="is_active" value="1" id="storeActive-{{ store.id }}" {% if store.is_active %}checked{% endif %}>
+                        <label class="form-check-label small" for="storeActive-{{ store.id }}">Store Active</label>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Map Category Aisle Modal -->
 <div class="modal fade" id="aisleModal-{{ store.id }}" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
@@ -209,3 +278,4 @@
 </div>
 {% endfor %}
 {% endblock %}
+

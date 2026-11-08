@@ -1,9 +1,16 @@
-"""Unit and integration tests for inventory models, constraints, and routes."""
+"""Unit and integration tests for inventory models, constraints, stock movements, and edit routes."""
+from decimal import Decimal
 import pytest
 from sqlalchemy.exc import IntegrityError
 from app.cli import ensure_default_apps, ensure_default_units
 from app.extensions import db
-from app.models.inventory import InventoryBin, InventoryItem, InventoryLocation, InventoryUnit
+from app.models.inventory import (
+    InventoryBin,
+    InventoryCategory,
+    InventoryItem,
+    InventoryLocation,
+    InventoryUnit,
+)
 from app.models.user import User
 
 
@@ -56,13 +63,18 @@ def test_inventory_and_stock_dashboard_routes(client, app):
     # 2. Add location (auto-creates 'General' bin) and item via POST
     client.post(
         "/inventory/locations/add",
-        data={"code": "PAN", "name": "Pantry", "icon_class": "bi-Archive"},
+        data={"code": "PAN", "name": "Pantry", "icon_class": "bi-archive"},
         follow_redirects=True,
     )
     unit_pcs = db.session.scalar(db.select(InventoryUnit).filter_by(code="pcs"))
     client.post(
         "/inventory/items/add",
-        data={"name": "Canned Beans", "sku": "BEAN-01", "unit_id": unit_pcs.id, "min_quantity": "2"},
+        data={
+            "name": "Canned Beans",
+            "sku": "BEAN-01",
+            "unit_id": unit_pcs.id,
+            "min_quantity": "2",
+        },
         follow_redirects=True,
     )
 
@@ -71,7 +83,7 @@ def test_inventory_and_stock_dashboard_routes(client, app):
     assert item is not None
     assert bin_obj is not None
 
-    # 3. Stock dashboard GET (should return 200 OK, no 500 error)
+    # 3. Stock dashboard GET
     resp_stock = client.get("/inventory/stock", follow_redirects=True)
     assert resp_stock.status_code == 200
     assert b"Stock Dashboard" in resp_stock.data
@@ -93,10 +105,15 @@ def test_inventory_and_stock_dashboard_routes(client, app):
     assert b"Stock received successfully." in resp_rec.data
     assert b"LOT-100" in resp_rec.data
 
+
 def test_low_stock_expiry_alerts_and_history_route(client, app):
-    """Verify v2.0.0 low-stock alerts, FEFO expiry warnings, and /inventory/history log."""
+    """Verify low-stock alerts, FEFO expiry warnings, and /inventory/history log."""
     from datetime import date, timedelta
-    from app.services.inventory_service import get_expiring_batches, get_low_stock_alerts, receive_stock
+    from app.services.inventory_service import (
+        get_expiring_batches,
+        get_low_stock_alerts,
+        receive_stock,
+    )
 
     ensure_default_apps()
     ensure_default_units()
@@ -109,7 +126,13 @@ def test_low_stock_expiry_alerts_and_history_route(client, app):
     db.session.commit()
 
     unit_pcs = db.session.scalar(db.select(InventoryUnit).filter_by(code="pcs"))
-    milk = InventoryItem(name="Fresh Milk", sku="MILK-01", unit_id=unit_pcs.id, min_quantity=5)
+    milk = InventoryItem(
+        name="Fresh Milk",
+        sku="MILK-01",
+        unit_id=unit_pcs.id,
+        min_quantity=5,
+        is_stocked=True,
+    )
     db.session.add(milk)
     db.session.commit()
 
@@ -124,19 +147,16 @@ def test_low_stock_expiry_alerts_and_history_route(client, app):
         note="Test expiry and low stock",
     )
 
-    # 1. Verify Low-Stock alert triggers (2 <= 5)
     low_alerts = get_low_stock_alerts()
     assert len(low_alerts) == 1
     assert low_alerts[0]["item"].id == milk.id
     assert low_alerts[0]["shortage"] == 3
 
-    # 2. Verify Expiring batch alert triggers
     exp_alerts = get_expiring_batches(days_ahead=14)
     assert len(exp_alerts) == 1
     assert exp_alerts[0]["status"] == "EXPIRING_SOON"
     assert exp_alerts[0]["days_left"] == 3
 
-    # 3. Verify /inventory/stock and /inventory/history render alerts and logs
     client.post("/login", data={"username": "v2_admin", "password": "pass123"})
 
     stock_resp = client.get("/inventory/stock")
@@ -149,4 +169,90 @@ def test_low_stock_expiry_alerts_and_history_route(client, app):
     assert b"Transaction History" in hist_resp.data
     assert b"Fresh Milk" in hist_resp.data
     assert b"Test expiry and low stock" in hist_resp.data
+
+
+def test_inventory_edit_endpoints_and_validation(client, app):
+    """Verify editing locations, bins, categories, and master items via POST routes."""
+    ensure_default_apps()
+    ensure_default_units()
+
+    admin = User(username="edit_admin", display_name="Edit Admin", is_admin=True)
+    admin.set_password("pass123")
+    loc = InventoryLocation(code="ATT", name="Attic", icon_class="bi-box")
+    cat = InventoryCategory(name="Electronics", color_code="#0d6efd")
+    db.session.add_all([admin, loc, cat])
+    db.session.commit()
+
+    bin_obj = InventoryBin(location_id=loc.id, name="Old Boxes", is_active=True)
+    unit_pcs = db.session.scalar(db.select(InventoryUnit).filter_by(code="pcs"))
+    db.session.add(bin_obj)
+    db.session.commit()
+
+    item = InventoryItem(
+        name="LAN Cable",
+        sku="LAN-10M",
+        category_id=cat.id,
+        unit_id=unit_pcs.id,
+        default_bin_id=bin_obj.id,
+        min_quantity=Decimal("3"),
+        is_stocked=True,
+    )
+    db.session.add(item)
+    db.session.commit()
+
+    client.post("/login", data={"username": "edit_admin", "password": "pass123"})
+
+    # 1. Edit Location (/inventory/locations/<id>/edit)
+    loc_resp = client.post(
+        f"/inventory/locations/{loc.id}/edit",
+        data={"name": "Attic Storage Main", "icon_class": "bi-archive-fill"},
+        follow_redirects=True,
+    )
+    assert loc_resp.status_code == 200
+    db.session.refresh(loc)
+    assert loc.name == "Attic Storage Main"
+    assert loc.icon_class == "bi-archive-fill"
+
+    # 2. Edit Bin (/inventory/bins/<id>/edit)
+    bin_resp = client.post(
+        f"/inventory/bins/{bin_obj.id}/edit",
+        data={"name": "Network Cables Bin", "is_active": "1"},
+        follow_redirects=True,
+    )
+    assert bin_resp.status_code == 200
+    db.session.refresh(bin_obj)
+    assert bin_obj.name == "Network Cables Bin"
+
+    # 3. Edit Category (/inventory/categories/<id>/edit)
+    cat_resp = client.post(
+        f"/inventory/categories/{cat.id}/edit",
+        data={"name": "Network & IT", "color_code": "#6f42c1"},
+        follow_redirects=True,
+    )
+    assert cat_resp.status_code == 200
+    db.session.refresh(cat)
+    assert cat.name == "Network & IT"
+    assert cat.color_code == "#6f42c1"
+
+    # 4. Edit Catalog Item (/inventory/items/<id>/edit)
+    item_resp = client.post(
+        f"/inventory/items/{item.id}/edit",
+        data={
+            "name": "Cat6 LAN Cable 10m",
+            "sku": "CAT6-10M",
+            "category_id": str(cat.id),
+            "unit_id": str(unit_pcs.id),
+            "default_bin_id": str(bin_obj.id),
+            "min_quantity": "5",
+            "notes": "Shielded FTP cable",
+            "is_stocked": "1",
+        },
+        follow_redirects=True,
+    )
+    assert item_resp.status_code == 200
+    db.session.refresh(item)
+    assert item.name == "Cat6 LAN Cable 10m"
+    assert item.sku == "CAT6-10M"
+    assert item.min_quantity == Decimal("5")
+    assert item.notes == "Shielded FTP cable"
 

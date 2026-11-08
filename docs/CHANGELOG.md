@@ -6,6 +6,16 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [4.1.0] - 2026-11-08
+### Added
+- Added complete edit endpoints and modals for Inventory Master Data:
+  - `POST /inventory/locations/<id>/edit` (name, icon).
+  - `POST /inventory/bins/<id>/edit` (name, active status).
+  - `POST /inventory/categories/<id>/edit` (name, color code).
+  - `POST /inventory/items/<id>/edit` (name, SKU, category, unit, bin, min quantity, notes, stocked flag).
+- Added UI edit buttons and Bootstrap modals across all master data tables on `/inventory`.
+- Added automated integration tests for location, bin, category, and catalog item edit routes (`tests/test_inventory.py`).
+
 ## [4.0.0] - 2026-11-08
 ### Added
 - Completed the **Shopping List & Multi-Store Aisle Routing (`shop_`)** major release (`v4.0.0`).

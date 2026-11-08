@@ -31,6 +31,10 @@ from app.services.shopping_service import (
     remove_store_category,
     set_store_category_order,
     toggle_cart_item,
+    update_catalog_item,
+    update_shopping_list,
+    update_shopping_list_item,
+    update_store,
 )
 
 
@@ -95,6 +99,47 @@ def add_store():
         flash(f"Store '{store.name}' ({store.code}) created successfully.", "success")
     except (ShoppingServiceError, ValueError) as exc:
         flash(f"Could not create store: {exc}", "danger")
+
+    return redirect(url_for("shopping.index"))
+
+
+@shopping_bp.route("/stores/<int:store_id>/edit", methods=["POST"])
+@require_permission("shopping", "WRITE")
+def edit_store(store_id: int):
+    """Edit an existing store's details, country, currency, and active status."""
+    if db.session.get(Store, store_id) is None:
+        abort(404)
+
+    try:
+        name = request.form.get("name", "")
+        country_code = request.form.get("country_code", "")
+        currency_code = request.form.get("currency_code", "") or None
+        city_or_address = request.form.get("city_or_address", "")
+        color_code = request.form.get("color_code", "#0d6efd")
+        icon_class = request.form.get("icon_class", "bi-shop")
+        if "is_active" in request.form:
+            is_active = str(request.form.get("is_active", "")).lower() in ("1", "true", "on", "yes")
+        else:
+            is_active = True
+
+        tag_ids = request.form.getlist("tag_ids", type=int) if "tag_ids" in request.form else None
+        inline_tags = request.form.get("inline_tags")
+
+        store = update_store(
+            store_id=store_id,
+            name=name,
+            country_code=country_code,
+            currency_code=currency_code,
+            city_or_address=city_or_address,
+            color_code=color_code,
+            icon_class=icon_class,
+            is_active=is_active,
+            tag_ids=tag_ids,
+            inline_tag_names=inline_tags,
+        )
+        flash(f"Updated store '{store.name}'.", "success")
+    except (ShoppingServiceError, ValueError) as exc:
+        flash(f"Could not update store: {exc}", "danger")
 
     return redirect(url_for("shopping.index"))
 
@@ -209,6 +254,41 @@ def add_catalog_item_route():
     return _redirect_back("shopping.catalog")
 
 
+@shopping_bp.route("/catalog/<int:item_id>/edit", methods=["POST"])
+@require_permission("shopping", "WRITE")
+def edit_catalog_item_route(item_id: int):
+    """Edit an existing item in the unified catalog."""
+    if db.session.get(InventoryItem, item_id) is None:
+        abort(404)
+
+    try:
+        name = request.form.get("name", "")
+        unit_id = request.form.get("unit_id", type=int)
+        category_id = request.form.get("category_id", type=int) or None
+        is_stocked = str(request.form.get("is_stocked", "0")).lower() in ("1", "true", "on", "yes")
+        sku = request.form.get("sku", "") or None
+        default_bin_id = request.form.get("default_bin_id", type=int) or None
+        min_quantity = request.form.get("min_quantity", "0") or 0
+        notes = request.form.get("notes", "") or None
+
+        item = update_catalog_item(
+            item_id=item_id,
+            name=name,
+            unit_id=unit_id,
+            category_id=category_id,
+            is_stocked=is_stocked,
+            sku=sku,
+            default_bin_id=default_bin_id,
+            min_quantity=min_quantity,
+            notes=notes,
+        )
+        flash(f"Updated catalog item '{item.name}'.", "success")
+    except (ShoppingServiceError, ValueError) as exc:
+        flash(f"Could not update catalog item: {exc}", "danger")
+
+    return _redirect_back("shopping.catalog")
+
+
 # =====================================================================
 # v4.0.0 — IN-STORE SHOPPING LIST WORKSPACE, LOW-STOCK SYNC & CHECKOUT
 # =====================================================================
@@ -223,7 +303,6 @@ def lists_workspace():
         .order_by(ShoppingList.id.asc())
     ).all()
 
-    # Auto-bootstrap a default shopping list if none exists yet
     if not active_lists:
         default_list = create_shopping_list(name="General Shopping List")
         active_lists = [default_list]
@@ -231,7 +310,6 @@ def lists_workspace():
     selected_list_id = request.args.get("list_id", type=int) or active_lists[0].id
     current_list = db.session.get(ShoppingList, selected_list_id) or active_lists[0]
 
-    # Store filter: explicit query param, or fallback when user chooses
     if "store_id" in request.args:
         raw_store = request.args.get("store_id", "").strip()
         selected_store_id = int(raw_store) if raw_store.isdigit() and int(raw_store) > 0 else None
@@ -240,7 +318,6 @@ def lists_workspace():
 
     selected_store = db.session.get(Store, selected_store_id) if selected_store_id else None
 
-    # Show uncategorized switch (default True when not explicitly set to '0')
     uncat_param = request.args.get("show_uncategorized", "1").strip().lower()
     show_uncategorized = uncat_param not in ("0", "false", "no", "off")
 
@@ -324,6 +401,35 @@ def add_shopping_list_route():
         return redirect(url_for("shopping.lists_workspace"))
 
 
+@shopping_bp.route("/lists/<int:list_id>/edit", methods=["POST"])
+@require_permission("shopping", "WRITE")
+def edit_shopping_list_route(list_id: int):
+    """Edit a shopping list's name, default store, status, and global tags."""
+    if db.session.get(ShoppingList, list_id) is None:
+        abort(404)
+
+    try:
+        name = request.form.get("name", "")
+        default_store_id = request.form.get("default_store_id", type=int) or None
+        status = request.form.get("status", "ACTIVE")
+        tag_ids = request.form.getlist("tag_ids", type=int)
+        inline_tags = request.form.get("inline_tags", "")
+
+        slist = update_shopping_list(
+            list_id=list_id,
+            name=name,
+            default_store_id=default_store_id,
+            status=status,
+            tag_ids=tag_ids,
+            inline_tag_names=inline_tags,
+        )
+        flash(f"Updated shopping list '{slist.name}'.", "success")
+        return _redirect_back("shopping.lists_workspace", list_id=slist.id)
+    except ShoppingServiceError as exc:
+        flash(f"Could not update shopping list: {exc}", "danger")
+        return _redirect_back("shopping.lists_workspace", list_id=list_id)
+
+
 @shopping_bp.route("/lists/<int:list_id>/items/add", methods=["POST"])
 @require_permission("shopping", "WRITE")
 def add_list_item_route(list_id: int):
@@ -369,6 +475,38 @@ def add_list_item_route(list_id: int):
         flash(f"Could not add item to list: {exc}", "danger")
 
     return _redirect_back("shopping.lists_workspace", list_id=list_id)
+
+
+@shopping_bp.route("/items/<int:list_item_id>/edit", methods=["POST"])
+@require_permission("shopping", "WRITE")
+def edit_list_item_route(list_item_id: int):
+    """Edit an existing shopping list line item (quantity, price, preferred store, note, tags)."""
+    line = db.session.get(ShoppingListItem, list_item_id)
+    if line is None:
+        abort(404)
+
+    try:
+        planned_quantity = request.form.get("planned_quantity", "1").strip()
+        preferred_store_id = request.form.get("preferred_store_id", type=int) or None
+        unit_price = request.form.get("unit_price", "").strip() or None
+        note = request.form.get("note", "").strip() or None
+        tag_ids = request.form.getlist("tag_ids", type=int)
+        inline_tags = request.form.get("inline_tags", "")
+
+        updated = update_shopping_list_item(
+            list_item_id=list_item_id,
+            planned_quantity=planned_quantity,
+            preferred_store_id=preferred_store_id,
+            unit_price=unit_price,
+            note=note,
+            tag_ids=tag_ids,
+            inline_tag_names=inline_tags,
+        )
+        flash(f"Updated '{updated.item.name}' on shopping list.", "success")
+    except (ShoppingServiceError, ValueError) as exc:
+        flash(f"Could not update list item: {exc}", "danger")
+
+    return _redirect_back("shopping.lists_workspace", list_id=line.list_id)
 
 
 @shopping_bp.route("/items/<int:list_item_id>/toggle", methods=["POST"])

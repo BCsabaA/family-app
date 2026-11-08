@@ -472,3 +472,161 @@ def checkout_cart_items(
         "completed_non_stocked": non_stocked_count,
         "total_checked_out": stocked_count + non_stocked_count,
     }
+
+def update_store(
+    store_id: int,
+    name: str,
+    country_code: str,
+    currency_code: str | None = None,
+    city_or_address: str | None = None,
+    color_code: str = "#0d6efd",
+    icon_class: str = "bi-shop",
+    is_active: bool = True,
+    tag_ids: list[int] | None = None,
+    inline_tag_names: str | list[str] | None = None,
+) -> Store:
+    """Update an existing store's metadata, country, currency, active flag, and global tags."""
+    store = db.session.get(Store, store_id)
+    if not store:
+        raise ShoppingServiceError("Store not found.")
+
+    clean_name = name.strip()
+    clean_country = country_code.strip().upper()
+    if not clean_name or not clean_country:
+        raise ShoppingServiceError("Store name and country code are required.")
+
+    country = db.session.get(Country, clean_country)
+    if not country:
+        raise ShoppingServiceError(f"Country '{clean_country}' not found.")
+
+    eff_currency_code = (
+        currency_code.strip().upper()
+        if currency_code and currency_code.strip()
+        else country.default_currency_code
+    )
+    if not eff_currency_code or not db.session.get(Currency, eff_currency_code):
+        raise ShoppingServiceError(f"Valid currency is required (got '{eff_currency_code}').")
+
+    store.name = clean_name[:120]
+    store.country_code = clean_country
+    store.currency_code = eff_currency_code
+    store.city_or_address = city_or_address.strip()[:255] if city_or_address else None
+    store.color_code = (color_code or "#0d6efd").strip()[:32]
+    store.icon_class = (icon_class or "bi-shop").strip()[:64]
+    store.is_active = bool(is_active)
+    if tag_ids is not None or inline_tag_names is not None:
+        store.tags = resolve_tags(tag_ids=tag_ids, inline_tag_names=inline_tag_names)
+
+    db.session.commit()
+    return store
+
+
+def update_catalog_item(
+    item_id: int,
+    name: str,
+    unit_id: int,
+    category_id: int | None = None,
+    is_stocked: bool = True,
+    sku: str | None = None,
+    default_bin_id: int | None = None,
+    min_quantity: Decimal | float | str = 0,
+    notes: str | None = None,
+) -> InventoryItem:
+    """Update an existing unified Master Catalog item."""
+    item = db.session.get(InventoryItem, item_id)
+    if not item:
+        raise ShoppingServiceError("Catalog item not found.")
+
+    clean_name = name.strip()
+    if not clean_name:
+        raise ShoppingServiceError("Item name is required.")
+
+    unit = db.session.get(InventoryUnit, unit_id)
+    if not unit:
+        raise ShoppingServiceError("Unit of measure not found.")
+
+    clean_sku = sku.strip()[:64] if sku and sku.strip() else None
+    if clean_sku and clean_sku != item.sku:
+        existing_sku = db.session.scalar(db.select(InventoryItem).filter_by(sku=clean_sku))
+        if existing_sku and existing_sku.id != item.id:
+            raise ShoppingServiceError(f"An item with SKU '{clean_sku}' already exists.")
+
+    item.name = clean_name[:150]
+    item.sku = clean_sku
+    item.category_id = category_id
+    item.unit_id = unit.id
+    item.is_stocked = bool(is_stocked)
+    item.default_bin_id = default_bin_id if is_stocked else None
+    item.min_quantity = Decimal(str(min_quantity or 0)) if is_stocked else Decimal("0.000")
+    item.notes = notes.strip()[:500] if notes else None
+
+    db.session.commit()
+    return item
+
+
+def update_shopping_list(
+    list_id: int,
+    name: str,
+    default_store_id: int | None = None,
+    status: str = "ACTIVE",
+    tag_ids: list[int] | None = None,
+    inline_tag_names: str | list[str] | None = None,
+) -> ShoppingList:
+    """Update an existing shopping list's name, default store, status, and global tags."""
+    slist = db.session.get(ShoppingList, list_id)
+    if not slist:
+        raise ShoppingServiceError("Shopping list not found.")
+
+    clean_name = name.strip()
+    if not clean_name:
+        raise ShoppingServiceError("Shopping list name is required.")
+
+    status_clean = (status or slist.status).strip().upper()
+    if status_clean not in VALID_LIST_STATUSES:
+        raise ShoppingServiceError(f"Invalid shopping list status '{status}'.")
+
+    slist.name = clean_name[:120]
+    slist.default_store_id = default_store_id
+    slist.status = status_clean
+    if tag_ids is not None or inline_tag_names is not None:
+        slist.tags = resolve_tags(tag_ids=tag_ids, inline_tag_names=inline_tag_names)
+
+    db.session.commit()
+    return slist
+
+
+def update_shopping_list_item(
+    list_item_id: int,
+    planned_quantity: Decimal | float | str,
+    preferred_store_id: int | None = None,
+    unit_price: Decimal | float | str | None = None,
+    note: str | None = None,
+    tag_ids: list[int] | None = None,
+    inline_tag_names: str | list[str] | None = None,
+) -> ShoppingListItem:
+    """Update a shopping list line item's quantity, price, preferred store, note, and global tags."""
+    line = db.session.get(ShoppingListItem, list_item_id)
+    if not line:
+        raise ShoppingServiceError("Shopping list item not found.")
+
+    qty = Decimal(str(planned_quantity))
+    if qty <= 0:
+        raise ShoppingServiceError("Planned quantity must be greater than zero.")
+
+    if not line.item.unit.allow_decimals and qty % 1 != 0:
+        raise ShoppingServiceError(f"Unit '{line.item.unit.code}' does not allow decimal quantities.")
+
+    line.planned_quantity = qty
+    line.preferred_store_id = preferred_store_id
+    line.unit_price = (
+        Decimal(str(unit_price))
+        if unit_price is not None and str(unit_price).strip() != ""
+        else None
+    )
+    line.note = note.strip()[:255] if note else None
+
+    if tag_ids is not None or inline_tag_names is not None:
+        line.tags = resolve_tags(tag_ids=tag_ids, inline_tag_names=inline_tag_names)
+
+    db.session.commit()
+    return line

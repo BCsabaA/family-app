@@ -1,5 +1,6 @@
-"""Inventory management routes (Master Data, Stock Movements, Alerts, and Audit History - v3.4.0)."""
+"""Inventory management routes (Master Data, Stock Movements, Alerts, Edit Endpoints, and Audit History)."""
 from datetime import date, datetime
+from decimal import Decimal
 from flask import abort, flash, redirect, render_template, request, url_for
 from app.blueprints.inventory import inventory_bp
 from app.decorators import require_permission
@@ -93,6 +94,38 @@ def add_location():
     return redirect(url_for("inventory.index"))
 
 
+@inventory_bp.route("/locations/<int:loc_id>/edit", methods=["POST"])
+@require_permission("inventory", "WRITE")
+def edit_location(loc_id: int):
+    """Edit an existing storage location's name and icon."""
+    loc = db.session.get(InventoryLocation, loc_id)
+    if loc is None:
+        abort(404)
+
+    name = request.form.get("name", "").strip()
+    icon_class = request.form.get("icon_class", loc.icon_class).strip() or "bi-house-door"
+
+    if not name:
+        flash("Location name is required.", "warning")
+        return redirect(url_for("inventory.index"))
+
+    existing = db.session.scalar(
+        db.select(InventoryLocation).filter(
+            InventoryLocation.name == name,
+            InventoryLocation.id != loc_id,
+        )
+    )
+    if existing:
+        flash("Another location with this name already exists.", "danger")
+        return redirect(url_for("inventory.index"))
+
+    loc.name = name[:100]
+    loc.icon_class = icon_class[:64]
+    db.session.commit()
+    flash(f"Updated location '{loc.name}'.", "success")
+    return redirect(url_for("inventory.index"))
+
+
 @inventory_bp.route("/bins/add", methods=["POST"])
 @require_permission("inventory", "WRITE")
 def add_bin():
@@ -123,6 +156,39 @@ def add_bin():
     return redirect(url_for("inventory.index"))
 
 
+@inventory_bp.route("/bins/<int:bin_id>/edit", methods=["POST"])
+@require_permission("inventory", "WRITE")
+def edit_bin(bin_id: int):
+    """Edit an existing storage bin's name and active status."""
+    bin_obj = db.session.get(InventoryBin, bin_id)
+    if bin_obj is None:
+        abort(404)
+
+    name = request.form.get("name", "").strip()
+    is_active = str(request.form.get("is_active", "")).lower() in ("1", "true", "on", "yes")
+
+    if not name:
+        flash("Bin name is required.", "warning")
+        return redirect(url_for("inventory.index"))
+
+    existing = db.session.scalar(
+        db.select(InventoryBin).filter(
+            InventoryBin.location_id == bin_obj.location_id,
+            InventoryBin.name == name,
+            InventoryBin.id != bin_id,
+        )
+    )
+    if existing:
+        flash(f"Another bin named '{name}' already exists in this location.", "danger")
+        return redirect(url_for("inventory.index"))
+
+    bin_obj.name = name[:100]
+    bin_obj.is_active = is_active
+    db.session.commit()
+    flash(f"Updated storage bin '{bin_obj.name}'.", "success")
+    return redirect(url_for("inventory.index"))
+
+
 @inventory_bp.route("/categories/add", methods=["POST"])
 @require_permission("inventory", "WRITE")
 def add_category():
@@ -147,6 +213,38 @@ def add_category():
     return redirect(url_for("inventory.index"))
 
 
+@inventory_bp.route("/categories/<int:cat_id>/edit", methods=["POST"])
+@require_permission("inventory", "WRITE")
+def edit_category(cat_id: int):
+    """Edit an existing item category's name and color code."""
+    cat = db.session.get(InventoryCategory, cat_id)
+    if cat is None:
+        abort(404)
+
+    name = request.form.get("name", "").strip()
+    color_code = request.form.get("color_code", cat.color_code).strip() or "#0d6efd"
+
+    if not name:
+        flash("Category name is required.", "warning")
+        return redirect(url_for("inventory.index"))
+
+    existing = db.session.scalar(
+        db.select(InventoryCategory).filter(
+            InventoryCategory.name == name,
+            InventoryCategory.id != cat_id,
+        )
+    )
+    if existing:
+        flash(f"Another category named '{name}' already exists.", "danger")
+        return redirect(url_for("inventory.index"))
+
+    cat.name = name[:100]
+    cat.color_code = color_code[:32]
+    db.session.commit()
+    flash(f"Updated category '{cat.name}'.", "success")
+    return redirect(url_for("inventory.index"))
+
+
 @inventory_bp.route("/items/add", methods=["POST"])
 @require_permission("inventory", "WRITE")
 def add_item():
@@ -159,7 +257,6 @@ def add_item():
     min_quantity = request.form.get("min_quantity", 0.0, type=float)
     notes = request.form.get("notes", "").strip() or None
 
-    # Default is_stocked to True if omitted by legacy forms, otherwise parse checkbox/select
     if "is_stocked" in request.form:
         is_stocked = str(request.form.get("is_stocked", "")).lower() in ("1", "true", "on", "yes")
     else:
@@ -193,6 +290,52 @@ def add_item():
     return redirect(url_for("inventory.index"))
 
 
+@inventory_bp.route("/items/<int:item_id>/edit", methods=["POST"])
+@require_permission("inventory", "WRITE")
+def edit_item(item_id: int):
+    """Edit an existing catalog item's properties, unit, bin, and is_stocked flag."""
+    item = db.session.get(InventoryItem, item_id)
+    if item is None:
+        abort(404)
+
+    name = request.form.get("name", "").strip()
+    sku = request.form.get("sku", "").strip() or None
+    category_id = request.form.get("category_id", type=int) or None
+    unit_id = request.form.get("unit_id", type=int)
+    default_bin_id = request.form.get("default_bin_id", type=int) or None
+    min_quantity = request.form.get("min_quantity", "0").strip()
+    notes = request.form.get("notes", "").strip() or None
+    is_stocked = str(request.form.get("is_stocked", "1")).lower() in ("1", "true", "on", "yes")
+
+    if not name or not unit_id:
+        flash("Item name and unit of measure are required.", "warning")
+        return redirect(url_for("inventory.index"))
+
+    if sku and sku != item.sku:
+        existing_sku = db.session.scalar(
+            db.select(InventoryItem).filter(
+                InventoryItem.sku == sku,
+                InventoryItem.id != item_id,
+            )
+        )
+        if existing_sku:
+            flash(f"An item with SKU '{sku}' already exists.", "danger")
+            return redirect(url_for("inventory.index"))
+
+    item.name = name[:150]
+    item.sku = sku[:64] if sku else None
+    item.category_id = category_id
+    item.unit_id = unit_id
+    item.is_stocked = is_stocked
+    item.default_bin_id = default_bin_id if is_stocked else None
+    item.min_quantity = Decimal(min_quantity or "0") if is_stocked else Decimal("0.000")
+    item.notes = notes[:500] if notes else None
+
+    db.session.commit()
+    flash(f"Updated catalog item '{item.name}'.", "success")
+    return redirect(url_for("inventory.index"))
+
+
 @inventory_bp.route("/items/<int:item_id>/toggle-stocked", methods=["POST"])
 @require_permission("inventory", "WRITE")
 def toggle_item_stocked(item_id: int):
@@ -223,7 +366,6 @@ def stock_dashboard():
         .filter_by(is_active=True)
         .order_by(InventoryBin.location_id.asc(), InventoryBin.name.asc())
     ).all()
-    # IMPORTANT: Only items with is_stocked=True can be received into inventory bins
     items = db.session.scalars(
         db.select(InventoryItem)
         .filter_by(is_active=True, is_stocked=True)

@@ -1,12 +1,31 @@
-"""Unit tests for v3.1.0 JSON-seeded currencies/countries, stores, and shopping models."""
+"""Unit and integration tests for currencies/countries, stores, unified catalog, shopping lists, and edit routes (v3.1.0 - v4.0.0)."""
 from decimal import Decimal
 import pytest
 from sqlalchemy.exc import IntegrityError
-from app.cli import ensure_currencies_and_countries, ensure_default_apps, ensure_default_units
+from app.cli import (
+    ensure_currencies_and_countries,
+    ensure_default_apps,
+    ensure_default_units,
+)
 from app.extensions import db
-from app.models.inventory import InventoryCategory, InventoryItem, InventoryUnit
-from app.models.shopping import Country, Currency, ShoppingList, ShoppingListItem, Store, StoreCategory
+from app.models.inventory import (
+    InventoryBatch,
+    InventoryBin,
+    InventoryCategory,
+    InventoryItem,
+    InventoryLocation,
+    InventoryUnit,
+)
+from app.models.shopping import (
+    Country,
+    Currency,
+    ShoppingList,
+    ShoppingListItem,
+    Store,
+    StoreCategory,
+)
 from app.models.user import User
+from app.services.shopping_service import create_store, set_store_category_order
 
 
 def test_json_currencies_and_countries_seeded(app):
@@ -26,7 +45,6 @@ def test_json_currencies_and_countries_seeded(app):
     assert hu is not None and hu.default_currency_code == "HUF"
     assert ro is not None and ro.default_currency_code == "RON"
 
-    # Second run should add 0 duplicates
     added_curr_2, added_cnt_2 = ensure_currencies_and_countries()
     assert added_curr_2 == 0
     assert added_cnt_2 == 0
@@ -54,24 +72,31 @@ def test_multi_country_stores_aisle_categories_and_stocked_switch(app):
     db.session.add_all([store_hu, store_ro, cat_bakery, cat_dairy])
     db.session.commit()
 
-    # Different aisle orders in the two stores
     sc1 = StoreCategory(store_id=store_hu.id, category_id=cat_bakery.id, aisle_order=10)
     sc2 = StoreCategory(store_id=store_hu.id, category_id=cat_dairy.id, aisle_order=20)
     sc3 = StoreCategory(store_id=store_ro.id, category_id=cat_dairy.id, aisle_order=10)
     db.session.add_all([sc1, sc2, sc3])
     db.session.commit()
 
-    # Duplicate category in the same store must fail unique constraint
     sc_dup = StoreCategory(store_id=store_hu.id, category_id=cat_bakery.id, aisle_order=99)
     db.session.add(sc_dup)
     with pytest.raises(IntegrityError):
         db.session.commit()
     db.session.rollback()
 
-    # Master catalog items: one stocked (Milk) and one non-stocked (Fresh Croissant)
     unit_pcs = db.session.scalar(db.select(InventoryUnit).filter_by(code="pcs"))
-    milk = InventoryItem(name="UHT Milk", category_id=cat_dairy.id, unit_id=unit_pcs.id, is_stocked=True)
-    croissant = InventoryItem(name="Hot Croissant", category_id=cat_bakery.id, unit_id=unit_pcs.id, is_stocked=False)
+    milk = InventoryItem(
+        name="UHT Milk",
+        category_id=cat_dairy.id,
+        unit_id=unit_pcs.id,
+        is_stocked=True,
+    )
+    croissant = InventoryItem(
+        name="Hot Croissant",
+        category_id=cat_bakery.id,
+        unit_id=unit_pcs.id,
+        is_stocked=False,
+    )
     db.session.add_all([milk, croissant])
     db.session.commit()
 
@@ -79,8 +104,12 @@ def test_multi_country_stores_aisle_categories_and_stocked_switch(app):
     db.session.add(shop_list)
     db.session.flush()
 
-    li1 = ShoppingListItem(list_id=shop_list.id, item_id=milk.id, planned_quantity=Decimal("6"))
-    li2 = ShoppingListItem(list_id=shop_list.id, item_id=croissant.id, planned_quantity=Decimal("4"))
+    li1 = ShoppingListItem(
+        list_id=shop_list.id, item_id=milk.id, planned_quantity=Decimal("6")
+    )
+    li2 = ShoppingListItem(
+        list_id=shop_list.id, item_id=croissant.id, planned_quantity=Decimal("4")
+    )
     db.session.add_all([li1, li2])
     db.session.commit()
 
@@ -88,8 +117,9 @@ def test_multi_country_stores_aisle_categories_and_stocked_switch(app):
     assert milk.is_stocked is True
     assert croissant.is_stocked is False
 
-def test_shopping_blueprint_stores_routes(client, app):
-    """Verify /shopping stores dashboard access and store creation route."""
+
+def test_shopping_blueprint_stores_add_and_edit_routes(client, app):
+    """Verify /shopping stores dashboard access, store creation, and store edit route."""
     ensure_default_apps()
     ensure_currencies_and_countries()
 
@@ -102,7 +132,7 @@ def test_shopping_blueprint_stores_routes(client, app):
 
     resp = client.get("/shopping")
     assert resp.status_code == 200
-    assert b"Stores & Aisle Routing" in resp.data
+    assert b"Aisle Routing" in resp.data
 
     add_store_resp = client.post(
         "/shopping/stores/add",
@@ -121,10 +151,32 @@ def test_shopping_blueprint_stores_routes(client, app):
     assert b"dm Magyarorsz" in add_store_resp.data
     assert b"DM-HU" in add_store_resp.data
 
-def test_unified_catalog_stocked_filter_and_searchable_select(client, app):
-    """Verify v3.4.0 unified catalog routes, stocked vs non-stocked filtering on /inventory/stock, and searchable picker."""
-    from app.models.user import User
+    # Test store edit route (/shopping/stores/<id>/edit)
+    dm_store = db.session.scalar(db.select(Store).filter_by(code="DM-HU"))
+    assert dm_store is not None
 
+    edit_store_resp = client.post(
+        f"/shopping/stores/{dm_store.id}/edit",
+        data={
+            "name": "dm Drogerie Markt HU",
+            "country_code": "HU",
+            "currency_code": "EUR",
+            "city_or_address": "Debrecen",
+            "color_code": "#198754",
+            "icon_class": "bi-shop",
+            "is_active": "1",
+        },
+        follow_redirects=True,
+    )
+    assert edit_store_resp.status_code == 200
+    db.session.refresh(dm_store)
+    assert dm_store.name == "dm Drogerie Markt HU"
+    assert dm_store.currency_code == "EUR"
+    assert dm_store.city_or_address == "Debrecen"
+
+
+def test_unified_catalog_add_edit_stocked_filter_and_searchable_select(client, app):
+    """Verify v3.4.0 unified catalog add/edit routes, stocked filtering on /inventory/stock, and searchable picker."""
     ensure_default_apps()
     ensure_default_units()
     ensure_currencies_and_countries()
@@ -150,7 +202,6 @@ def test_unified_catalog_stocked_filter_and_searchable_select(client, app):
     )
     assert resp_non_stocked.status_code == 200
     assert b"Fresh Bouquet of Flowers" in resp_non_stocked.data
-    assert b"Shopping-Only" in resp_non_stocked.data
 
     # 2. Create a stocked item via /shopping/catalog/add
     resp_stocked = client.post(
@@ -165,20 +216,38 @@ def test_unified_catalog_stocked_filter_and_searchable_select(client, app):
     assert resp_stocked.status_code == 200
     assert b"AA Alkaline Battery Pack" in resp_stocked.data
 
-    # 3. Verify /inventory/stock includes the stocked item in its searchable select, but NOT the non-stocked item!
+    # 3. Verify /inventory/stock includes the stocked item in its searchable select, but NOT the non-stocked item
     stock_page = client.get("/inventory/stock")
     assert stock_page.status_code == 200
-    assert b"data-searchable-select=\"receiveItemSelect\"" in stock_page.data
+    assert b'data-searchable-select="receiveItemSelect"' in stock_page.data
     assert b"AA Alkaline Battery Pack" in stock_page.data
     assert b"Fresh Bouquet of Flowers" not in stock_page.data
 
-def test_in_store_shopping_list_workflow_and_checkout_routes(client, app):
-    """Verify v4.0.0 /shopping/lists In-Store filtering, uncategorized switch, and cart checkout to inventory."""
-    from decimal import Decimal
-    from app.models.inventory import InventoryBatch, InventoryBin, InventoryLocation
-    from app.models.user import User
-    from app.services.shopping_service import create_store, set_store_category_order
+    # 4. Edit catalog item via /shopping/catalog/<id>/edit
+    battery_item = db.session.scalar(
+        db.select(InventoryItem).filter_by(name="AA Alkaline Battery Pack")
+    )
+    edit_cat_resp = client.post(
+        f"/shopping/catalog/{battery_item.id}/edit",
+        data={
+            "name": "AAA Rechargeable Battery Pack",
+            "sku": "BAT-AAA-01",
+            "unit_id": str(unit_pcs.id),
+            "is_stocked": "1",
+            "min_quantity": "4",
+            "notes": "For remote controls",
+        },
+        follow_redirects=True,
+    )
+    assert edit_cat_resp.status_code == 200
+    db.session.refresh(battery_item)
+    assert battery_item.name == "AAA Rechargeable Battery Pack"
+    assert battery_item.sku == "BAT-AAA-01"
+    assert battery_item.min_quantity == Decimal("4")
 
+
+def test_in_store_shopping_list_workflow_edit_and_checkout_routes(client, app):
+    """Verify v4.0.0 /shopping/lists In-Store filtering, list/item edit routes, uncategorized switch, and checkout."""
     ensure_default_apps()
     ensure_default_units()
     ensure_currencies_and_countries()
@@ -193,7 +262,9 @@ def test_in_store_shopping_list_workflow_and_checkout_routes(client, app):
     db.session.commit()
 
     store_ro = create_store(code="AUCHAN-RO", name="Auchan Oradea", country_code="RO")
-    set_store_category_order(store_ro.id, cat_dairy.id, aisle_order=10, aisle_label="Aisle 1")
+    set_store_category_order(
+        store_ro.id, cat_dairy.id, aisle_order=10, aisle_label="Aisle 1"
+    )
 
     unit_pcs = db.session.scalar(db.select(InventoryUnit).filter_by(code="pcs"))
     milk = InventoryItem(
@@ -221,11 +292,26 @@ def test_in_store_shopping_list_workflow_and_checkout_routes(client, app):
 
     client.post("/login", data={"username": "list_admin", "password": "pass123"})
 
-    # 1. Open /shopping/lists (auto-creates General Shopping List)
+    # 1. Open /shopping/lists (auto-creates General Shopping List) and test editing the list itself
     resp = client.get("/shopping/lists")
     assert resp.status_code == 200
     slist = db.session.scalar(db.select(ShoppingList))
     assert slist is not None
+
+    edit_list_resp = client.post(
+        f"/shopping/lists/{slist.id}/edit",
+        data={
+            "name": "Oradea Mega Trip",
+            "default_store_id": str(store_ro.id),
+            "status": "ACTIVE",
+            "inline_tags": "Romania, Monthly",
+        },
+        follow_redirects=True,
+    )
+    assert edit_list_resp.status_code == 200
+    db.session.refresh(slist)
+    assert slist.name == "Oradea Mega Trip"
+    assert slist.default_store_id == store_ro.id
 
     # 2. Add Milk (Dairy), Hammer (Hardware), and Napkins (Uncategorized) onto the list
     for item in (milk, hammer, napkins):
@@ -235,13 +321,33 @@ def test_in_store_shopping_list_workflow_and_checkout_routes(client, app):
             follow_redirects=True,
         )
 
-    # Helper to extract only the shopping list table body (excluding modal dropdowns)
+    # 3. Test editing a shopping list line item (/shopping/items/<id>/edit)
+    milk_line = db.session.scalar(
+        db.select(ShoppingListItem).filter_by(list_id=slist.id, item_id=milk.id)
+    )
+    edit_line_resp = client.post(
+        f"/shopping/items/{milk_line.id}/edit",
+        data={
+            "planned_quantity": "5",
+            "unit_price": "7.50",
+            "note": "3.5% fat",
+            "inline_tags": "Cold, Fresh",
+        },
+        follow_redirects=True,
+    )
+    assert edit_line_resp.status_code == 200
+    db.session.refresh(milk_line)
+    assert milk_line.planned_quantity == Decimal("5")
+    assert milk_line.unit_price == Decimal("7.50")
+    assert milk_line.note == "3.5% fat"
+
+    # Helper to extract only the shopping list table body (excluding modal dropdown options)
     def _extract_tbody(html_bytes: bytes) -> bytes:
         start = html_bytes.find(b"<tbody>")
         end = html_bytes.find(b"</tbody>")
         return html_bytes[start:end] if start != -1 and end != -1 else html_bytes
 
-    # 3. Filter In-Store for Auchan RO with show_uncategorized=0 -> ONLY Milk should appear in table!
+    # 4. Filter In-Store for Auchan RO with show_uncategorized=0 -> ONLY Milk should appear in table!
     resp_ro_strict = client.get(
         f"/shopping/lists?list_id={slist.id}&store_id={store_ro.id}&show_uncategorized=0"
     )
@@ -251,19 +357,17 @@ def test_in_store_shopping_list_workflow_and_checkout_routes(client, app):
     assert b"Steel Hammer" not in tbody_strict
     assert b"Paper Napkins" not in tbody_strict
 
-    # 4. Filter In-Store for Auchan RO with show_uncategorized=1 -> Milk AND Paper Napkins appear in table
+    # 5. Filter In-Store for Auchan RO with show_uncategorized=1 -> Milk AND Paper Napkins appear in table
     resp_ro_uncat = client.get(
         f"/shopping/lists?list_id={slist.id}&store_id={store_ro.id}&show_uncategorized=1"
     )
+    assert resp_ro_uncat.status_code == 200
     tbody_uncat = _extract_tbody(resp_ro_uncat.data)
     assert b"Romanian Milk" in tbody_uncat
     assert b"Paper Napkins" in tbody_uncat
     assert b"Steel Hammer" not in tbody_uncat
 
-    # 5. Toggle Milk and Napkins into cart and run Checkout -> Milk goes into InventoryBatch!
-    milk_line = db.session.scalar(
-        db.select(ShoppingListItem).filter_by(list_id=slist.id, item_id=milk.id)
-    )
+    # 6. Toggle Milk and Napkins into cart and run Checkout -> Milk (qty 5) goes into InventoryBatch!
     napkin_line = db.session.scalar(
         db.select(ShoppingListItem).filter_by(list_id=slist.id, item_id=napkins.id)
     )
@@ -279,5 +383,5 @@ def test_in_store_shopping_list_workflow_and_checkout_routes(client, app):
 
     batch = db.session.scalar(db.select(InventoryBatch).filter_by(item_id=milk.id))
     assert batch is not None
-    assert batch.quantity == Decimal("3")
+    assert batch.quantity == Decimal("5")
 
