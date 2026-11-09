@@ -202,7 +202,7 @@ def test_desktop_theme_update(app, client):
     assert b"theme-ocean-blue" in resp.data
 
 def test_persistent_global_taskbar_on_all_pages(client, app):
-    """Verify persistent bottom taskbar and 2-column split Start menu render properly."""
+    """Verify persistent bottom taskbar and compact 2-column icon-grid Start menu."""
     from app.cli import ensure_default_apps
     ensure_default_apps()
 
@@ -218,12 +218,12 @@ def test_persistent_global_taskbar_on_all_pages(client, app):
     assert resp_desk.status_code == 200
     assert b"fixed-bottom" in resp_desk.data
     assert b"vr bg-secondary" in resp_desk.data
-    assert b"Applications" in resp_desk.data
     assert b"taskbarClock" in resp_desk.data
 
     # Check on docs
     resp_docs = client.get("/docs")
     assert resp_docs.status_code == 200
     assert b"fixed-bottom" in resp_docs.data
-    assert b"Applications" in resp_docs.data
+    assert b"vr bg-secondary" in resp_docs.data
+
 

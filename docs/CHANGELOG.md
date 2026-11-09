@@ -6,6 +6,11 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [5.2.1] - 2026-11-09
+### Changed
+- Compacted Start menu popup by removing app names and text descriptions.
+- Converted right column into a slim, icon-only quick launch grid (~300px total menu width) with tooltips and active state badges.
+
 ## [5.2.0] - 2026-11-09
 ### Added
 - Implemented persistent, fixed bottom taskbar across all application views in `base.html`.

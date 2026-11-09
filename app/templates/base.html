@@ -136,48 +136,43 @@
         <div class="d-flex align-items-center justify-content-between">
             <!-- Left Side: Start Button with 2-Column Split Dropup Menu -->
             <div class="d-flex align-items-center gap-2">
-                <div class="dropup">
-                    <button class="btn btn-sm btn-primary d-flex align-items-center gap-2 px-3 py-1 rounded-pill fw-semibold shadow-sm" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
-                        <i class="bi bi-grid-fill"></i>
-                        <span>Start</span>
-                    </button>
-                    <!-- Two-column Start Menu Panel -->
-                    <div class="dropdown-menu dropdown-menu-dark shadow-lg border-secondary p-3 mb-2" style="min-width: 480px; max-width: 580px; border-radius: 1rem;">
-                        <div class="row g-0">
+                                    <!-- Compact Two-column Start Menu Panel -->
+                    <div class="dropdown-menu dropdown-menu-dark shadow-lg border-secondary p-3 mb-2" style="min-width: 290px; max-width: 330px; border-radius: 1rem;">
+                        <div class="row g-0 align-items-stretch">
                             <!-- Left Column: User, System Navigation & Actions -->
-                            <div class="col-5 pe-3 d-flex flex-column justify-content-between">
+                            <div class="col-auto pe-3 d-flex flex-column justify-content-between" style="min-width: 150px;">
                                 <div>
                                     <div class="d-flex align-items-center gap-2 pb-2 mb-2 border-bottom border-secondary">
-                                        <div class="rounded-circle bg-primary bg-opacity-25 text-primary d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
+                                        <div class="rounded-circle bg-primary bg-opacity-25 text-primary d-flex align-items-center justify-content-center" style="width: 34px; height: 34px;">
                                             <i class="bi bi-person-fill fs-5"></i>
                                         </div>
-                                        <div class="text-truncate">
-                                            <div class="fw-bold text-light text-truncate" style="max-width: 130px;">{{ current_user.display_name }}</div>
-                                            <small class="opacity-75 text-truncate d-block" style="max-width: 130px;">@{{ current_user.username }}</small>
+                                        <div class="text-truncate" style="max-width: 105px;">
+                                            <div class="fw-bold text-light small text-truncate">{{ current_user.display_name }}</div>
+                                            <small class="opacity-75 text-truncate d-block" style="font-size: 0.75rem;">@{{ current_user.username }}</small>
                                         </div>
                                     </div>
                                     <ul class="list-unstyled mb-0 d-flex flex-column gap-1">
                                         <li>
-                                            <a class="dropdown-item py-2 px-2 rounded-2 d-flex align-items-center gap-2" href="{{ url_for('desktop.index') }}">
+                                            <a class="dropdown-item py-1 px-2 rounded-2 d-flex align-items-center gap-2 small" href="{{ url_for('desktop.index') }}">
                                                 <i class="bi bi-window-desktop text-primary"></i> Desktop
                                             </a>
                                         </li>
                                         {% if current_user.is_admin %}
                                         <li>
-                                            <a class="dropdown-item py-2 px-2 rounded-2 d-flex align-items-center gap-2" href="{{ url_for('admin.index') }}">
+                                            <a class="dropdown-item py-1 px-2 rounded-2 d-flex align-items-center gap-2 small" href="{{ url_for('admin.index') }}">
                                                 <i class="bi bi-shield-lock-fill text-warning"></i> Admin Settings
                                             </a>
                                         </li>
                                         {% endif %}
                                         <li>
-                                            <a class="dropdown-item py-2 px-2 rounded-2 d-flex align-items-center gap-2" href="{{ url_for('docs.index') }}">
+                                            <a class="dropdown-item py-1 px-2 rounded-2 d-flex align-items-center gap-2 small" href="{{ url_for('docs.index') }}">
                                                 <i class="bi bi-book-half text-info"></i> Documentation
                                             </a>
                                         </li>
                                     </ul>
                                 </div>
                                 <div class="pt-2 mt-2 border-top border-secondary">
-                                    <a class="dropdown-item py-2 px-2 rounded-2 d-flex align-items-center gap-2 text-danger" href="{{ url_for('auth.logout') }}">
+                                    <a class="dropdown-item py-1 px-2 rounded-2 d-flex align-items-center gap-2 text-danger small" href="{{ url_for('auth.logout') }}">
                                         <i class="bi bi-box-arrow-right"></i> Logout
                                     </a>
                                 </div>
@@ -188,37 +183,33 @@
                                 <div class="vr bg-secondary opacity-50 h-100"></div>
                             </div>
 
-                            <!-- Right Column: Accessible Applications Grid/List -->
-                            <div class="col ps-3">
-                                <div class="small text-uppercase opacity-50 fw-bold mb-2 ps-1">
-                                    Applications
-                                </div>
-                                <div class="d-flex flex-column gap-1" style="max-height: 280px; overflow-y: auto;">
+                            <!-- Right Column: Icon-Only Quick Launcher Grid -->
+                            <div class="col ps-3 d-flex flex-column">
+                                <div class="d-flex flex-wrap gap-2 justify-content-start" style="max-width: 105px; max-height: 220px; overflow-y: auto;">
                                     {% for app in taskbar_apps %}
                                     {% set is_active_app = (app.target_url == request.path or (app.target_url != '/' and request.path.startswith(app.target_url))) %}
                                     <a href="{{ app.target_url }}" 
-                                       class="dropdown-item py-1 px-2 rounded-3 d-flex align-items-center gap-2 text-decoration-none {% if is_active_app %}bg-primary bg-opacity-25 border border-primary-subtle{% endif %}">
-                                        <span class="rounded-3 d-inline-flex align-items-center justify-content-center text-white flex-shrink-0 shadow-sm" 
-                                              style="width: 32px; height: 32px; background-color: {{ app.icon_color or '#0d6efd' }}; font-size: 1rem;">
+                                       class="btn btn-sm d-inline-flex align-items-center justify-content-center p-0 rounded-3 position-relative text-decoration-none {% if is_active_app %}border border-light bg-light bg-opacity-25 shadow-sm{% else %}border border-transparent{% endif %}" 
+                                       style="width: 38px; height: 38px;"
+                                       title="{{ app.name }}"
+                                       data-bs-toggle="tooltip"
+                                       data-bs-placement="right">
+                                        <span class="rounded-3 d-inline-flex align-items-center justify-content-center text-white shadow-sm" 
+                                              style="width: 32px; height: 32px; background-color: {{ app.icon_color or '#0d6efd' }}; font-size: 1.1rem;">
                                             <i class="bi {{ app.icon_class }}"></i>
                                         </span>
-                                        <div class="text-truncate">
-                                            <div class="fw-semibold text-light text-truncate" style="font-size: 0.9rem;">{{ app.name }}</div>
-                                            {% if app.description %}
-                                                <div class="small opacity-50 text-truncate" style="font-size: 0.75rem;">{{ app.description }}</div>
-                                            {% endif %}
-                                        </div>
+                                        {% if is_active_app %}
+                                        <span class="position-absolute bottom-0 start-50 translate-middle-x bg-info rounded-pill" style="width: 12px; height: 3px; margin-bottom: 1px;"></span>
+                                        {% endif %}
                                     </a>
                                     {% else %}
-                                    <div class="text-center py-4 small opacity-50">
-                                        No accessible applications.
-                                    </div>
+                                    <span class="small opacity-50">—</span>
                                     {% endfor %}
                                 </div>
                             </div>
                         </div>
                     </div>
-                </div>
+
 
                 <!-- Desktop Shortcut Button -->
                 <a href="{{ url_for('desktop.index') }}" class="btn btn-sm {% if request.endpoint == 'desktop.index' %}btn-secondary{% else %}btn-outline-secondary text-light{% endif %} px-2 py-1 rounded-3" title="Show Desktop">
