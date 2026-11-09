@@ -6,6 +6,12 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [4.4.0] - 2026-11-08
+### Added
+- Created **`finance` Blueprint** (`/finance`) protected by `@require_permission("finance", "READ")` and `"WRITE"`.
+- Built Wallets & Monthly Budget Dashboard (`app/templates/finance/index.html`) featuring multi-currency wallet balances, payees management, and zero-based budget planning with previous month cloning (`clone_budget`).
+- Added integration tests for finance routes, wallet creation, payee setup, and budget plan persistence (`tests/test_finance.py`).
+
 ## [4.3.0] - 2026-11-08
 ### Added
 - Implemented **Family Finance Service Layer** (`app/services/finance_service.py`).

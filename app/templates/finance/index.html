@@ -1,0 +1,411 @@
+{% extends "base.html" %}
+
+{% block title %}Family Finance &amp; Budgets — family-app{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4 px-3 px-lg-5">
+    {% include "finance/_nav.html" %}
+
+    <!-- Top Header -->
+    <div class="glass-panel rounded-4 p-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="rounded-4 d-flex align-items-center justify-content-center text-white shadow" style="width: 52px; height: 52px; background-color: #198754;">
+                <i class="bi bi-wallet2 fs-3"></i>
+            </div>
+            <div>
+                <h1 class="h4 fw-bold mb-1">Family Finance &amp; Budgets</h1>
+                <p class="small opacity-75 mb-0">Multi-wallet liquidity tracking, payees, and zero-based monthly budget planning</p>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <button type="button" class="btn btn-sm btn-success px-3 py-2 fw-semibold" data-bs-toggle="modal" data-bs-target="#addWalletModal">
+                <i class="bi bi-wallet me-1"></i> New Wallet
+            </button>
+            <button type="button" class="btn btn-sm btn-primary px-3 py-2 fw-semibold" data-bs-toggle="modal" data-bs-target="#addPayeeModal">
+                <i class="bi bi-building me-1"></i> New Payee
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-light px-3 py-2 fw-semibold" data-bs-toggle="modal" data-bs-target="#addCategoryModal">
+                <i class="bi bi-tag me-1"></i> New Category
+            </button>
+        </div>
+    </div>
+
+    <!-- 1. Wallets Overview Grid -->
+    <section class="glass-panel rounded-4 p-4 mb-4">
+        <h2 class="h5 fw-bold mb-3">
+            <i class="bi bi-wallet2 text-success me-2"></i>Wallets &amp; Pockets ({{ wallets|length }})
+        </h2>
+        <div class="row g-3">
+            {% for w in wallets %}
+            {% set bal = wallet_balances.get(w.id, 0) %}
+            <div class="col-md-6 col-xl-4">
+                <div class="card glass-panel border-secondary h-100 p-3 d-flex flex-row align-items-center justify-content-between">
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="rounded-3 d-inline-flex align-items-center justify-content-center text-white shadow-sm" style="width: 44px; height: 44px; background-color: {{ w.color_code }};">
+                            <i class="bi {{ w.icon_class }} fs-5"></i>
+                        </span>
+                        <div>
+                            <h3 class="h6 fw-bold mb-0">{{ w.name }}</h3>
+                            <div class="small opacity-75">
+                                {% if w.owner %}
+                                    <i class="bi bi-person me-1"></i>{{ w.owner.display_name }}
+                                {% else %}
+                                    <span>Family Wallet</span>
+                                {% endif %}
+                                {% if not w.is_budget_included %}
+                                    <span class="badge bg-secondary ms-1">Excluded from budget</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="text-end">
+                        <div class="fs-5 fw-bold {% if bal < 0 %}text-danger{% else %}text-success{% endif %}">
+                            {{ "{:,.2f}".format(bal) }} <code>{{ w.currency_code }}</code>
+                        </div>
+                        <div class="small opacity-50">Initial: {{ w.initial_balance }}</div>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="col-12 text-center py-3 opacity-75">
+                No wallets created yet. Click "New Wallet" to add a bank account or cash pocket.
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <!-- 2. Monthly Budget Planning & Performance Matrix -->
+    <section class="glass-panel rounded-4 p-4">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+            <div>
+                <h2 class="h5 fw-bold mb-1">
+                    <i class="bi bi-calendar-check text-primary me-2"></i>Monthly Budget Plan &amp; Actuals
+                </h2>
+                <p class="small opacity-75 mb-0">Track category spending limits and zero-based targets for {{ year_month }}</p>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <form method="GET" action="{{ url_for('finance.index') }}" class="d-flex align-items-center gap-2">
+                    <input type="month" name="year_month" value="{{ year_month }}" class="form-control form-control-sm" onchange="this.form.submit()">
+                </form>
+                <form method="POST" action="{{ url_for('finance.clone_budget') }}" class="m-0">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="year_month" value="{{ year_month }}">
+                    <button type="submit" class="btn btn-sm btn-outline-info" title="Copy budget lines from previous month">
+                        <i class="bi bi-files me-1"></i> Clone Previous Month
+                    </button>
+                </form>
+                <button type="button" class="btn btn-sm btn-primary px-3" data-bs-toggle="modal" data-bs-target="#editBudgetModal">
+                    <i class="bi bi-pencil-square me-1"></i> Edit Plan
+                </button>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-6">
+                <div class="glass-panel rounded-4 p-3 d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="small opacity-75 d-block">Total Planned Budget</span>
+                        <strong class="fs-4 text-primary">{{ "{:,.2f}".format(total_planned) }}</strong>
+                    </div>
+                    <div class="rounded-3 bg-primary bg-opacity-25 text-primary p-3 fs-4">
+                        <i class="bi bi-wallet"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="glass-panel rounded-4 p-3 d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="small opacity-75 d-block">Total Actual Expenses</span>
+                        <strong class="fs-4 {% if total_actual > total_planned %}text-danger{% else %}text-success{% endif %}">{{ "{:,.2f}".format(total_actual) }}</strong>
+                    </div>
+                    <div class="rounded-3 bg-success bg-opacity-25 text-success p-3 fs-4">
+                        <i class="bi bi-cart-dash"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Budget Performance Table -->
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr class="small text-uppercase opacity-75">
+                        <th>Category</th>
+                        <th>Type</th>
+                        <th>Planned Budget</th>
+                        <th>Actual Spent</th>
+                        <th>Difference (Remaining)</th>
+                        <th>Progress</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in budget_performance %}
+                    {% set cat = row.category %}
+                    <tr>
+                        <td class="fw-semibold">
+                            <span class="badge rounded-pill me-2" style="background-color: {{ cat.color_code }};">
+                                <i class="bi {{ cat.icon_class }} me-1"></i>{{ cat.name }}
+                            </span>
+                        </td>
+                        <td><span class="badge bg-dark border border-secondary">{{ cat.type }}</span></td>
+                        <td><strong>{{ "{:,.2f}".format(row.planned) }}</strong></td>
+                        <td><span class="text-info">{{ "{:,.2f}".format(row.actual) }}</span></td>
+                        <td>
+                            <span class="fw-bold {% if row.difference < 0 %}text-danger{% else %}text-success{% endif %}">
+                                {{ "{:,.2f}".format(row.difference) }}
+                            </span>
+                        </td>
+                        <td style="width: 220px;">
+                            <div class="d-flex justify-content-between small mb-1">
+                                <span>{{ row.percent }}%</span>
+                            </div>
+                            <div class="progress bg-dark" style="height: 6px;">
+                                <div class="progress-bar {% if row.percent > 100 %}bg-danger{% elif row.percent > 80 %}bg-warning{% else %}bg-success{% endif %}" role="progressbar" style="width: {{ [row.percent, 100] | min }}%;"></div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center py-4 opacity-75">
+                            No budget plan defined for {{ year_month }}. Click "Edit Plan" or "Clone Previous Month" to set budget limits.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<!-- ===================================================================== -->
+<!-- TOP-LEVEL MODALS                                                      -->
+<!-- ===================================================================== -->
+
+<!-- Add Wallet Modal -->
+<div class="modal fade" id="addWalletModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-panel border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title"><i class="bi bi-wallet me-2 text-success"></i>Create New Wallet</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{{ url_for('finance.add_wallet') }}">
+                <div class="modal-body">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label class="form-label small">Wallet / Pocket Name</label>
+                        <input type="text" class="form-control" name="name" required maxlength="100" placeholder="e.g. Primary Bank Account">
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small">Currency</label>
+                            <select class="form-select" name="currency_code" required>
+                                {% for curr in currencies %}
+                                    <option value="{{ curr.code }}" {% if curr.code == 'HUF' %}selected{% endif %}>{{ curr.code }} ({{ curr.symbol }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small">Initial Balance</label>
+                            <input type="number" step="0.01" class="form-control" name="initial_balance" value="0.00" required>
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small">Owner</label>
+                            <select class="form-select" name="owner_id">
+                                <option value="">— Family / Unassigned —</option>
+                                {% for u in users %}
+                                    <option value="{{ u.id }}" {% if u.id == current_user.id %}selected{% endif %}>{{ u.display_name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small">Bootstrap Icon</label>
+                            <input type="text" class="form-control" name="icon_class" value="bi-wallet2" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">Color</label>
+                        <input type="color" class="form-control form-control-color w-100" name="color_code" value="#198754">
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" name="is_budget_included" value="1" id="walletBudget" checked>
+                        <label class="form-check-label small" for="walletBudget">Include in Family Monthly Budget calculations</label>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-success">Create Wallet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Add Payee Modal -->
+<div class="modal fade" id="addPayeeModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-panel border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title"><i class="bi bi-building me-2 text-primary"></i>Create New Payee / Merchant</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{{ url_for('finance.add_payee') }}">
+                <div class="modal-body">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label class="form-label small">Payee / Merchant Name</label>
+                        <input type="text" class="form-control" name="name" required maxlength="120" placeholder="e.g. Auchan or Employer Kft.">
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small">Payee Type</label>
+                            <select class="form-select" name="category_type">
+                                <option value="MERCHANT" selected>MERCHANT (Store/Shop)</option>
+                                <option value="EMPLOYER">EMPLOYER (Workplace)</option>
+                                <option value="FINANCIAL">FINANCIAL (Bank/Loan)</option>
+                                <option value="UTILITY">UTILITY (Provider)</option>
+                                <option value="OTHER">OTHER</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small">Link to Store <span class="opacity-50">(optional)</span></label>
+                            <select class="form-select" name="store_id">
+                                <option value="">— None —</option>
+                                {% for st in stores %}
+                                    <option value="{{ st.id }}">{{ st.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small">Default Expense Category</label>
+                        <select class="form-select" name="default_category_id">
+                            <option value="">— None —</option>
+                            {% for cat in categories %}
+                                <option value="{{ cat.id }}">{{ cat.name }} ({{ cat.type }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-primary">Create Payee</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Add Category Modal -->
+<div class="modal fade" id="addCategoryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-panel border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title"><i class="bi bi-tag me-2 text-warning"></i>Create Finance Category</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{{ url_for('finance.add_category') }}">
+                <div class="modal-body">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label class="form-label small">Category Name</label>
+                        <input type="text" class="form-control" name="name" required maxlength="100" placeholder="e.g. Groceries, Insurance">
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small">Flow Type</label>
+                            <select class="form-select" name="type">
+                                <option value="EXPENSE" selected>EXPENSE (Kiadás)</option>
+                                <option value="INCOME">INCOME (Bevétel)</option>
+                                <option value="SAVING">SAVING (Megtakarítás)</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small">Link Inventory Category</label>
+                            <select class="form-select" name="inv_category_id">
+                                <option value="">— None —</option>
+                                {% for icat in inv_categories %}
+                                    <option value="{{ icat.id }}">{{ icat.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-8">
+                            <label class="form-label small">Bootstrap Icon</label>
+                            <input type="text" class="form-control" name="icon_class" value="bi-tag-fill" required>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small">Color</label>
+                            <input type="color" class="form-control form-control-color w-100" name="color_code" value="#0d6efd">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-warning">Create Category</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Monthly Budget Plan Modal -->
+<div class="modal fade" id="editBudgetModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content glass-panel border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title"><i class="bi bi-pencil-square me-2 text-info"></i>Edit Budget Plan: {{ year_month }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{{ url_for('finance.save_budget_lines') }}">
+                <div class="modal-body" style="max-height: 60vh; overflow-y: auto;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="year_month" value="{{ year_month }}">
+                    <p class="small opacity-75">Set the planned financial limits for each category for this month. Set to 0 or leave blank to remove.</p>
+
+                    {% set existing_lines = {} %}
+                    {% for line in budget.lines %}
+                        {% set _ = existing_lines.update({line.category_id: line.planned_amount}) %}
+                    {% endfor %}
+
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle">
+                            <thead>
+                                <tr class="small text-uppercase opacity-75">
+                                    <th>Category</th>
+                                    <th>Type</th>
+                                    <th style="width: 180px;">Planned Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for cat in categories %}
+                                {% if cat.type == 'EXPENSE' or cat.type == 'SAVING' %}
+                                <tr>
+                                    <td>
+                                        <span class="badge" style="background-color: {{ cat.color_code }};">
+                                            <i class="bi {{ cat.icon_class }} me-1"></i>{{ cat.name }}
+                                        </span>
+                                    </td>
+                                    <td><span class="small opacity-75">{{ cat.type }}</span></td>
+                                    <td>
+                                        <input type="number" step="0.01" min="0" class="form-control form-control-sm" name="planned_cat_{{ cat.id }}" value="{{ existing_lines.get(cat.id, 0) }}">
+                                    </td>
+                                </tr>
+                                {% endif %}
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-primary">Save Budget Plan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -33,6 +33,7 @@ def create_app(config_name: str | None = None) -> Flask:
     from app.blueprints.auth import auth_bp
     from app.blueprints.desktop import desktop_bp
     from app.blueprints.docs import docs_bp
+    from app.blueprints.finance import finance_bp
     from app.blueprints.inventory import inventory_bp
     from app.blueprints.shopping import shopping_bp
     from app.blueprints.tasks import tasks_bp
@@ -41,6 +42,7 @@ def create_app(config_name: str | None = None) -> Flask:
     app.register_blueprint(desktop_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(docs_bp)
+    app.register_blueprint(finance_bp)
     app.register_blueprint(inventory_bp)
     app.register_blueprint(shopping_bp)
     app.register_blueprint(tasks_bp)

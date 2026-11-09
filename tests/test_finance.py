@@ -83,3 +83,71 @@ def test_wallets_payees_and_split_transactions(app):
     assert fetched_txn.is_split is True
     assert len(fetched_txn.splits) == 2
     assert sum(s.amount for s in fetched_txn.splits) == fetched_txn.total_amount
+
+def test_finance_blueprint_dashboard_wallets_and_budget_routes(client, app):
+    """Verify /finance dashboard access, wallet/payee creation, and budget plan updates."""
+    ensure_default_apps()
+    ensure_currencies_and_countries()
+
+    admin = User(username="fin_admin", display_name="Fin Admin", is_admin=True)
+    admin.set_password("pass123")
+    db.session.add(admin)
+    db.session.commit()
+
+    client.post("/login", data={"username": "fin_admin", "password": "pass123"})
+
+    resp = client.get("/finance")
+    assert resp.status_code == 200
+    assert b"Family Finance" in resp.data
+
+    # 1. Create a wallet via POST
+    wallet_resp = client.post(
+        "/finance/wallets/add",
+        data={
+            "name": "Cash RON",
+            "currency_code": "RON",
+            "initial_balance": "1000.00",
+            "is_budget_included": "1",
+        },
+        follow_redirects=True,
+    )
+    assert wallet_resp.status_code == 200
+    assert b"Cash RON" in wallet_resp.data
+
+    # 2. Create a payee via POST
+    payee_resp = client.post(
+        "/finance/payees/add",
+        data={
+            "name": "Mega Mall Store",
+            "category_type": "MERCHANT",
+        },
+        follow_redirects=True,
+    )
+    assert payee_resp.status_code == 200
+    assert b"Mega Mall Store" in payee_resp.data
+
+    # 3. Create a finance category via POST
+    cat_resp = client.post(
+        "/finance/categories/add",
+        data={
+            "name": "Utilities",
+            "type": "EXPENSE",
+            "color_code": "#dc3545",
+        },
+        follow_redirects=True,
+    )
+    assert cat_resp.status_code == 200
+    assert b"Utilities" in cat_resp.data
+
+    # 4. Save monthly budget lines via POST
+    util_cat = db.session.scalar(db.select(FinanceCategory).filter_by(name="Utilities"))
+    budget_resp = client.post(
+        "/finance/budgets/save-lines",
+        data={
+            "year_month": "2026-12",
+            f"planned_cat_{util_cat.id}": "45000.00",
+        },
+        follow_redirects=True,
+    )
+    assert budget_resp.status_code == 200
+    assert b"45,000.00" in budget_resp.data or b"45000.00" in budget_resp.data
