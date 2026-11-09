@@ -6,6 +6,14 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [4.3.0] - 2026-11-08
+### Added
+- Implemented **Family Finance Service Layer** (`app/services/finance_service.py`).
+- Added real-time wallet balance calculation (`get_wallet_current_balance`) accounting for initial balances, incomes, expenses, and multi-currency transfers.
+- Added robust transaction creation (`create_transaction`) supporting EXPENSE, INCOME, and TRANSFER types with mandatory split sum validation.
+- Added monthly budget management (`get_or_create_monthly_budget`), previous month budget cloning (`clone_budget_from_previous_month`), and performance analytics (`get_budget_performance`).
+- Added comprehensive unit test suite for finance services (`tests/test_finance_service.py`).
+
 ## [4.2.1] - 2026-11-08
 ### Fixed
 - Resolved SQLAlchemy circular foreign key drop warning (`use_alter=True`) between `core_users` and `fin_wallets`.
