@@ -47,6 +47,42 @@ def create_app(config_name: str | None = None) -> Flask:
     app.register_blueprint(shopping_bp)
     app.register_blueprint(tasks_bp)
 
+    # Inject accessible apps into all templates for the global bottom taskbar
+    @app.context_processor
+    def inject_taskbar_apps():
+        from flask_login import current_user
+        from app.models.application import Application
+        from app.models.permission import ACCESS_NONE, Permission
+
+        if not current_user.is_authenticated:
+            return {"taskbar_apps": []}
+
+        if getattr(current_user, "is_admin", False):
+            apps = db.session.scalars(
+                db.select(Application)
+                .filter_by(is_active=True)
+                .order_by(Application.default_sort_order.asc(), Application.name.asc())
+            ).all()
+            return {"taskbar_apps": apps}
+
+        # Filter by user permissions
+        user_perms = {
+            p.app_id: p.access_level
+            for p in db.session.scalars(
+                db.select(Permission).filter_by(user_id=current_user.id)
+            ).all()
+        }
+        all_apps = db.session.scalars(
+            db.select(Application)
+            .filter_by(is_active=True)
+            .order_by(Application.default_sort_order.asc(), Application.name.asc())
+        ).all()
+        accessible = [
+            a for a in all_apps
+            if user_perms.get(a.id, ACCESS_NONE) != ACCESS_NONE
+        ]
+        return {"taskbar_apps": accessible}
+
     # Custom Web OS error handlers
     @app.errorhandler(403)
     def forbidden_error(error):

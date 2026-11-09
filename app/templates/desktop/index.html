@@ -102,42 +102,6 @@
     </section>
 </main>
 
-<!-- Bottom Windows-like Taskbar -->
-<footer class="taskbar fixed-bottom px-3 d-flex align-items-center justify-content-between">
-    <div class="d-flex align-items-center gap-2">
-        <div class="dropdown">
-            <button class="btn btn-sm btn-primary rounded-3 px-3 fw-semibold dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                <i class="bi bi-grid-fill me-1"></i> Start
-            </button>
-            <ul class="dropdown-menu dropdown-menu-dark shadow-lg mb-2">
-                <li class="dropdown-header">Signed in as <strong>{{ current_user.username }}</strong></li>
-                <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#addBookmarkModal"><i class="bi bi-plus-circle me-2"></i>Add Personal Bookmark</a></li>
-                <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#themeModal"><i class="bi bi-palette me-2"></i>Desktop Theme</a></li>
-                <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#changePasswordModal"><i class="bi bi-key me-2"></i>Change Password</a></li>
-            </ul>
-        </div>
-        <span class="text-secondary small ms-2 d-none d-sm-inline">
-            family-app v{{ config.get('APP_VERSION', '5.1.0') }}
-        </span>
-    </div>
-
-    <div class="d-flex align-items-center gap-2">
-        <button type="button" class="btn btn-sm btn-outline-light border-secondary" data-bs-toggle="modal" data-bs-target="#themeModal" title="Change Theme">
-            <i class="bi bi-palette"></i>
-        </button>
-        <button type="button" class="btn btn-sm btn-outline-light border-secondary" data-bs-toggle="modal" data-bs-target="#changePasswordModal">
-            <i class="bi bi-key me-1"></i> <span class="d-none d-md-inline">Password</span>
-        </button>
-
-        <form method="POST" action="{{ url_for('auth.logout') }}" class="m-0">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button type="submit" class="btn btn-sm btn-danger">
-                <i class="bi bi-box-arrow-right me-1"></i> <span class="d-none d-md-inline">Sign Out</span>
-            </button>
-        </form>
-    </div>
-</footer>
-
 <!-- ===================================================================== -->
 <!-- ALL MODALS PLACED AT TOP-LEVEL BODY SCOPE (OUTSIDE .desktop-grid)     -->
 <!-- ===================================================================== -->

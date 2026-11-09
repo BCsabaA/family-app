@@ -200,3 +200,30 @@ def test_desktop_theme_update(app, client):
     db.session.refresh(user)
     assert user.desktop_theme == "ocean-blue"
     assert b"theme-ocean-blue" in resp.data
+
+def test_persistent_global_taskbar_on_all_pages(client, app):
+    """Verify persistent bottom taskbar and 2-column split Start menu render properly."""
+    from app.cli import ensure_default_apps
+    ensure_default_apps()
+
+    user = User(username="taskbar_user", display_name="Taskbar Tester", is_admin=True)
+    user.set_password("pass123")
+    db.session.add(user)
+    db.session.commit()
+
+    client.post("/login", data={"username": "taskbar_user", "password": "pass123"})
+
+    # Check on desktop
+    resp_desk = client.get("/")
+    assert resp_desk.status_code == 200
+    assert b"fixed-bottom" in resp_desk.data
+    assert b"vr bg-secondary" in resp_desk.data
+    assert b"Applications" in resp_desk.data
+    assert b"taskbarClock" in resp_desk.data
+
+    # Check on docs
+    resp_docs = client.get("/docs")
+    assert resp_docs.status_code == 200
+    assert b"fixed-bottom" in resp_docs.data
+    assert b"Applications" in resp_docs.data
+

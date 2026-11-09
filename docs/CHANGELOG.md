@@ -6,6 +6,16 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [5.2.0] - 2026-11-09
+### Added
+- Implemented persistent, fixed bottom taskbar across all application views in `base.html`.
+- Added global `inject_taskbar_apps` context processor to provide user-filtered accessible apps on every route.
+- Added integration test verifying persistent taskbar rendering across endpoints (`tests/test_desktop_rbac.py`).
+- Redesigned Start menu into a two-column layout with a vertical divider (`vr`):
+  - Left column: User profile, Desktop shortcut, Admin Settings, Docs, and Logout.
+  - Right column: Accessible core applications list with compact 32px icons, active highlight, and descriptions (excluding bookmarks).
+- Kept bottom taskbar clean containing only Start button, Desktop shortcut, and digital clock.
+
 ## [5.1.0] - 2026-11-09
 ### Added
 - Added automatic synchronization from `InventoryCategory` to `FinanceCategory` (`sync_inventory_categories_to_finance`).
