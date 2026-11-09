@@ -1,4 +1,4 @@
-"""Unit tests for the v3.3.0 Application Factory and healthcheck endpoint."""
+"""Unit tests for the Application Factory and healthcheck endpoint."""
 from app import create_app
 
 
@@ -16,5 +16,5 @@ def test_healthcheck_endpoint(client):
     data = response.get_json()
     assert data["status"] == "ok"
     assert data["app"] == "family-app"
-    assert data["version"] == "5.0.1"
+    assert data["version"] == "5.1.0"
     assert data["environment"] == "testing"

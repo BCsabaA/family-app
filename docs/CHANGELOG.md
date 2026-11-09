@@ -6,6 +6,13 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [5.1.0] - 2026-11-09
+### Added
+- Added automatic synchronization from `InventoryCategory` to `FinanceCategory` (`sync_inventory_categories_to_finance`).
+- Adding or editing inventory categories automatically updates/creates corresponding linked `EXPENSE` finance categories.
+- Added `Sync from Inventory` button (`/finance/categories/sync-inventory`) on the Finance dashboard.
+- Added integration tests for inventory-to-finance category synchronization (`tests/test_finance.py`).
+
 ## [5.0.1] - 2026-11-09
 ### Fixed
 - Added automatic schema migration in `ensure_schema_upgrades()` for `core_users.default_wallet_id` foreign key column on existing PostgreSQL deployments.

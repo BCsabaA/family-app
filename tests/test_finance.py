@@ -13,6 +13,7 @@ from app.models.finance import (
     Wallet,
 )
 from app.models.user import User
+from app.models.inventory import InventoryCategory
 
 
 def test_finance_core_app_seeded(app):
@@ -269,3 +270,37 @@ def test_finance_recurring_generation_and_categorization(client, app):
     db.session.refresh(pending_txn)
     assert pending_txn.is_pending_review is False
     assert len(pending_txn.splits) == 1
+
+def test_sync_inventory_categories_to_finance(client, app):
+    """Verify inventory categories auto-sync and manual sync to FinanceCategory."""
+    ensure_default_apps()
+
+    admin = User(username="sync_admin", display_name="Sync Admin", is_admin=True)
+    admin.set_password("pass123")
+    cat1 = InventoryCategory(name="Beverages", color_code="#0dcaf0")
+    cat2 = InventoryCategory(name="Cleaning Supplies", color_code="#6f42c1")
+    db.session.add_all([admin, cat1, cat2])
+    db.session.commit()
+
+    client.post("/login", data={"username": "sync_admin", "password": "pass123"})
+
+    # 1. Trigger manual sync endpoint
+    sync_resp = client.post("/finance/categories/sync-inventory", follow_redirects=True)
+    assert sync_resp.status_code == 200
+    assert b"Synced 2 inventory category/categories" in sync_resp.data
+
+    fin_bev = db.session.scalar(db.select(FinanceCategory).filter_by(name="Beverages"))
+    assert fin_bev is not None
+    assert fin_bev.inv_category_id == cat1.id
+    assert fin_bev.type == "EXPENSE"
+
+    # 2. Add category via Inventory route -> automatically creates FinanceCategory
+    add_resp = client.post(
+        "/inventory/categories/add",
+        data={"name": "Pet Food", "color_code": "#fd7e14"},
+        follow_redirects=True,
+    )
+    assert add_resp.status_code == 200
+    fin_pet = db.session.scalar(db.select(FinanceCategory).filter_by(name="Pet Food"))
+    assert fin_pet is not None
+    assert fin_pet.type == "EXPENSE"

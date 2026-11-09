@@ -24,6 +24,8 @@ from app.services.inventory_service import (
     receive_stock,
     transfer_stock,
 )
+from app.services.finance_service import sync_inventory_categories_to_finance
+from app.models.finance import FinanceCategory
 
 
 @inventory_bp.route("", methods=["GET"])
@@ -208,6 +210,8 @@ def add_category():
     cat = InventoryCategory(name=name[:100], color_code=color_code[:32])
     db.session.add(cat)
     db.session.commit()
+    # Auto-sync to Finance
+    sync_inventory_categories_to_finance()
 
     flash(f"Created category '{cat.name}'.", "success")
     return redirect(url_for("inventory.index"))
@@ -240,6 +244,13 @@ def edit_category(cat_id: int):
 
     cat.name = name[:100]
     cat.color_code = color_code[:32]
+
+    # Update linked FinanceCategory if exists
+    linked_fin = db.session.scalar(db.select(FinanceCategory).filter_by(inv_category_id=cat.id))
+    if linked_fin:
+        linked_fin.name = cat.name
+        linked_fin.color_code = cat.color_code
+
     db.session.commit()
     flash(f"Updated category '{cat.name}'.", "success")
     return redirect(url_for("inventory.index"))
@@ -530,4 +541,5 @@ def transaction_history():
         selected_type=movement_type,
         selected_item_id=item_id,
     )
+
 

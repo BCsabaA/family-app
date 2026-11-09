@@ -13,6 +13,7 @@ from app.models.finance import (
     TransactionSplit,
     Wallet,
 )
+from app.models.inventory import InventoryCategory
 
 
 class FinanceServiceError(Exception):
@@ -365,3 +366,40 @@ def get_net_worth_by_currency() -> dict[str, dict[str, Decimal]]:
         summary[curr]["total"] += bal
 
     return summary
+
+def sync_inventory_categories_to_finance() -> list[FinanceCategory]:
+    """Import missing InventoryCategories into FinanceCategory as EXPENSE items and link them."""
+    inv_cats = db.session.scalars(
+        db.select(InventoryCategory).order_by(InventoryCategory.id.asc())
+    ).all()
+
+    created: list[FinanceCategory] = []
+    for icat in inv_cats:
+        # Check if already linked
+        existing_link = db.session.scalar(
+            db.select(FinanceCategory).filter_by(inv_category_id=icat.id)
+        )
+        if existing_link:
+            continue
+
+        # Check if a finance category exists with the same name
+        existing_by_name = db.session.scalar(
+            db.select(FinanceCategory).filter_by(name=icat.name)
+        )
+        if existing_by_name:
+            existing_by_name.inv_category_id = icat.id
+            created.append(existing_by_name)
+        else:
+            new_cat = FinanceCategory(
+                name=icat.name,
+                type="EXPENSE",
+                inv_category_id=icat.id,
+                color_code=icat.color_code or "#0d6efd",
+                icon_class="bi-tag-fill",
+                sort_order=icat.sort_order if hasattr(icat, "sort_order") else 100,
+            )
+            db.session.add(new_cat)
+            created.append(new_cat)
+
+    db.session.commit()
+    return created

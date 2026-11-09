@@ -31,6 +31,7 @@ from app.services.finance_service import (
     get_or_create_monthly_budget,
     get_wallet_current_balance,
 )
+from app.services.finance_service import sync_inventory_categories_to_finance
 
 
 @finance_bp.route("", methods=["GET"])
@@ -446,5 +447,17 @@ def generate_recurring():
         flash(f"Generated {len(generated)} recurring transaction(s).", "success")
     except FinanceServiceError as exc:
         flash(f"Could not generate transactions: {exc}", "danger")
+
+    return redirect(url_for("finance.index"))
+
+@finance_bp.route("/categories/sync-inventory", methods=["POST"])
+@require_permission("finance", "WRITE")
+def sync_inventory_categories():
+    """Sync all missing inventory categories into finance categories."""
+    try:
+        synced = sync_inventory_categories_to_finance()
+        flash(f"Synced {len(synced)} inventory category/categories into Finance.", "success")
+    except Exception as exc:
+        flash(f"Error syncing categories: {exc}", "danger")
 
     return redirect(url_for("finance.index"))
