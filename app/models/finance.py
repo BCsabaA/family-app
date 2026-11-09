@@ -1,0 +1,293 @@
+"""Models for Pénzügyi Kategóriák, Zsebek, Partnerek, Havi Keretek, Tranzakciók és Felosztások (v4.2.0)."""
+from datetime import date, datetime, timezone
+from app.extensions import db
+
+
+class FinanceCategory(db.Model):
+    """Represents a financial budget category (Expense, Income, Saving), optionally linked to an inventory category."""
+
+    __tablename__ = "fin_categories"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), unique=True, nullable=False)
+    type = db.Column(db.String(20), nullable=False, default="EXPENSE")  # 'EXPENSE', 'INCOME', 'SAVING'
+    inv_category_id = db.Column(
+        db.Integer,
+        db.ForeignKey("inv_categories.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    color_code = db.Column(db.String(32), nullable=False, default="#0d6efd")
+    icon_class = db.Column(db.String(64), nullable=False, default="bi-tag-fill")
+    sort_order = db.Column(db.Integer, nullable=False, default=100)
+    is_active = db.Column(db.Boolean, nullable=False, default=True)
+
+    inv_category = db.relationship("InventoryCategory")
+
+    def __repr__(self) -> str:
+        return f"<FinanceCategory {self.name} ({self.type})>"
+
+
+class Wallet(db.Model):
+    """Represents a financial pocket/wallet with a specific currency and budget inclusion flag."""
+
+    __tablename__ = "fin_wallets"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+    owner_id = db.Column(
+        db.Integer,
+        db.ForeignKey("core_users.id", ondelete="SET NULL", use_alter=True),
+        nullable=True,
+    )
+    currency_code = db.Column(
+        db.String(3),
+        db.ForeignKey("core_currencies.code", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    initial_balance = db.Column(db.Numeric(14, 2), nullable=False, default=0.00)
+    color_code = db.Column(db.String(32), nullable=False, default="#198754")
+    icon_class = db.Column(db.String(64), nullable=False, default="bi-wallet2")
+    is_budget_included = db.Column(db.Boolean, nullable=False, default=True)
+    is_active = db.Column(db.Boolean, nullable=False, default=True)
+
+    owner = db.relationship("User", foreign_keys=[owner_id])
+    currency = db.relationship("Currency")
+
+    def __repr__(self) -> str:
+        return f"<Wallet {self.name} ({self.currency_code}, budget={self.is_budget_included})>"
+
+
+class Payee(db.Model):
+    """Represents a transaction partner/merchant/employer/utility provider."""
+
+    __tablename__ = "fin_payees"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), unique=True, nullable=False)
+    category_type = db.Column(db.String(20), nullable=False, default="MERCHANT")  # MERCHANT, EMPLOYER, FINANCIAL, UTILITY, OTHER
+    store_id = db.Column(
+        db.Integer,
+        db.ForeignKey("core_stores.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    default_category_id = db.Column(
+        db.Integer,
+        db.ForeignKey("fin_categories.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    is_active = db.Column(db.Boolean, nullable=False, default=True)
+
+    store = db.relationship("Store")
+    default_category = db.relationship("FinanceCategory")
+
+    def __repr__(self) -> str:
+        return f"<Payee {self.name} ({self.category_type})>"
+
+
+class MonthlyBudget(db.Model):
+    """Represents a monthly budget header (e.g. '2026-11')."""
+
+    __tablename__ = "fin_monthly_budgets"
+
+    id = db.Column(db.Integer, primary_key=True)
+    year_month = db.Column(db.String(7), unique=True, nullable=False, index=True)  # 'YYYY-MM'
+    notes = db.Column(db.String(255), nullable=True)
+    created_at = db.Column(
+        db.DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+
+    lines = db.relationship(
+        "BudgetLine",
+        back_populates="budget",
+        cascade="all, delete-orphan",
+    )
+
+    def __repr__(self) -> str:
+        return f"<MonthlyBudget {self.year_month}>"
+
+
+class BudgetLine(db.Model):
+    """Represents a planned budget amount for a specific category in a given month."""
+
+    __tablename__ = "fin_budget_lines"
+    __table_args__ = (
+        db.UniqueConstraint("budget_id", "category_id", name="uq_budget_category"),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    budget_id = db.Column(
+        db.Integer,
+        db.ForeignKey("fin_monthly_budgets.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    category_id = db.Column(
+        db.Integer,
+        db.ForeignKey("fin_categories.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    planned_amount = db.Column(db.Numeric(14, 2), nullable=False, default=0.00)
+
+    budget = db.relationship("MonthlyBudget", back_populates="lines")
+    category = db.relationship("FinanceCategory")
+
+    def __repr__(self) -> str:
+        return f"<BudgetLine budget={self.budget_id} cat={self.category_id} planned={self.planned_amount}>"
+
+
+# Many-to-Many association table for Transactions and GlobalTags (core_tags)
+transaction_tags = db.Table(
+    "fin_transaction_tags",
+    db.Column("transaction_id", db.Integer, db.ForeignKey("fin_transactions.id", ondelete="CASCADE"), primary_key=True),
+    db.Column("tag_id", db.Integer, db.ForeignKey("core_tags.id", ondelete="CASCADE"), primary_key=True),
+)
+
+
+class Transaction(db.Model):
+    """Represents a financial transaction (Expense, Income, Transfer) with optional splitting."""
+
+    __tablename__ = "fin_transactions"
+
+    id = db.Column(db.Integer, primary_key=True)
+    transaction_type = db.Column(db.String(20), nullable=False, index=True)  # 'EXPENSE', 'INCOME', 'TRANSFER'
+    transaction_date = db.Column(db.Date, nullable=False, default=date.today, index=True)
+    source_wallet_id = db.Column(
+        db.Integer,
+        db.ForeignKey("fin_wallets.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    target_wallet_id = db.Column(
+        db.Integer,
+        db.ForeignKey("fin_wallets.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    payee_id = db.Column(
+        db.Integer,
+        db.ForeignKey("fin_payees.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    total_amount = db.Column(db.Numeric(14, 2), nullable=False)
+    currency_code = db.Column(
+        db.String(3),
+        db.ForeignKey("core_currencies.code", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    wallet_amount = db.Column(db.Numeric(14, 2), nullable=True)  # If pocket currency differs
+    exchange_rate = db.Column(db.Numeric(12, 6), nullable=True)
+    description = db.Column(db.String(255), nullable=True)
+    is_split = db.Column(db.Boolean, nullable=False, default=False)
+    is_pending_review = db.Column(db.Boolean, nullable=False, default=False)  # Quick-entry flag
+    user_id = db.Column(
+        db.Integer,
+        db.ForeignKey("core_users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    created_at = db.Column(
+        db.DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+
+    source_wallet = db.relationship("Wallet", foreign_keys=[source_wallet_id])
+    target_wallet = db.relationship("Wallet", foreign_keys=[target_wallet_id])
+    payee = db.relationship("Payee")
+    currency = db.relationship("Currency")
+    user = db.relationship("User", foreign_keys=[user_id])
+    splits = db.relationship(
+        "TransactionSplit",
+        back_populates="transaction",
+        cascade="all, delete-orphan",
+    )
+    tags = db.relationship(
+        "GlobalTag",
+        secondary=transaction_tags,
+        lazy="subquery",
+        backref=db.backref("transactions", lazy=True),
+    )
+
+    def __repr__(self) -> str:
+        return f"<Transaction #{self.id} {self.transaction_type} {self.total_amount} {self.currency_code}>"
+
+
+class TransactionSplit(db.Model):
+    """Represents an individual budget category allocation line for a transaction."""
+
+    __tablename__ = "fin_transaction_splits"
+
+    id = db.Column(db.Integer, primary_key=True)
+    transaction_id = db.Column(
+        db.Integer,
+        db.ForeignKey("fin_transactions.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    category_id = db.Column(
+        db.Integer,
+        db.ForeignKey("fin_categories.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    amount = db.Column(db.Numeric(14, 2), nullable=False)
+    description = db.Column(db.String(255), nullable=True)
+
+    transaction = db.relationship("Transaction", back_populates="splits")
+    category = db.relationship("FinanceCategory")
+
+    def __repr__(self) -> str:
+        return f"<TransactionSplit txn={self.transaction_id} cat={self.category_id} amt={self.amount}>"
+
+
+class RecurringTransaction(db.Model):
+    """Represents a recurring transaction template (fixed or estimated amount)."""
+
+    __tablename__ = "fin_recurring_transactions"
+
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(120), nullable=False)
+    transaction_type = db.Column(db.String(20), nullable=False)  # 'EXPENSE', 'INCOME', 'TRANSFER'
+    source_wallet_id = db.Column(
+        db.Integer,
+        db.ForeignKey("fin_wallets.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    target_wallet_id = db.Column(
+        db.Integer,
+        db.ForeignKey("fin_wallets.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    payee_id = db.Column(
+        db.Integer,
+        db.ForeignKey("fin_payees.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    category_id = db.Column(
+        db.Integer,
+        db.ForeignKey("fin_categories.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    estimated_amount = db.Column(db.Numeric(14, 2), nullable=False)
+    currency_code = db.Column(
+        db.String(3),
+        db.ForeignKey("core_currencies.code", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    is_fixed_amount = db.Column(db.Boolean, nullable=False, default=True)
+    recurrence_rule = db.Column(db.String(32), nullable=False, default="MONTHLY")  # MONTHLY, WEEKLY, YEARLY
+    day_of_month = db.Column(db.Integer, nullable=False, default=1)
+    last_generated_date = db.Column(db.Date, nullable=True)
+    is_active = db.Column(db.Boolean, nullable=False, default=True)
+
+    source_wallet = db.relationship("Wallet", foreign_keys=[source_wallet_id])
+    target_wallet = db.relationship("Wallet", foreign_keys=[target_wallet_id])
+    payee = db.relationship("Payee")
+    category = db.relationship("FinanceCategory")
+    currency = db.relationship("Currency")
+
+    def __repr__(self) -> str:
+        return f"<RecurringTransaction {self.title} ({self.estimated_amount} {self.currency_code})>"

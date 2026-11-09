@@ -1,6 +1,16 @@
 """Database models package for family-app."""
 from app.models.application import Application
 from app.models.bookmark import UserBookmark
+from app.models.finance import (
+    BudgetLine,
+    FinanceCategory,
+    MonthlyBudget,
+    Payee,
+    RecurringTransaction,
+    Transaction,
+    TransactionSplit,
+    Wallet,
+)
 from app.models.inventory import (
     InventoryBatch,
     InventoryBin,
@@ -48,5 +58,13 @@ __all__ = [
     "StoreCategory",
     "ShoppingList",
     "ShoppingListItem",
+    "FinanceCategory",
+    "Wallet",
+    "Payee",
+    "MonthlyBudget",
+    "BudgetLine",
+    "Transaction",
+    "TransactionSplit",
+    "RecurringTransaction",
 ]
 

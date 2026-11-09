@@ -17,11 +17,19 @@ class User(UserMixin, db.Model):
     is_admin = db.Column(db.Boolean, default=False, nullable=False)
     active = db.Column("is_active", db.Boolean, default=True, nullable=False)
     desktop_theme = db.Column(db.String(32), default="default-dark", nullable=False)
+    default_wallet_id = db.Column(
+        db.Integer,
+        db.ForeignKey("fin_wallets.id", ondelete="SET NULL", use_alter=True),
+        nullable=True,
+    )
     created_at = db.Column(
         db.DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc),
         nullable=False,
     )
+
+    default_wallet = db.relationship("Wallet", foreign_keys=[default_wallet_id])
+
 
     @property
     def is_active(self) -> bool:

@@ -62,6 +62,17 @@ DEFAULT_CORE_APPS = [
         "icon_color": "#e83e8c",
         "default_sort_order": 50,
     },
+    {
+        "slug": "finance",
+        "name": "Family Finance",
+        "description": "Multi-wallet budgeting, split transactions, and expense tracking",
+        "app_type": "internal",
+        "target_url": "/finance",
+        "icon_class": "bi-wallet2",
+        "icon_color": "#198754",
+        "default_sort_order": 60,
+    },
+
 ]
 
 

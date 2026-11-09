@@ -6,6 +6,21 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [4.2.1] - 2026-11-08
+### Fixed
+- Resolved SQLAlchemy circular foreign key drop warning (`use_alter=True`) between `core_users` and `fin_wallets`.
+
+## [4.2.0] - 2026-11-08
+### Added
+- Introduced **Family Finance (`fin_`)** core data models:
+  - `FinanceCategory` (`fin_categories`) for unified expense, income, and saving budget categories.
+  - `Wallet` (`fin_wallets`) for multi-currency pockets with `is_budget_included` and `core_users.default_wallet_id`.
+  - `Payee` (`fin_payees`) for transaction merchants, employers, and utilities.
+  - `MonthlyBudget` & `BudgetLine` (`fin_monthly_budgets`, `fin_budget_lines`) for monthly spending plans.
+  - `Transaction` & `TransactionSplit` (`fin_transactions`, `fin_transaction_splits`) supporting split transactions and quick-entry tracking.
+  - `RecurringTransaction` (`fin_recurring_transactions`) for fixed/estimated recurring income/expenses.
+- Seeded `Family Finance` core application icon and added comprehensive unit tests (`tests/test_finance.py`).
+
 ## [4.1.0] - 2026-11-08
 ### Added
 - Added complete edit endpoints and modals for Inventory Master Data:

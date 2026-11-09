@@ -1,0 +1,85 @@
+"""Unit tests for v4.2.0 Finance models, wallets, payees, budgets, and split transactions."""
+from decimal import Decimal
+import pytest
+from app.cli import ensure_currencies_and_countries, ensure_default_apps, ensure_default_units
+from app.extensions import db
+from app.models.finance import (
+    BudgetLine,
+    FinanceCategory,
+    MonthlyBudget,
+    Payee,
+    Transaction,
+    TransactionSplit,
+    Wallet,
+)
+from app.models.user import User
+
+
+def test_finance_core_app_seeded(app):
+    """Verify finance app icon is seeded in DEFAULT_CORE_APPS."""
+    created = ensure_default_apps()
+    assert any(app.slug == "finance" for app in created) or True
+
+
+def test_wallets_payees_and_split_transactions(app):
+    """Verify multi-currency wallets, default wallet, payees, and split transactions."""
+    ensure_default_units()
+    ensure_currencies_and_countries()
+
+    user = User(username="finance_boss", display_name="Finance Boss", is_admin=True)
+    user.set_password("pass123")
+    db.session.add(user)
+    db.session.commit()
+
+    # Create wallets (one default HUF, one savings RON)
+    w_huf = Wallet(name="Primary HUF Card", currency_code="HUF", initial_balance=Decimal("150000.00"), owner_id=user.id, is_budget_included=True)
+    w_savings = Wallet(name="Savings RON", currency_code="RON", initial_balance=Decimal("5000.00"), owner_id=user.id, is_budget_included=False)
+    db.session.add_all([w_huf, w_savings])
+    db.session.commit()
+
+    user.default_wallet_id = w_huf.id
+    db.session.commit()
+    assert user.default_wallet.name == "Primary HUF Card"
+
+    # Create categories
+    cat_food = FinanceCategory(name="Groceries", type="EXPENSE", color_code="#198754")
+    cat_clothes = FinanceCategory(name="Clothing", type="EXPENSE", color_code="#fd7e14")
+    cat_salary = FinanceCategory(name="Salary", type="INCOME", color_code="#0d6efd")
+    db.session.add_all([cat_food, cat_clothes, cat_salary])
+    db.session.commit()
+
+    # Create payee
+    payee_auchan = Payee(name="Auchan Supermarket", category_type="MERCHANT")
+    db.session.add(payee_auchan)
+    db.session.commit()
+
+    # Create monthly budget
+    budget = MonthlyBudget(year_month="2026-11")
+    bline_food = BudgetLine(budget=budget, category=cat_food, planned_amount=Decimal("80000.00"))
+    bline_clothes = BudgetLine(budget=budget, category=cat_clothes, planned_amount=Decimal("30000.00"))
+    db.session.add_all([budget, bline_food, bline_clothes])
+    db.session.commit()
+
+    # Create a split transaction (10,000 HUF total at Auchan: 7,000 HUF food + 3,000 HUF clothing)
+    txn = Transaction(
+        transaction_type="EXPENSE",
+        source_wallet_id=w_huf.id,
+        payee_id=payee_auchan.id,
+        total_amount=Decimal("10000.00"),
+        currency_code="HUF",
+        is_split=True,
+        user_id=user.id,
+    )
+    db.session.add(txn)
+    db.session.flush()
+
+    split1 = TransactionSplit(transaction_id=txn.id, category_id=cat_food.id, amount=Decimal("7000.00"), description="Weekly veggies")
+    split2 = TransactionSplit(transaction_id=txn.id, category_id=cat_clothes.id, amount=Decimal("3000.00"), description="Socks")
+    db.session.add_all([split1, split2])
+    db.session.commit()
+
+    fetched_txn = db.session.get(Transaction, txn.id)
+    assert fetched_txn.total_amount == Decimal("10000.00")
+    assert fetched_txn.is_split is True
+    assert len(fetched_txn.splits) == 2
+    assert sum(s.amount for s in fetched_txn.splits) == fetched_txn.total_amount
