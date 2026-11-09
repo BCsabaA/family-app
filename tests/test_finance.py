@@ -203,3 +203,69 @@ def test_finance_quick_and_detailed_transactions(client, app):
     assert detailed_resp.status_code == 200
     assert b"Weekly grocery run" in detailed_resp.data
     assert b"15,000.00" in detailed_resp.data or b"15000.00" in detailed_resp.data
+
+def test_finance_recurring_generation_and_categorization(client, app):
+    """Verify v5.0.0 recurring template creation, generation, and transaction categorization."""
+    ensure_default_apps()
+    ensure_currencies_and_countries()
+
+    admin = User(username="v5_admin", display_name="V5 Admin", is_admin=True)
+    admin.set_password("pass123")
+    w_main = Wallet(name="Primary Account", currency_code="HUF", initial_balance=Decimal("300000.00"))
+    cat_sub = FinanceCategory(name="Subscriptions", type="EXPENSE")
+    db.session.add_all([admin, w_main, cat_sub])
+    db.session.commit()
+
+    admin.default_wallet_id = w_main.id
+    db.session.commit()
+
+    client.post("/login", data={"username": "v5_admin", "password": "pass123"})
+
+    # 1. Create a recurring template
+    tmpl_resp = client.post(
+        "/finance/recurring/add",
+        data={
+            "title": "Cloud Storage",
+            "transaction_type": "EXPENSE",
+            "estimated_amount": "3500.00",
+            "currency_code": "HUF",
+            "source_wallet_id": str(w_main.id),
+            "category_id": str(cat_sub.id),
+            "day_of_month": "5",
+        },
+        follow_redirects=True,
+    )
+    assert tmpl_resp.status_code == 200
+    assert b"Cloud Storage" in tmpl_resp.data
+
+    # 2. Trigger generation
+    gen_resp = client.post("/finance/recurring/generate", follow_redirects=True)
+    assert gen_resp.status_code == 200
+    assert b"Generated 1 recurring transaction" in gen_resp.data
+
+    # 3. Categorize a quick transaction
+    txn_quick = client.post(
+        "/finance/transactions/quick-add",
+        data={
+            "transaction_type": "EXPENSE",
+            "total_amount": "1200.00",
+            "source_wallet_id": str(w_main.id),
+            "currency_code": "HUF",
+        },
+        follow_redirects=True,
+    )
+    assert txn_quick.status_code == 200
+
+    from app.models.finance import Transaction
+    pending_txn = db.session.scalar(db.select(Transaction).filter_by(is_pending_review=True))
+    assert pending_txn is not None
+
+    cat_resp = client.post(
+        f"/finance/transactions/{pending_txn.id}/categorize",
+        data={"category_id": str(cat_sub.id)},
+        follow_redirects=True,
+    )
+    assert cat_resp.status_code == 200
+    db.session.refresh(pending_txn)
+    assert pending_txn.is_pending_review is False
+    assert len(pending_txn.splits) == 1

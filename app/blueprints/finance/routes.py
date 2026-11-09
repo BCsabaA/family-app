@@ -1,7 +1,8 @@
-"""Family Finance routes (Wallets, Payees, Categories, and Monthly Budgets - v4.4.0)."""
+"""Family Finance routes (Wallets, Payees, Categories, Budgets, Transactions, and Recurring Templates - v5.0.0)."""
 from datetime import date
 from decimal import Decimal
 from flask import abort, flash, redirect, render_template, request, url_for
+from flask_login import current_user
 from app.blueprints.desktop.routes import POPULAR_ICONS
 from app.blueprints.finance import finance_bp
 from app.decorators import require_permission
@@ -11,6 +12,7 @@ from app.models.finance import (
     FinanceCategory,
     MonthlyBudget,
     Payee,
+    RecurringTransaction,
     Transaction,
     TransactionSplit,
     Wallet,
@@ -21,8 +23,11 @@ from app.models.user import User
 from app.services.finance_service import (
     FinanceServiceError,
     clone_budget_from_previous_month,
+    create_recurring_template,
     create_transaction,
+    generate_recurring_transactions,
     get_budget_performance,
+    get_net_worth_by_currency,
     get_or_create_monthly_budget,
     get_wallet_current_balance,
 )
@@ -32,14 +37,14 @@ from app.services.finance_service import (
 @finance_bp.route("/", methods=["GET"])
 @require_permission("finance", "READ")
 def index():
-    """Render Finance Overview, Wallets, Payees, Categories, and Monthly Budget Performance."""
-    # Current month string 'YYYY-MM'
+    """Render Finance Overview, Wallets, Payees, Categories, Monthly Budget, and Net Worth Summary."""
     today = date.today()
     default_ym = f"{today.year}-{today.month:02d}"
     year_month = request.args.get("year_month", default_ym).strip()
 
     wallets = db.session.scalars(db.select(Wallet).filter_by(is_active=True).order_by(Wallet.name.asc())).all()
     wallet_balances = {w.id: get_wallet_current_balance(w.id) for w in wallets}
+    net_worth = get_net_worth_by_currency()
 
     payees = db.session.scalars(db.select(Payee).filter_by(is_active=True).order_by(Payee.name.asc())).all()
     categories = db.session.scalars(db.select(FinanceCategory).filter_by(is_active=True).order_by(FinanceCategory.sort_order.asc(), FinanceCategory.name.asc())).all()
@@ -54,10 +59,20 @@ def index():
     total_planned = sum(line.planned_amount for line in budget.lines)
     total_actual = sum(p["actual"] for p in budget_performance)
 
+    # Pending review count (quick entries without category splits)
+    pending_count = db.session.scalar(
+        db.select(db.func.count(Transaction.id)).filter_by(is_pending_review=True)
+    ) or 0
+
+    recurring_templates = db.session.scalars(
+        db.select(RecurringTransaction).filter_by(is_active=True).order_by(RecurringTransaction.day_of_month.asc())
+    ).all()
+
     return render_template(
         "finance/index.html",
         wallets=wallets,
         wallet_balances=wallet_balances,
+        net_worth=net_worth,
         payees=payees,
         categories=categories,
         currencies=currencies,
@@ -69,6 +84,8 @@ def index():
         year_month=year_month,
         total_planned=total_planned,
         total_actual=total_actual,
+        pending_count=pending_count,
+        recurring_templates=recurring_templates,
         popular_icons=POPULAR_ICONS,
     )
 
@@ -175,7 +192,6 @@ def save_budget_lines():
     try:
         budget = get_or_create_monthly_budget(year_month)
 
-        # Process each category amount from form
         for key, val in request.form.items():
             if key.startswith("planned_cat_"):
                 cat_id = int(key.replace("planned_cat_", ""))
@@ -209,6 +225,7 @@ def clone_budget():
         flash(f"Could not clone budget: {exc}", "danger")
 
     return redirect(url_for("finance.index", year_month=year_month))
+
 
 @finance_bp.route("/transactions", methods=["GET"])
 @require_permission("finance", "READ")
@@ -262,7 +279,6 @@ def quick_add_transaction():
         target_wallet_id = request.form.get("target_wallet_id", type=int) or None
         currency_code = request.form.get("currency_code", "HUF")
 
-        # Fallback wallet if none specified
         if transaction_type == "EXPENSE" and not source_wallet_id and current_user.default_wallet_id:
             source_wallet_id = current_user.default_wallet_id
         if transaction_type == "INCOME" and not target_wallet_id and current_user.default_wallet_id:
@@ -300,7 +316,6 @@ def add_transaction_detailed():
         exchange_rate = request.form.get("exchange_rate", "") or None
         inline_tags = request.form.get("inline_tags", "")
 
-        # Parse split rows from form
         splits = []
         cat_ids = request.form.getlist("split_category_id", type=int)
         amounts = request.form.getlist("split_amount")
@@ -337,6 +352,40 @@ def add_transaction_detailed():
     return redirect(url_for("finance.transactions_list"))
 
 
+@finance_bp.route("/transactions/<int:txn_id>/categorize", methods=["POST"])
+@require_permission("finance", "WRITE")
+def categorize_transaction(txn_id: int):
+    """Assign categories/splits to a pending transaction."""
+    txn = db.session.get(Transaction, txn_id)
+    if txn is None:
+        abort(404)
+
+    try:
+        category_id = request.form.get("category_id", type=int)
+        if not category_id:
+            raise FinanceServiceError("Category is required.")
+
+        # Clear existing splits if any, add full amount split
+        for sp in list(txn.splits):
+            db.session.delete(sp)
+
+        db.session.add(
+            TransactionSplit(
+                transaction_id=txn.id,
+                category_id=category_id,
+                amount=txn.total_amount,
+                description=txn.description,
+            )
+        )
+        txn.is_pending_review = False
+        db.session.commit()
+        flash("Transaction categorized successfully.", "success")
+    except FinanceServiceError as exc:
+        flash(f"Could not categorize: {exc}", "danger")
+
+    return redirect(request.referrer or url_for("finance.transactions_list"))
+
+
 @finance_bp.route("/transactions/<int:txn_id>/delete", methods=["POST"])
 @require_permission("finance", "WRITE")
 def delete_transaction(txn_id: int):
@@ -349,3 +398,53 @@ def delete_transaction(txn_id: int):
     db.session.commit()
     flash("Transaction deleted.", "info")
     return redirect(request.referrer or url_for("finance.transactions_list"))
+
+
+@finance_bp.route("/recurring/add", methods=["POST"])
+@require_permission("finance", "WRITE")
+def add_recurring():
+    """Create a new recurring template."""
+    try:
+        title = request.form.get("title", "")
+        transaction_type = request.form.get("transaction_type", "EXPENSE")
+        estimated_amount = request.form.get("estimated_amount", "0")
+        currency_code = request.form.get("currency_code", "HUF")
+        source_wallet_id = request.form.get("source_wallet_id", type=int) or None
+        target_wallet_id = request.form.get("target_wallet_id", type=int) or None
+        payee_id = request.form.get("payee_id", type=int) or None
+        category_id = request.form.get("category_id", type=int) or None
+        is_fixed = str(request.form.get("is_fixed_amount", "1")).lower() in ("1", "true", "on", "yes")
+        recurrence_rule = request.form.get("recurrence_rule", "MONTHLY")
+        day_of_month = request.form.get("day_of_month", 1, type=int)
+
+        tmpl = create_recurring_template(
+            title=title,
+            transaction_type=transaction_type,
+            estimated_amount=estimated_amount,
+            currency_code=currency_code,
+            source_wallet_id=source_wallet_id,
+            target_wallet_id=target_wallet_id,
+            payee_id=payee_id,
+            category_id=category_id,
+            is_fixed_amount=is_fixed,
+            recurrence_rule=recurrence_rule,
+            day_of_month=day_of_month,
+        )
+        flash(f"Created recurring template '{tmpl.title}'.", "success")
+    except (FinanceServiceError, ValueError) as exc:
+        flash(f"Could not create template: {exc}", "danger")
+
+    return redirect(url_for("finance.index"))
+
+
+@finance_bp.route("/recurring/generate", methods=["POST"])
+@require_permission("finance", "WRITE")
+def generate_recurring():
+    """Manually trigger recurring transactions generation for current month."""
+    try:
+        generated = generate_recurring_transactions()
+        flash(f"Generated {len(generated)} recurring transaction(s).", "success")
+    except FinanceServiceError as exc:
+        flash(f"Could not generate transactions: {exc}", "danger")
+
+    return redirect(url_for("finance.index"))

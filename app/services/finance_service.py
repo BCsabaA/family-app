@@ -254,3 +254,114 @@ def get_budget_performance(year_month: str) -> list[dict]:
         })
 
     return performance
+
+from app.models.finance import RecurringTransaction
+
+
+def create_recurring_template(
+    title: str,
+    transaction_type: str,
+    estimated_amount: Decimal | float | str,
+    currency_code: str,
+    source_wallet_id: int | None = None,
+    target_wallet_id: int | None = None,
+    payee_id: int | None = None,
+    category_id: int | None = None,
+    is_fixed_amount: bool = True,
+    recurrence_rule: str = "MONTHLY",
+    day_of_month: int = 1,
+) -> RecurringTransaction:
+    """Create a recurring transaction template."""
+    clean_title = (title or "").strip()
+    if not clean_title:
+        raise FinanceServiceError("Template title is required.")
+
+    amt = Decimal(str(estimated_amount))
+    if amt <= 0:
+        raise FinanceServiceError("Estimated amount must be greater than zero.")
+
+    template = RecurringTransaction(
+        title=clean_title[:120],
+        transaction_type=transaction_type.strip().upper(),
+        estimated_amount=amt,
+        currency_code=currency_code.strip().upper(),
+        source_wallet_id=source_wallet_id,
+        target_wallet_id=target_wallet_id,
+        payee_id=payee_id,
+        category_id=category_id,
+        is_fixed_amount=bool(is_fixed_amount),
+        recurrence_rule=recurrence_rule.strip().upper(),
+        day_of_month=max(1, min(31, int(day_of_month))),
+        is_active=True,
+    )
+    db.session.add(template)
+    db.session.commit()
+    return template
+
+
+def generate_recurring_transactions(target_date: date | None = None) -> list[Transaction]:
+    """Generate due transactions from active recurring templates for the target month."""
+    t_date = target_date or date.today()
+    templates = db.session.scalars(
+        db.select(RecurringTransaction).filter_by(is_active=True)
+    ).all()
+
+    generated: list[Transaction] = []
+    for tmpl in templates:
+        # Check if already generated for this year and month
+        if tmpl.last_generated_date:
+            if (
+                tmpl.last_generated_date.year == t_date.year
+                and tmpl.last_generated_date.month == t_date.month
+            ):
+                continue
+
+        # Clamp day of month to avoid invalid dates (e.g. Feb 30)
+        day = min(tmpl.day_of_month, 28)
+        txn_date = date(t_date.year, t_date.month, day)
+
+        splits = None
+        if tmpl.category_id:
+            splits = [{
+                "category_id": tmpl.category_id,
+                "amount": tmpl.estimated_amount,
+                "description": f"Recurring: {tmpl.title}",
+            }]
+
+        txn = create_transaction(
+            transaction_type=tmpl.transaction_type,
+            total_amount=tmpl.estimated_amount,
+            currency_code=tmpl.currency_code,
+            transaction_date=txn_date,
+            source_wallet_id=tmpl.source_wallet_id,
+            target_wallet_id=tmpl.target_wallet_id,
+            payee_id=tmpl.payee_id,
+            description=f"[Recurring] {tmpl.title}",
+            splits=splits,
+        )
+
+        tmpl.last_generated_date = txn_date
+        generated.append(txn)
+
+    db.session.commit()
+    return generated
+
+
+def get_net_worth_by_currency() -> dict[str, dict[str, Decimal]]:
+    """Group all active wallet balances by currency and budget inclusion (operational vs savings)."""
+    wallets = db.session.scalars(db.select(Wallet).filter_by(is_active=True)).all()
+    summary: dict[str, dict[str, Decimal]] = {}
+
+    for w in wallets:
+        curr = w.currency_code
+        if curr not in summary:
+            summary[curr] = {"operational": Decimal("0.00"), "savings": Decimal("0.00"), "total": Decimal("0.00")}
+
+        bal = get_wallet_current_balance(w.id)
+        if w.is_budget_included:
+            summary[curr]["operational"] += bal
+        else:
+            summary[curr]["savings"] += bal
+        summary[curr]["total"] += bal
+
+    return summary

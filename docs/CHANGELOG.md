@@ -6,6 +6,17 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [5.0.0] - 2026-11-09
+### Added
+- Completed the **Family Finance (`fin_`)** major milestone (`v5.0.0`).
+- Added Executive Financial Dashboard on `/finance` displaying:
+  - Multi-currency liquid net worth overview (operational vs. savings pockets).
+  - Category budget performance meters (Planned vs. Actual with overspend progress indicators).
+  - Pending review alerts with 1-click categorization routing.
+- Added **Recurring Transactions Engine** (`/finance/recurring/add`, `/finance/recurring/generate`) supporting fixed/estimated monthly subscriptions and salaries.
+- Added transaction categorization endpoint (`/finance/transactions/<id>/categorize`) for fast processing of unreviewed quick entries.
+- Added comprehensive integration tests (`tests/test_finance.py`).
+
 ## [4.5.0] - 2026-11-08
 ### Added
 - Added **Transactions & Splits Workspace** (`/finance/transactions`) and quick-entry bar (`/finance/transactions/quick-add`) for lightning-fast expense/income logging.

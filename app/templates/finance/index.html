@@ -14,10 +14,19 @@
             </div>
             <div>
                 <h1 class="h4 fw-bold mb-1">Family Finance &amp; Budgets</h1>
-                <p class="small opacity-75 mb-0">Multi-wallet liquidity tracking, payees, and zero-based monthly budget planning</p>
+                <p class="small opacity-75 mb-0">Multi-wallet liquidity tracking, payees, recurring plans, and zero-based budgeting</p>
             </div>
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
+            <form method="POST" action="{{ url_for('finance.generate_recurring') }}" class="m-0">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-outline-warning px-3 py-2 fw-semibold">
+                    <i class="bi bi-arrow-repeat me-1"></i> Run Recurring
+                </button>
+            </form>
+            <button type="button" class="btn btn-sm btn-outline-info px-3 py-2 fw-semibold" data-bs-toggle="modal" data-bs-target="#addRecurringModal">
+                <i class="bi bi-clock-history me-1"></i> New Recurring
+            </button>
             <button type="button" class="btn btn-sm btn-success px-3 py-2 fw-semibold" data-bs-toggle="modal" data-bs-target="#addWalletModal">
                 <i class="bi bi-wallet me-1"></i> New Wallet
             </button>
@@ -30,7 +39,43 @@
         </div>
     </div>
 
-    <!-- 1. Wallets Overview Grid -->
+    <!-- Pending Review Alert (If quick entries await categorization) -->
+    {% if pending_count > 0 %}
+    <div class="alert alert-warning glass-panel border-warning rounded-4 d-flex align-items-center justify-content-between p-3 mb-4">
+        <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-exclamation-triangle-fill fs-4 text-warning"></i>
+            <div>
+                <strong class="d-block">Uncategorized Transactions Detected</strong>
+                <span class="small">You have {{ pending_count }} quick-entry transaction(s) waiting for category review.</span>
+            </div>
+        </div>
+        <a href="{{ url_for('finance.transactions_list', pending=1) }}" class="btn btn-sm btn-warning text-dark fw-bold px-3">
+            Review Now &rarr;
+        </a>
+    </div>
+    {% endif %}
+
+    <!-- 1. Net Worth by Currency Summary Cards -->
+    <div class="row g-3 mb-4">
+        {% for curr, data in net_worth.items() %}
+        <div class="col-md-4">
+            <div class="glass-panel rounded-4 p-3 border border-secondary">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="badge bg-dark border border-secondary fs-6">{{ curr }} Net Worth</span>
+                    <strong class="fs-5 {% if data.total < 0 %}text-danger{% else %}text-success{% endif %}">
+                        {{ "{:,.2f}".format(data.total) }}
+                    </strong>
+                </div>
+                <div class="d-flex justify-content-between small opacity-75">
+                    <span>Operational: {{ "{:,.2f}".format(data.operational) }}</span>
+                    <span>Savings: {{ "{:,.2f}".format(data.savings) }}</span>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- 2. Wallets Overview Grid -->
     <section class="glass-panel rounded-4 p-4 mb-4">
         <h2 class="h5 fw-bold mb-3">
             <i class="bi bi-wallet2 text-success me-2"></i>Wallets &amp; Pockets ({{ wallets|length }})
@@ -53,7 +98,7 @@
                                     <span>Family Wallet</span>
                                 {% endif %}
                                 {% if not w.is_budget_included %}
-                                    <span class="badge bg-secondary ms-1">Excluded from budget</span>
+                                    <span class="badge bg-secondary ms-1">Savings</span>
                                 {% endif %}
                             </div>
                         </div>
@@ -74,8 +119,8 @@
         </div>
     </section>
 
-    <!-- 2. Monthly Budget Planning & Performance Matrix -->
-    <section class="glass-panel rounded-4 p-4">
+    <!-- 3. Monthly Budget Planning & Performance Matrix -->
+    <section class="glass-panel rounded-4 p-4 mb-4">
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
             <div>
                 <h2 class="h5 fw-bold mb-1">
@@ -175,11 +220,131 @@
             </table>
         </div>
     </section>
+
+    <!-- 4. Recurring Templates Section -->
+    <section class="glass-panel rounded-4 p-4">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+            <h2 class="h5 fw-bold mb-0">
+                <i class="bi bi-clock-history text-info me-2"></i>Active Recurring Templates ({{ recurring_templates|length }})
+            </h2>
+            <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#addRecurringModal">
+                <i class="bi bi-plus-lg me-1"></i> Add Recurring
+            </button>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr class="small text-uppercase opacity-75">
+                        <th>Title</th>
+                        <th>Type</th>
+                        <th>Schedule</th>
+                        <th>Category</th>
+                        <th>Amount</th>
+                        <th>Last Generated</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in recurring_templates %}
+                    <tr>
+                        <td class="fw-semibold">{{ r.title }}</td>
+                        <td><span class="badge bg-secondary">{{ r.transaction_type }}</span></td>
+                        <td><span class="small">{{ r.recurrence_rule }} (Day: {{ r.day_of_month }})</span></td>
+                        <td>
+                            {% if r.category %}
+                                <span class="badge" style="background-color: {{ r.category.color_code }};">{{ r.category.name }}</span>
+                            {% else %}
+                                <span class="opacity-50">—</span>
+                            {% endif %}
+                        </td>
+                        <td><strong>{{ "{:,.2f}".format(r.estimated_amount) }} {{ r.currency_code }}</strong></td>
+                        <td><code>{{ r.last_generated_date or 'Never' }}</code></td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center py-3 opacity-50">No recurring templates set up yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
 </div>
 
 <!-- ===================================================================== -->
 <!-- TOP-LEVEL MODALS                                                      -->
 <!-- ===================================================================== -->
+
+<!-- Add Recurring Modal -->
+<div class="modal fade" id="addRecurringModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-panel border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title"><i class="bi bi-clock-history me-2 text-info"></i>Create Recurring Template</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{{ url_for('finance.add_recurring') }}">
+                <div class="modal-body">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label class="form-label small">Template Title</label>
+                        <input type="text" class="form-control" name="title" required maxlength="120" placeholder="e.g. Netflix Subscription, Salary">
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small">Type</label>
+                            <select class="form-select" name="transaction_type">
+                                <option value="EXPENSE" selected>EXPENSE</option>
+                                <option value="INCOME">INCOME</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small">Amount</label>
+                            <input type="number" step="0.01" min="0.01" class="form-control" name="estimated_amount" required placeholder="0.00">
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small">Source Wallet</label>
+                            <select class="form-select" name="source_wallet_id">
+                                <option value="">— Select Wallet —</option>
+                                {% for w in wallets %}
+                                    <option value="{{ w.id }}">{{ w.name }} ({{ w.currency_code }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small">Currency</label>
+                            <select class="form-select" name="currency_code" required>
+                                {% for curr in currencies %}
+                                    <option value="{{ curr.code }}" {% if curr.code == 'HUF' %}selected{% endif %}>{{ curr.code }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small">Day of Month</label>
+                            <input type="number" min="1" max="31" class="form-control" name="day_of_month" value="1" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small">Category</label>
+                            <select class="form-select" name="category_id">
+                                <option value="">— None —</option>
+                                {% for cat in categories %}
+                                    <option value="{{ cat.id }}">{{ cat.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-info text-dark fw-bold">Create Template</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 
 <!-- Add Wallet Modal -->
 <div class="modal fade" id="addWalletModal" tabindex="-1" aria-hidden="true">
@@ -370,7 +535,6 @@
                     {% for line in budget.lines %}
                         {% set _ = existing_lines.update({line.category_id: line.planned_amount}) %}
                     {% endfor %}
-
                     <div class="table-responsive">
                         <table class="table table-sm align-middle">
                             <thead>
@@ -409,3 +573,4 @@
     </div>
 </div>
 {% endblock %}
+
