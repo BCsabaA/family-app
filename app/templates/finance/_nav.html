@@ -4,6 +4,9 @@
         <a href="{{ url_for('finance.index') }}" class="btn btn-sm {% if request.endpoint == 'finance.index' %}btn-primary{% else %}btn-outline-light{% endif %} px-3 py-2 fw-semibold">
             <i class="bi bi-wallet2 me-1"></i> Budgets &amp; Wallets
         </a>
+        <a href="{{ url_for('finance.transactions_list') }}" class="btn btn-sm {% if request.endpoint == 'finance.transactions_list' %}btn-primary{% else %}btn-outline-light{% endif %} px-3 py-2 fw-semibold">
+            <i class="bi bi-receipt me-1"></i> Transactions &amp; Splits
+        </a>
     </div>
     <div class="d-flex align-items-center gap-2">
         <a href="{{ url_for('desktop.index') }}" class="btn btn-sm btn-outline-light px-3 py-2">
@@ -11,3 +14,4 @@
         </a>
     </div>
 </div>
+

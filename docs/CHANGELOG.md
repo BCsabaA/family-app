@@ -6,6 +6,12 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [4.5.0] - 2026-11-08
+### Added
+- Added **Transactions & Splits Workspace** (`/finance/transactions`) and quick-entry bar (`/finance/transactions/quick-add`) for lightning-fast expense/income logging.
+- Added detailed transaction modal supporting Payees, custom currency exchange/wallet amounts, and dynamic multi-row **Category Splits (tételsoros felosztás)** with client-side row cloning.
+- Added integration tests for quick-entry and split transactions (`tests/test_finance.py`).
+
 ## [4.4.0] - 2026-11-08
 ### Added
 - Created **`finance` Blueprint** (`/finance`) protected by `@require_permission("finance", "READ")` and `"WRITE"`.

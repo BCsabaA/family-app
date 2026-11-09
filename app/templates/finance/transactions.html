@@ -1,0 +1,372 @@
+{% extends "base.html" %}
+
+{% block title %}Transactions &amp; Splits — family-app{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4 px-3 px-lg-5">
+    {% include "finance/_nav.html" %}
+
+    <!-- Top Header & Quick Entry Bar -->
+    <div class="glass-panel rounded-4 p-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="rounded-4 d-flex align-items-center justify-content-center text-white shadow" style="width: 52px; height: 52px; background-color: #0d6efd;">
+                <i class="bi bi-receipt-cutoff fs-3"></i>
+            </div>
+            <div>
+                <h1 class="h4 fw-bold mb-1">Transactions &amp; Splits</h1>
+                <p class="small opacity-75 mb-0">Record expenses, incomes, transfers, and split multi-category receipts</p>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <button type="button" class="btn btn-sm btn-primary px-3 py-2 fw-semibold" data-bs-toggle="modal" data-bs-target="#addTransactionModal">
+                <i class="bi bi-plus-circle-fill me-1"></i> Detailed Transaction
+            </button>
+        </div>
+    </div>
+
+    <!-- Quick Entry Bar Widget -->
+    <div class="glass-panel rounded-4 p-3 mb-4 border border-info">
+        <form method="POST" action="{{ url_for('finance.quick_add_transaction') }}" class="row g-2 align-items-center">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="col-auto">
+                <span class="badge bg-info text-dark fw-bold px-3 py-2"><i class="bi bi-lightning-charge-fill me-1"></i> Quick Entry</span>
+            </div>
+            <div class="col-sm-3 col-lg-2">
+                <select name="transaction_type" class="form-select form-select-sm">
+                    <option value="EXPENSE">Expense (Kiadás)</option>
+                    <option value="INCOME">Income (Bevétel)</option>
+                    <option value="TRANSFER">Transfer (Áttárolás)</option>
+                </select>
+            </div>
+            <div class="col-sm-4 col-lg-2">
+                <input type="number" step="0.01" min="0.01" name="total_amount" class="form-control form-control-sm" placeholder="Amount..." required>
+            </div>
+            <div class="col-sm-4 col-lg-3">
+                <select name="source_wallet_id" class="form-select form-select-sm">
+                    <option value="">— Select Wallet (Default) —</option>
+                    {% for w in wallets %}
+                        <option value="{{ w.id }}">{{ w.name }} ({{ w.currency_code }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-sm btn-success px-3 fw-semibold">
+                    <i class="bi bi-check2 me-1"></i> Quick Save
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="glass-panel rounded-4 p-3 mb-4">
+        <form method="GET" action="{{ url_for('finance.transactions_list') }}" class="row g-2 align-items-center">
+            <div class="col-sm-6 col-lg-3">
+                <select name="wallet_id" class="form-select form-select-sm">
+                    <option value="">All Wallets</option>
+                    {% for w in wallets %}
+                        <option value="{{ w.id }}" {% if selected_wallet_id == w.id %}selected{% endif %}>{{ w.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-sm-6 col-lg-2">
+                <select name="category_id" class="form-select form-select-sm">
+                    <option value="">All Categories</option>
+                    {% for cat in categories %}
+                        <option value="{{ cat.id }}" {% if selected_category_id == cat.id %}selected{% endif %}>{{ cat.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-sm-6 col-lg-2">
+                <select name="payee_id" class="form-select form-select-sm">
+                    <option value="">All Payees</option>
+                    {% for p in payees %}
+                        <option value="{{ p.id }}" {% if selected_payee_id == p.id %}selected{% endif %}>{{ p.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-sm-6 col-lg-2">
+                <select name="type" class="form-select form-select-sm">
+                    <option value="">All Types</option>
+                    <option value="EXPENSE" {% if selected_type == 'EXPENSE' %}selected{% endif %}>Expense</option>
+                    <option value="INCOME" {% if selected_type == 'INCOME' %}selected{% endif %}>Income</option>
+                    <option value="TRANSFER" {% if selected_type == 'TRANSFER' %}selected{% endif %}>Transfer</option>
+                </select>
+            </div>
+            <div class="col-12 col-lg-3 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary px-3 w-100">
+                    <i class="bi bi-funnel me-1"></i> Filter
+                </button>
+                <a href="{{ url_for('finance.transactions_list') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Transactions Table -->
+    <section class="glass-panel rounded-4 p-4">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr class="small text-uppercase opacity-75">
+                        <th>Date</th>
+                        <th>Type</th>
+                        <th>Payee / Source &rarr; Target</th>
+                        <th>Categories / Splits</th>
+                        <th>Amount</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for txn in transactions %}
+                    <tr>
+                        <td><code>{{ txn.transaction_date }}</code></td>
+                        <td>
+                            {% if txn.transaction_type == 'EXPENSE' %}
+                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Expense</span>
+                            {% elif txn.transaction_type == 'INCOME' %}
+                                <span class="badge bg-success-subtle text-success border border-success-subtle">Income</span>
+                            {% else %}
+                                <span class="badge bg-info-subtle text-info border border-info-subtle">Transfer</span>
+                            {% endif %}
+                            {% if txn.is_pending_review %}
+                                <span class="badge bg-warning text-dark" title="Quick entry pending review">⚠️ Pending</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="fw-semibold">
+                                {% if txn.payee %}
+                                    {{ txn.payee.name }}
+                                {% elif txn.transaction_type == 'TRANSFER' %}
+                                    {{ txn.source_wallet.name if txn.source_wallet else '?' }} &rarr; {{ txn.target_wallet.name if txn.target_wallet else '?' }}
+                                {% elif txn.transaction_type == 'INCOME' %}
+                                    &rarr; {{ txn.target_wallet.name if txn.target_wallet else '?' }}
+                                {% else %}
+                                    {{ txn.source_wallet.name if txn.source_wallet else '?' }}
+                                {% endif %}
+                            </div>
+                            {% if txn.description %}
+                                <div class="small opacity-75">{{ txn.description }}</div>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if txn.splits %}
+                                <div class="d-flex flex-column gap-1">
+                                    {% for sp in txn.splits %}
+                                    <div class="d-flex align-items-center gap-2 small">
+                                        <span class="badge" style="background-color: {{ sp.category.color_code }}; font-size: 0.65rem;">
+                                            {{ sp.category.name }}
+                                        </span>
+                                        <strong>{{ sp.amount }}</strong>
+                                        {% if sp.description %}<span class="opacity-50">({{ sp.description }})</span>{% endif %}
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <span class="small opacity-50">Uncategorized</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <strong class="fs-6 {% if txn.transaction_type == 'EXPENSE' %}text-danger{% elif txn.transaction_type == 'INCOME' %}text-success{% else %}text-info{% endif %}">
+                                {% if txn.transaction_type == 'EXPENSE' %}-{% elif txn.transaction_type == 'INCOME' %}+{% endif %}{{ "{:,.2f}".format(txn.total_amount) }} <code>{{ txn.currency_code }}</code>
+                            </strong>
+                            {% if txn.wallet_amount and txn.wallet_amount != txn.total_amount %}
+                                <div class="small opacity-50">Wallet: {{ txn.wallet_amount }}</div>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <form method="POST" action="{{ url_for('finance.delete_transaction', txn_id=txn.id) }}" class="m-0 d-inline">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" title="Delete Transaction">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center py-5 opacity-75">
+                            No transactions recorded yet. Use the Quick Entry bar above or click "Detailed Transaction".
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<!-- Detailed Transaction Modal -->
+<div class="modal fade" id="addTransactionModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content glass-panel border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title"><i class="bi bi-receipt me-2 text-primary"></i>Record Detailed Transaction &amp; Splits</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{{ url_for('finance.add_transaction_detailed') }}" id="detailedTxnForm">
+                <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label small">Transaction Type</label>
+                            <select name="transaction_type" class="form-select" id="txnTypeSelect" required>
+                                <option value="EXPENSE" selected>Expense (Kiadás)</option>
+                                <option value="INCOME">Income (Bevétel)</option>
+                                <option value="TRANSFER">Transfer (Áttárolás)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small">Total Amount</label>
+                            <input type="number" step="0.01" min="0.01" class="form-control" name="total_amount" id="txnTotalAmount" required placeholder="0.00">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small">Currency</label>
+                            <select class="form-select" name="currency_code" required>
+                                <option value="HUF" selected>HUF</option>
+                                <option value="RON">RON</option>
+                                <option value="EUR">EUR</option>
+                                <option value="USD">USD</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6" id="sourceWalletDiv">
+                            <label class="form-label small">Source Wallet (Forrás zseb)</label>
+                            <select class="form-select" name="source_wallet_id">
+                                <option value="">— Choose source wallet —</option>
+                                {% for w in wallets %}
+                                    <option value="{{ w.id }}">{{ w.name }} ({{ w.currency_code }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6" id="targetWalletDiv" style="display: none;">
+                            <label class="form-label small">Target Wallet (Cél zseb)</label>
+                            <select class="form-select" name="target_wallet_id">
+                                <option value="">— Choose target wallet —</option>
+                                {% for w in wallets %}
+                                    <option value="{{ w.id }}">{{ w.name }} ({{ w.currency_code }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small">Payee / Merchant / Employer</label>
+                            <select class="form-select" name="payee_id">
+                                <option value="">— None —</option>
+                                {% for p in payees %}
+                                    <option value="{{ p.id }}">{{ p.name }} ({{ p.category_type }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small">Transaction Date</label>
+                            <input type="date" class="form-control" name="transaction_date" value="{{ today }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small">Description / Memo</label>
+                            <input type="text" class="form-control" name="description" maxlength="255" placeholder="e.g. Weekly grocery shopping">
+                        </div>
+                    </div>
+
+                    <!-- Split Lines Section -->
+                    <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary mb-3" id="splitsSection">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <label class="form-label small fw-bold text-info mb-0">Category Splits (Tételsoros felosztás)</label>
+                            <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" id="addSplitRowBtn">
+                                <i class="bi bi-plus"></i> Add Split Line
+                            </button>
+                        </div>
+                        <div id="splitRowsContainer">
+                            <div class="row g-2 mb-2 split-row">
+                                <div class="col-md-5">
+                                    <select class="form-select form-select-sm" name="split_category_id">
+                                        <option value="">— Choose Category —</option>
+                                        {% for cat in categories %}
+                                            <option value="{{ cat.id }}">{{ cat.name }} ({{ cat.type }})</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <input type="number" step="0.01" min="0.01" class="form-control form-control-sm split-amt" name="split_amount" placeholder="Amount">
+                                </div>
+                                <div class="col-md-3">
+                                    <input type="text" class="form-control form-control-sm" name="split_description" placeholder="Memo (optional)">
+                                </div>
+                                <div class="col-md-1 text-end">
+                                    <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 remove-split-btn" title="Remove row">
+                                        <i class="bi bi-x"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-primary">Save Transaction</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Dynamic Script for Splits & Type Toggling -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const typeSelect = document.getElementById("txnTypeSelect");
+    const sourceDiv = document.getElementById("sourceWalletDiv");
+    const targetDiv = document.getElementById("targetWalletDiv");
+    const splitsSection = document.getElementById("splitsSection");
+
+    function updateTxnFormMode() {
+        const val = typeSelect.value;
+        if (val === "EXPENSE") {
+            sourceDiv.style.display = "block";
+            targetDiv.style.display = "none";
+            splitsSection.style.display = "block";
+        } else if (val === "INCOME") {
+            sourceDiv.style.display = "none";
+            targetDiv.style.display = "block";
+            splitsSection.style.display = "none";
+        } else if (val === "TRANSFER") {
+            sourceDiv.style.display = "block";
+            targetDiv.style.display = "block";
+            splitsSection.style.display = "none";
+        }
+    }
+
+    if (typeSelect) {
+        typeSelect.addEventListener("change", updateTxnFormMode);
+        updateTxnFormMode();
+    }
+
+    const addBtn = document.getElementById("addSplitRowBtn");
+    const container = document.getElementById("splitRowsContainer");
+
+    if (addBtn && container) {
+        addBtn.addEventListener("click", function () {
+            const firstRow = container.querySelector(".split-row");
+            if (firstRow) {
+                const clone = firstRow.cloneNode(true);
+                clone.querySelectorAll("input").forEach(i => i.value = "");
+                container.appendChild(clone);
+            }
+        });
+
+        container.addEventListener("click", function (e) {
+            if (e.target.closest(".remove-split-btn")) {
+                const row = e.target.closest(".split-row");
+                if (container.querySelectorAll(".split-row").length > 1) {
+                    row.remove();
+                } else {
+                    row.querySelectorAll("input").forEach(i => i.value = "");
+                }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

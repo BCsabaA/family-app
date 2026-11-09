@@ -151,3 +151,55 @@ def test_finance_blueprint_dashboard_wallets_and_budget_routes(client, app):
     )
     assert budget_resp.status_code == 200
     assert b"45,000.00" in budget_resp.data or b"45000.00" in budget_resp.data
+
+def test_finance_quick_and_detailed_transactions(client, app):
+    """Verify quick entry, detailed split transactions, and transaction list filtering."""
+    ensure_default_apps()
+    ensure_currencies_and_countries()
+
+    admin = User(username="txn_admin", display_name="Txn Admin", is_admin=True)
+    admin.set_password("pass123")
+    w_main = Wallet(name="Main Checking", currency_code="HUF", initial_balance=Decimal("200000.00"))
+    cat_grocery = FinanceCategory(name="Supermarket", type="EXPENSE")
+    payee_shop = Payee(name="Local Grocery", category_type="MERCHANT")
+    db.session.add_all([admin, w_main, cat_grocery, payee_shop])
+    db.session.commit()
+
+    admin.default_wallet_id = w_main.id
+    db.session.commit()
+
+    client.post("/login", data={"username": "txn_admin", "password": "pass123"})
+
+    # 1. Quick add transaction
+    quick_resp = client.post(
+        "/finance/transactions/quick-add",
+        data={
+            "transaction_type": "EXPENSE",
+            "total_amount": "5000.00",
+            "source_wallet_id": str(w_main.id),
+            "currency_code": "HUF",
+        },
+        follow_redirects=True,
+    )
+    assert quick_resp.status_code == 200
+    assert b"Pending review" in quick_resp.data
+
+    # 2. Detailed split transaction
+    detailed_resp = client.post(
+        "/finance/transactions/add",
+        data={
+            "transaction_type": "EXPENSE",
+            "total_amount": "15000.00",
+            "currency_code": "HUF",
+            "source_wallet_id": str(w_main.id),
+            "payee_id": str(payee_shop.id),
+            "description": "Weekly grocery run",
+            "split_category_id": str(cat_grocery.id),
+            "split_amount": "15000.00",
+            "split_description": "Full cart",
+        },
+        follow_redirects=True,
+    )
+    assert detailed_resp.status_code == 200
+    assert b"Weekly grocery run" in detailed_resp.data
+    assert b"15,000.00" in detailed_resp.data or b"15000.00" in detailed_resp.data

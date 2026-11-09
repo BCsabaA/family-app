@@ -11,6 +11,8 @@ from app.models.finance import (
     FinanceCategory,
     MonthlyBudget,
     Payee,
+    Transaction,
+    TransactionSplit,
     Wallet,
 )
 from app.models.inventory import InventoryCategory
@@ -19,6 +21,7 @@ from app.models.user import User
 from app.services.finance_service import (
     FinanceServiceError,
     clone_budget_from_previous_month,
+    create_transaction,
     get_budget_performance,
     get_or_create_monthly_budget,
     get_wallet_current_balance,
@@ -206,3 +209,143 @@ def clone_budget():
         flash(f"Could not clone budget: {exc}", "danger")
 
     return redirect(url_for("finance.index", year_month=year_month))
+
+@finance_bp.route("/transactions", methods=["GET"])
+@require_permission("finance", "READ")
+def transactions_list():
+    """Render filterable transactions list with pending review flags."""
+    wallet_id = request.args.get("wallet_id", type=int)
+    category_id = request.args.get("category_id", type=int)
+    payee_id = request.args.get("payee_id", type=int)
+    txn_type = request.args.get("type", "").strip().upper()
+    pending_only = request.args.get("pending", type=int)
+
+    stmt = db.select(Transaction).order_by(Transaction.transaction_date.desc(), Transaction.id.desc())
+    if wallet_id:
+        stmt = stmt.filter((Transaction.source_wallet_id == wallet_id) | (Transaction.target_wallet_id == wallet_id))
+    if payee_id:
+        stmt = stmt.filter_by(payee_id=payee_id)
+    if txn_type in {"EXPENSE", "INCOME", "TRANSFER"}:
+        stmt = stmt.filter_by(transaction_type=txn_type)
+    if pending_only:
+        stmt = stmt.filter_by(is_pending_review=True)
+    if category_id:
+        stmt = stmt.join(TransactionSplit).filter(TransactionSplit.category_id == category_id)
+
+    transactions = db.session.scalars(stmt.limit(100)).all()
+    wallets = db.session.scalars(db.select(Wallet).filter_by(is_active=True).order_by(Wallet.name.asc())).all()
+    categories = db.session.scalars(db.select(FinanceCategory).filter_by(is_active=True).order_by(FinanceCategory.name.asc())).all()
+    payees = db.session.scalars(db.select(Payee).filter_by(is_active=True).order_by(Payee.name.asc())).all()
+
+    return render_template(
+        "finance/transactions.html",
+        transactions=transactions,
+        wallets=wallets,
+        categories=categories,
+        payees=payees,
+        selected_wallet_id=wallet_id,
+        selected_category_id=category_id,
+        selected_payee_id=payee_id,
+        selected_type=txn_type,
+        pending_only=pending_only,
+    )
+
+
+@finance_bp.route("/transactions/quick-add", methods=["POST"])
+@require_permission("finance", "WRITE")
+def quick_add_transaction():
+    """Lightning-fast quick entry bar for transactions (creates pending review record)."""
+    try:
+        transaction_type = request.form.get("transaction_type", "EXPENSE")
+        total_amount = request.form.get("total_amount", "0")
+        source_wallet_id = request.form.get("source_wallet_id", type=int) or None
+        target_wallet_id = request.form.get("target_wallet_id", type=int) or None
+        currency_code = request.form.get("currency_code", "HUF")
+
+        # Fallback wallet if none specified
+        if transaction_type == "EXPENSE" and not source_wallet_id and current_user.default_wallet_id:
+            source_wallet_id = current_user.default_wallet_id
+        if transaction_type == "INCOME" and not target_wallet_id and current_user.default_wallet_id:
+            target_wallet_id = current_user.default_wallet_id
+
+        txn = create_transaction(
+            transaction_type=transaction_type,
+            total_amount=total_amount,
+            currency_code=currency_code,
+            source_wallet_id=source_wallet_id,
+            target_wallet_id=target_wallet_id,
+            description="Quick Entry",
+        )
+        flash(f"Quick transaction recorded ({txn.total_amount} {txn.currency_code}). Pending review.", "success")
+    except (FinanceServiceError, ValueError) as exc:
+        flash(f"Could not record transaction: {exc}", "danger")
+
+    return redirect(request.referrer or url_for("finance.index"))
+
+
+@finance_bp.route("/transactions/add", methods=["POST"])
+@require_permission("finance", "WRITE")
+def add_transaction_detailed():
+    """Record a detailed transaction with payee, description, splits, and custom wallet amounts."""
+    try:
+        transaction_type = request.form.get("transaction_type", "EXPENSE")
+        total_amount = request.form.get("total_amount", "0")
+        currency_code = request.form.get("currency_code", "HUF")
+        transaction_date = request.form.get("transaction_date") or None
+        source_wallet_id = request.form.get("source_wallet_id", type=int) or None
+        target_wallet_id = request.form.get("target_wallet_id", type=int) or None
+        payee_id = request.form.get("payee_id", type=int) or None
+        description = request.form.get("description", "") or None
+        wallet_amount = request.form.get("wallet_amount", "") or None
+        exchange_rate = request.form.get("exchange_rate", "") or None
+        inline_tags = request.form.get("inline_tags", "")
+
+        # Parse split rows from form
+        splits = []
+        cat_ids = request.form.getlist("split_category_id", type=int)
+        amounts = request.form.getlist("split_amount")
+        notes = request.form.getlist("split_description")
+
+        for i in range(len(cat_ids)):
+            if i < len(amounts) and amounts[i].strip():
+                splits.append({
+                    "category_id": cat_ids[i],
+                    "amount": amounts[i],
+                    "description": notes[i] if i < len(notes) else None,
+                })
+
+        parsed_date = date.fromisoformat(transaction_date) if transaction_date else None
+
+        create_transaction(
+            transaction_type=transaction_type,
+            total_amount=total_amount,
+            currency_code=currency_code,
+            transaction_date=parsed_date,
+            source_wallet_id=source_wallet_id,
+            target_wallet_id=target_wallet_id,
+            payee_id=payee_id,
+            description=description,
+            wallet_amount=wallet_amount,
+            exchange_rate=exchange_rate,
+            splits=splits if splits else None,
+            inline_tag_names=inline_tags,
+        )
+        flash("Transaction recorded successfully.", "success")
+    except (FinanceServiceError, ValueError) as exc:
+        flash(f"Could not record transaction: {exc}", "danger")
+
+    return redirect(url_for("finance.transactions_list"))
+
+
+@finance_bp.route("/transactions/<int:txn_id>/delete", methods=["POST"])
+@require_permission("finance", "WRITE")
+def delete_transaction(txn_id: int):
+    """Delete a transaction."""
+    txn = db.session.get(Transaction, txn_id)
+    if txn is None:
+        abort(404)
+
+    db.session.delete(txn)
+    db.session.commit()
+    flash("Transaction deleted.", "info")
+    return redirect(request.referrer or url_for("finance.transactions_list"))
