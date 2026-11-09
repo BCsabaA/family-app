@@ -6,6 +6,10 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [5.0.1] - 2026-11-09
+### Fixed
+- Added automatic schema migration in `ensure_schema_upgrades()` for `core_users.default_wallet_id` foreign key column on existing PostgreSQL deployments.
+
 ## [5.0.0] - 2026-11-09
 ### Added
 - Completed the **Family Finance (`fin_`)** major milestone (`v5.0.0`).

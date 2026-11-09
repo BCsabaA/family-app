@@ -80,15 +80,26 @@ def ensure_schema_upgrades() -> None:
     """Safely apply non-destructive column additions to existing database tables."""
     try:
         inspector = inspect(db.engine)
-        if "inv_items" in inspector.get_table_names():
+        tables = set(inspector.get_table_names())
+
+        if "inv_items" in tables:
             columns = {col["name"] for col in inspector.get_columns("inv_items")}
             if "is_stocked" not in columns:
                 db.session.execute(
                     text("ALTER TABLE inv_items ADD COLUMN is_stocked BOOLEAN NOT NULL DEFAULT TRUE")
                 )
                 db.session.commit()
+
+        if "core_users" in tables:
+            user_columns = {col["name"] for col in inspector.get_columns("core_users")}
+            if "default_wallet_id" not in user_columns:
+                db.session.execute(
+                    text("ALTER TABLE core_users ADD COLUMN default_wallet_id INTEGER REFERENCES fin_wallets(id) ON DELETE SET NULL")
+                )
+                db.session.commit()
     except Exception:
         db.session.rollback()
+
 
 
 def ensure_initial_admin() -> User | None:
