@@ -14,6 +14,7 @@ from app.models.finance import (
 )
 from app.models.user import User
 from app.models.inventory import InventoryCategory
+from app.services.finance_service import create_transaction
 
 
 def test_finance_core_app_seeded(app):
