@@ -6,6 +6,13 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [5.4.0] - 2026-11-10
+### Added
+- Integrated **Shopping Cart Checkout with Family Finance** (`/shopping/lists/<id>/checkout`).
+- Added wallet selection, receipt total input, and foreign-currency wallet deduction override in the Shopping Checkout modal.
+- Implemented automatic `Payee` resolution from the active `Store` and automatic multi-category `TransactionSplit` generation when item unit prices match the checkout total.
+- Added end-to-end integration test verifying simultaneous Inventory putaway and split Finance expense recording (`tests/test_shopping.py`).
+
 ## [5.3.0] - 2026-11-09
 ### Added
 - Added Desktop Finance Pulse widget displaying real-time multi-currency liquid net worth (operational vs. savings).

@@ -492,7 +492,7 @@
 </div>
 {% endfor %}
 
-<!-- Checkout & Inventory Putaway Modal -->
+<!-- Checkout, Inventory Putaway & Finance Expense Modal -->
 <div class="modal fade" id="checkoutModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
@@ -504,18 +504,59 @@
                 <div class="modal-body">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="next" value="{{ request.full_path }}">
-                    <p class="small opacity-75">
-                        Items marked as <strong>Stocked</strong> will be automatically received into their default Inventory Bin.
-                        Select a fallback bin below for any stocked item that does not have a default bin assigned yet:
-                    </p>
-                    <div class="mb-3">
-                        <label class="form-label small">Fallback Storage Bin <span class="opacity-50">(for stocked items without default bin)</span></label>
-                        <select class="form-select" name="fallback_bin_id">
+                    {% if selected_store_id %}
+                        <input type="hidden" name="store_id" value="{{ selected_store_id }}">
+                    {% endif %}
+
+                    <!-- 1. Inventory Putaway Section -->
+                    <div class="mb-3 pb-3 border-bottom border-secondary">
+                        <label class="form-label small fw-bold text-info">
+                            <i class="bi bi-box-seam me-1"></i>1. Inventory Putaway (Raktári elhelyezés)
+                        </label>
+                        <p class="small opacity-75 mb-2">
+                            Fallback bin for <strong>Stocked</strong> items without a default bin:
+                        </p>
+                        <select class="form-select form-select-sm" name="fallback_bin_id">
                             <option value="">— Use Item's Default Bin —</option>
                             {% for b in bins %}
                                 <option value="{{ b.id }}">{{ b.location.name }} &gt; {{ b.name }}</option>
                             {% endfor %}
                         </select>
+                    </div>
+
+                    <!-- 2. Finance Expense Logging Section -->
+                    <div>
+                        <label class="form-label small fw-bold text-success">
+                            <i class="bi bi-wallet2 me-1"></i>2. Finance Expense (Pénzügyi könyvelés - opcionális)
+                        </label>
+                        <div class="mb-2">
+                            <label class="form-label small mb-1">Pay from Wallet (Zseb)</label>
+                            <select class="form-select form-select-sm" name="wallet_id">
+                                <option value="">— Do Not Record Finance Transaction —</option>
+                                {% for w in wallets %}
+                                    <option value="{{ w.id }}" {% if current_user.default_wallet_id == w.id %}selected{% endif %}>
+                                        {{ w.name }} ({{ w.currency_code }})
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <label class="form-label small mb-1">
+                                    Receipt Total ({{ selected_store.currency_code if selected_store else 'Receipt' }})
+                                </label>
+                                <input type="number" step="0.01" min="0" class="form-control form-control-sm" name="paid_amount" value="{{ cart_estimated_total if cart_estimated_total and cart_estimated_total > 0 else '' }}" placeholder="e.g. 12500">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small mb-1">
+                                    Wallet Deducted <span class="opacity-50">(if FX)</span>
+                                </label>
+                                <input type="number" step="0.01" min="0" class="form-control form-control-sm" name="wallet_amount" placeholder="Optional override">
+                            </div>
+                        </div>
+                        <div class="small opacity-50 mt-1">
+                            If item unit prices match the receipt total, category splits are generated automatically!
+                        </div>
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">

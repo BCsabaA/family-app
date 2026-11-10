@@ -385,3 +385,94 @@ def test_in_store_shopping_list_workflow_edit_and_checkout_routes(client, app):
     assert batch is not None
     assert batch.quantity == Decimal("5")
 
+def test_shopping_checkout_creates_finance_transaction_with_auto_splits(client, app):
+    """Verify v5.4.0 checkout records Inventory batches AND a split Finance transaction."""
+    from app.models.finance import Payee, Transaction, Wallet
+    from app.services.finance_service import get_wallet_current_balance
+
+    ensure_default_apps()
+    ensure_default_units()
+    ensure_currencies_and_countries()
+
+    admin = User(username="chk_fin_admin", display_name="Checkout Fin Admin", is_admin=True)
+    admin.set_password("pass123")
+    loc = InventoryLocation(code="GAR2", name="Garage Storage")
+    bin_obj = InventoryBin(location=loc, name="Main Shelf")
+    cat_food = InventoryCategory(name="Groceries Checkout", color_code="#198754")
+    cat_chem = InventoryCategory(name="Household Checkout", color_code="#0dcaf0")
+    wallet = Wallet(name="Family Card HUF", currency_code="HUF", initial_balance=Decimal("100000.00"), owner=admin)
+    db.session.add_all([admin, loc, bin_obj, cat_food, cat_chem, wallet])
+    db.session.commit()
+
+    store_hu = create_store(code="LIDL-HU", name="Lidl Magyarország", country_code="HU")
+    unit_pcs = db.session.scalar(db.select(InventoryUnit).filter_by(code="pcs"))
+
+    bread = InventoryItem(
+        name="Artisan Bread",
+        category_id=cat_food.id,
+        unit_id=unit_pcs.id,
+        is_stocked=False,
+    )
+    soap = InventoryItem(
+        name="Liquid Soap",
+        category_id=cat_chem.id,
+        unit_id=unit_pcs.id,
+        is_stocked=True,
+        default_bin_id=bin_obj.id,
+    )
+    db.session.add_all([bread, soap])
+    db.session.commit()
+
+    slist = ShoppingList(name="Lidl Weekly Run", default_store_id=store_hu.id)
+    db.session.add(slist)
+    db.session.flush()
+
+    # 2x Bread @ 1000 HUF = 2000 HUF (Groceries)
+    # 1x Soap @ 1500 HUF = 1500 HUF (Household)
+    l1 = ShoppingListItem(
+        list_id=slist.id,
+        item_id=bread.id,
+        planned_quantity=Decimal("2"),
+        unit_price=Decimal("1000.00"),
+        status="IN_CART",
+    )
+    l2 = ShoppingListItem(
+        list_id=slist.id,
+        item_id=soap.id,
+        planned_quantity=Decimal("1"),
+        unit_price=Decimal("1500.00"),
+        status="IN_CART",
+    )
+    db.session.add_all([l1, l2])
+    db.session.commit()
+
+    client.post("/login", data={"username": "chk_fin_admin", "password": "pass123"})
+
+    resp = client.post(
+        f"/shopping/lists/{slist.id}/checkout",
+        data={
+            "wallet_id": str(wallet.id),
+            "store_id": str(store_hu.id),
+            "paid_amount": "3500.00",
+        },
+        follow_redirects=True,
+    )
+    assert resp.status_code == 200
+    assert b"Finance expense recorded!" in resp.data
+
+    # Verify wallet balance decreased by 3500 HUF
+    assert get_wallet_current_balance(wallet.id) == Decimal("96500.00")
+
+    # Verify Payee was auto-created and linked to store
+    payee = db.session.scalar(db.select(Payee).filter_by(store_id=store_hu.id))
+    assert payee is not None
+    assert payee.name == "Lidl Magyarország"
+
+    # Verify Transaction and its 2 automatic category splits
+    txn = db.session.scalar(db.select(Transaction).filter_by(source_wallet_id=wallet.id))
+    assert txn is not None
+    assert txn.total_amount == Decimal("3500.00")
+    assert txn.is_split is True
+    assert txn.is_pending_review is False
+    assert len(txn.splits) == 2
+

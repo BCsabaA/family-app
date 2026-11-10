@@ -424,12 +424,12 @@ def import_low_stock_to_list(list_id: int) -> list[ShoppingListItem]:
 def checkout_cart_items(
     list_id: int,
     fallback_bin_id: int | None = None,
-) -> dict[str, int]:
-    """
-    Complete checkout for all IN_CART items on a shopping list:
-    - Stocked items (`item.is_stocked == True`) are received into Inventory (`item.default_bin_id` or `fallback_bin_id`).
-    - Non-stocked items (`item.is_stocked == False`) are marked PURCHASED without inventory receipt.
-    """
+    wallet_id: int | None = None,
+    store_id: int | None = None,
+    paid_amount: Decimal | float | str | None = None,
+    wallet_amount: Decimal | float | str | None = None,
+) -> dict:
+    """Process all IN_CART items: put away stocked items into Inventory and optionally record a Finance expense."""
     slist = db.session.get(ShoppingList, list_id)
     if not slist:
         raise ShoppingServiceError("Shopping list not found.")
@@ -438,27 +438,45 @@ def checkout_cart_items(
         db.select(ShoppingListItem).filter_by(list_id=list_id, status="IN_CART")
     ).all()
 
+    if not in_cart_lines:
+        raise ShoppingServiceError("No items in cart to checkout.")
+
     stocked_count = 0
     non_stocked_count = 0
 
+    # Track category subtotals for automatic Finance splits: {inv_category_id: Decimal}
+    cat_subtotals: dict[int | None, Decimal] = {}
+    calculated_total = Decimal("0.00")
+
     for line in in_cart_lines:
-        qty = line.purchased_quantity or line.planned_quantity
-        if line.item.is_stocked:
-            target_bin_id = line.item.default_bin_id or fallback_bin_id
+        qty = (
+            Decimal(str(line.purchased_quantity))
+            if line.purchased_quantity is not None and line.purchased_quantity > 0
+            else Decimal(str(line.planned_quantity))
+        )
+        line.purchased_quantity = qty
+
+        if line.unit_price is not None and Decimal(str(line.unit_price)) > 0:
+            line_cost = (qty * Decimal(str(line.unit_price))).quantize(Decimal("0.01"))
+            calculated_total += line_cost
+            inv_cat_id = line.item.category_id
+            cat_subtotals[inv_cat_id] = cat_subtotals.get(inv_cat_id, Decimal("0.00")) + line_cost
+
+        item = line.item
+        if item.is_stocked:
+            target_bin_id = item.default_bin_id or fallback_bin_id
             if not target_bin_id:
                 raise ShoppingServiceError(
-                    f"Stocked item '{line.item.name}' has no default storage bin; please select a fallback target bin for checkout."
+                    f"Stocked item '{item.name}' has no default storage bin and no fallback bin was selected."
                 )
-            try:
-                receive_stock(
-                    item_id=line.item_id,
-                    bin_id=target_bin_id,
-                    quantity=qty,
-                    unit_cost=line.unit_price,
-                    note=f"Shopping Checkout ({slist.name})",
-                )
-            except InventoryServiceError as exc:
-                raise ShoppingServiceError(str(exc)) from exc
+
+            receive_stock(
+                item_id=item.id,
+                bin_id=target_bin_id,
+                quantity=qty,
+                unit_cost=line.unit_price,
+                note=f"Shopping list checkout: {slist.name}",
+            )
             stocked_count += 1
         else:
             non_stocked_count += 1
@@ -466,11 +484,84 @@ def checkout_cart_items(
         line.status = "PURCHASED"
         line.checked_at = datetime.now(timezone.utc)
 
+    # Optional Finance Transaction Recording
+    created_txn_id = None
+    if wallet_id:
+        from app.models.finance import FinanceCategory, Payee, Wallet
+        from app.services.finance_service import (
+            create_transaction,
+            sync_inventory_categories_to_finance,
+        )
+
+        wallet = db.session.get(Wallet, wallet_id)
+        if not wallet:
+            raise ShoppingServiceError("Selected payment wallet not found.")
+
+        final_total = (
+            Decimal(str(paid_amount)).quantize(Decimal("0.01"))
+            if paid_amount is not None and str(paid_amount).strip() != "" and Decimal(str(paid_amount)) > 0
+            else calculated_total
+        )
+
+        if final_total > 0:
+            # Resolve store & payee
+            eff_store_id = store_id or slist.default_store_id
+            store = db.session.get(Store, eff_store_id) if eff_store_id else None
+            txn_currency = store.currency_code if store else wallet.currency_code
+
+            payee_id = None
+            if store:
+                payee = db.session.scalar(db.select(Payee).filter_by(store_id=store.id))
+                if not payee:
+                    payee = db.session.scalar(db.select(Payee).filter_by(name=store.name))
+                if not payee:
+                    payee = Payee(
+                        name=store.name,
+                        category_type="MERCHANT",
+                        store_id=store.id,
+                    )
+                    db.session.add(payee)
+                    db.session.flush()
+                payee_id = payee.id
+
+            # Build automatic splits if item prices were provided and match final_total
+            splits_payload = None
+            if calculated_total > 0 and None not in cat_subtotals:
+                sync_inventory_categories_to_finance()
+                temp_splits = []
+                for inv_cat_id, sub_amt in cat_subtotals.items():
+                    fin_cat = db.session.scalar(
+                        db.select(FinanceCategory).filter_by(inv_category_id=inv_cat_id)
+                    )
+                    if fin_cat and sub_amt > 0:
+                        temp_splits.append({
+                            "category_id": fin_cat.id,
+                            "amount": sub_amt,
+                            "description": f"Checkout: {slist.name}",
+                        })
+
+                # Adjust or accept splits if they cover the categories
+                splits_sum = sum(s["amount"] for s in temp_splits)
+                if temp_splits and abs(splits_sum - final_total) <= Decimal("0.01"):
+                    splits_payload = temp_splits
+
+            txn = create_transaction(
+                transaction_type="EXPENSE",
+                total_amount=final_total,
+                currency_code=txn_currency,
+                source_wallet_id=wallet.id,
+                payee_id=payee_id,
+                description=f"Shopping Checkout: {slist.name}",
+                wallet_amount=wallet_amount,
+                splits=splits_payload,
+            )
+            created_txn_id = txn.id
+
     db.session.commit()
     return {
         "stocked_to_inventory": stocked_count,
         "completed_non_stocked": non_stocked_count,
-        "total_checked_out": stocked_count + non_stocked_count,
+        "finance_transaction_id": created_txn_id,
     }
 
 def update_store(

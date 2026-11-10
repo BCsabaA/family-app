@@ -36,6 +36,7 @@ from app.services.shopping_service import (
     update_shopping_list_item,
     update_store,
 )
+from app.models.finance import Wallet
 
 
 def _redirect_back(default_endpoint: str = "shopping.lists_workspace", **kwargs):
@@ -297,6 +298,14 @@ def edit_catalog_item_route(item_id: int):
 @require_permission("shopping", "READ")
 def lists_workspace():
     """Render interactive In-Store Shopping Lists workspace with store aisle routing and filters."""
+    in_cart_count = sum(1 for d in decorated_items if d["line"].status == "IN_CART")
+    needed_count = sum(1 for d in decorated_items if d["line"].status == "NEEDED")
+    cart_estimated_total = sum(
+        (d["line"].planned_quantity * d["line"].unit_price)
+        for d in decorated_items
+        if d["line"].status == "IN_CART" and d["line"].unit_price is not None
+    )
+
     active_lists = db.session.scalars(
         db.select(ShoppingList)
         .filter_by(status="ACTIVE")
@@ -356,6 +365,10 @@ def lists_workspace():
     ).all()
     low_stock_count = len(get_low_stock_alerts())
 
+    wallets = db.session.scalars(
+        db.select(Wallet).filter_by(is_active=True).order_by(Wallet.name.asc())
+    ).all()
+
     return render_template(
         "shopping/lists.html",
         active_lists=active_lists,
@@ -375,6 +388,8 @@ def lists_workspace():
         bins=bins,
         tags=tags,
         low_stock_count=low_stock_count,
+        wallets=wallets,
+        cart_estimated_total=cart_estimated_total,
     )
 
 
@@ -557,16 +572,29 @@ def import_low_stock_route(list_id: int):
 @shopping_bp.route("/lists/<int:list_id>/checkout", methods=["POST"])
 @require_permission("shopping", "WRITE")
 def checkout_list_route(list_id: int):
-    """Checkout all IN_CART items (automatically receives stocked items into Inventory bins)."""
+    """Checkout all IN_CART items (receives stocked items into Inventory and optionally logs Finance expense)."""
     try:
         fallback_bin_id = request.form.get("fallback_bin_id", type=int) or None
-        summary = checkout_cart_items(list_id=list_id, fallback_bin_id=fallback_bin_id)
+        wallet_id = request.form.get("wallet_id", type=int) or None
+        store_id = request.form.get("store_id", type=int) or None
+        paid_amount = request.form.get("paid_amount", "").strip() or None
+        wallet_amount = request.form.get("wallet_amount", "").strip() or None
+
+        summary = checkout_cart_items(
+            list_id=list_id,
+            fallback_bin_id=fallback_bin_id,
+            wallet_id=wallet_id,
+            store_id=store_id,
+            paid_amount=paid_amount,
+            wallet_amount=wallet_amount,
+        )
+        fin_msg = " + Finance expense recorded!" if summary.get("finance_transaction_id") else "."
         flash(
             f"Checkout complete: {summary['stocked_to_inventory']} stocked item(s) received into Inventory, "
-            f"{summary['completed_non_stocked']} non-stocked item(s) completed.",
+            f"{summary['completed_non_stocked']} non-stocked item(s) completed{fin_msg}",
             "success",
         )
-    except ShoppingServiceError as exc:
+    except (ShoppingServiceError, ValueError) as exc:
         flash(f"Checkout failed: {exc}", "danger")
 
     return _redirect_back("shopping.lists_workspace", list_id=list_id)
