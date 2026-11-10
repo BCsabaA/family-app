@@ -37,6 +37,8 @@ from app.services.shopping_service import (
     update_store,
 )
 from app.models.finance import Wallet
+from app.services.finance_service import sync_stores_to_payees
+from app.models.finance import Payee
 
 
 def _redirect_back(default_endpoint: str = "shopping.lists_workspace", **kwargs):
@@ -98,6 +100,11 @@ def add_store():
             icon_class=icon_class,
         )
         flash(f"Store '{store.name}' ({store.code}) created successfully.", "success")
+        # Auto-sync to Payees
+        sync_stores_to_payees()
+
+        flash(f"Created store '{store.name}'.", "success")
+
     except (ShoppingServiceError, ValueError) as exc:
         flash(f"Could not create store: {exc}", "danger")
 
@@ -139,6 +146,13 @@ def edit_store(store_id: int):
             inline_tag_names=inline_tags,
         )
         flash(f"Updated store '{store.name}'.", "success")
+        # Update linked Payee if exists
+        linked_payee = db.session.scalar(db.select(Payee).filter_by(store_id=store.id))
+        if linked_payee:
+            linked_payee.name = store.name[:120]
+
+        flash(f"Updated store '{store.name}'.", "success")
+        
     except (ShoppingServiceError, ValueError) as exc:
         flash(f"Could not update store: {exc}", "danger")
 

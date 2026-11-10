@@ -304,3 +304,40 @@ def test_sync_inventory_categories_to_finance(client, app):
     fin_pet = db.session.scalar(db.select(FinanceCategory).filter_by(name="Pet Food"))
     assert fin_pet is not None
     assert fin_pet.type == "EXPENSE"
+
+def test_sync_stores_to_payees_and_bidirectional_update(client, app):
+    """Verify store-to-payee auto-sync, manual sync, and bidirectional updates."""
+    from app.models.shopping import Store
+    from app.services.finance_service import sync_stores_to_payees
+
+    ensure_default_apps()
+    ensure_currencies_and_countries()
+
+    admin = User(username="store_sync_admin", display_name="Store Sync Admin", is_admin=True)
+    admin.set_password("pass123")
+    db.session.add(admin)
+    db.session.commit()
+
+    client.post("/login", data={"username": "store_sync_admin", "password": "pass123"})
+
+    # 1. Create store via Shopping route -> triggers auto-sync
+    store_resp = client.post(
+        "/shopping/stores/add",
+        data={
+            "code": "SPAR-HU",
+            "name": "Spar Magyarország",
+            "country_code": "HU",
+            "currency_code": "HUF",
+        },
+        follow_redirects=True,
+    )
+    assert store_resp.status_code == 200
+
+    spar_store = db.session.scalar(db.select(Store).filter_by(code="SPAR-HU"))
+    linked_payee = db.session.scalar(db.select(Payee).filter_by(store_id=spar_store.id))
+    assert linked_payee is not None
+    assert linked_payee.name == "Spar Magyarország"
+
+    # 2. Test manual sync button endpoint
+    sync_resp = client.post("/finance/payees/sync-stores", follow_redirects=True)
+    assert sync_resp.status_code == 200

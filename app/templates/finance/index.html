@@ -33,6 +33,12 @@
             <button type="button" class="btn btn-sm btn-primary px-3 py-2 fw-semibold" data-bs-toggle="modal" data-bs-target="#addPayeeModal">
                 <i class="bi bi-building me-1"></i> New Payee
             </button>
+            <form method="POST" action="{{ url_for('finance.sync_stores') }}" class="m-0">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-outline-primary px-3 py-2 fw-semibold" title="Import missing stores into payees">
+                    <i class="bi bi-building-add me-1"></i> Sync Stores
+                </button>
+            </form>
             <button type="button" class="btn btn-sm btn-outline-light px-3 py-2 fw-semibold" data-bs-toggle="modal" data-bs-target="#addCategoryModal">
                 <i class="bi bi-tag me-1"></i> New Category
             </button>

@@ -6,6 +6,13 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [5.5.0] - 2026-11-10
+### Added
+- Added automatic and manual synchronization from Shopping `Store` to Finance `Payee` (`sync_stores_to_payees`).
+- Adding or editing stores in the Shopping module automatically creates or updates linked merchant payees.
+- Added `Sync Stores` button (`/finance/payees/sync-stores`) on the Finance dashboard.
+- Added integration test verifying store-to-payee synchronization (`tests/test_finance.py`).
+
 ## [5.4.1] - 2026-11-10
 ### Fixed
 - Fixed `UnboundLocalError` for `decorated_items` in `shopping.lists_workspace` route.

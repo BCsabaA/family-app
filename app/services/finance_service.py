@@ -14,6 +14,7 @@ from app.models.finance import (
     Wallet,
 )
 from app.models.inventory import InventoryCategory
+from app.models.shopping import Store
 
 
 class FinanceServiceError(Exception):
@@ -400,6 +401,42 @@ def sync_inventory_categories_to_finance() -> list[FinanceCategory]:
             )
             db.session.add(new_cat)
             created.append(new_cat)
+
+    db.session.commit()
+    return created
+
+def sync_stores_to_payees() -> list[Payee]:
+    """Import missing Stores into Payee records (MERCHANT type) and link them."""
+    stores = db.session.scalars(db.select(Store).filter_by(is_active=True)).all()
+    created: list[Payee] = []
+
+    for store in stores:
+        # Check if already linked by store_id
+        existing_by_store = db.session.scalar(
+            db.select(Payee).filter_by(store_id=store.id)
+        )
+        if existing_by_store:
+            # Ensure name matches
+            if existing_by_store.name != store.name:
+                existing_by_store.name = store.name[:120]
+            continue
+
+        # Check if payee exists with the same name
+        existing_by_name = db.session.scalar(
+            db.select(Payee).filter_by(name=store.name)
+        )
+        if existing_by_name:
+            existing_by_name.store_id = store.id
+            existing_by_name.category_type = "MERCHANT"
+            created.append(existing_by_name)
+        else:
+            new_payee = Payee(
+                name=store.name[:120],
+                category_type="MERCHANT",
+                store_id=store.id,
+            )
+            db.session.add(new_payee)
+            created.append(new_payee)
 
     db.session.commit()
     return created
