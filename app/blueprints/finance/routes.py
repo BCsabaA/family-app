@@ -585,7 +585,7 @@ def edit_transaction(txn_id: int):
 
     try:
         transaction_type = request.form.get("transaction_type", "EXPENSE")
-        total_amount = request.form.get("total_amount", "0")
+        total_amount = request.form.get("total_amount", "0") or "0"
         currency_code = request.form.get("currency_code", "HUF")
         transaction_date = request.form.get("transaction_date") or None
         source_wallet_id = request.form.get("source_wallet_id", type=int) or None
@@ -596,8 +596,6 @@ def edit_transaction(txn_id: int):
         exchange_rate = request.form.get("exchange_rate", "") or None
 
         amount = Decimal(str(total_amount))
-        if amount <= 0:
-            raise FinanceServiceError("Transaction amount must be greater than zero.")
 
         # Parse splits
         splits = []
@@ -606,11 +604,14 @@ def edit_transaction(txn_id: int):
         notes = request.form.getlist("split_description")
 
         split_total = Decimal("0.00")
+        has_zero_split = False
         for i in range(len(cat_ids)):
             if i < len(amounts) and amounts[i].strip():
                 s_amt = Decimal(str(amounts[i]))
-                if s_amt <= 0:
-                    raise FinanceServiceError("Split amounts must be greater than zero.")
+                if s_amt < 0:
+                    raise FinanceServiceError("Split amounts cannot be negative.")
+                if s_amt == 0:
+                    has_zero_split = True
                 split_total += s_amt
                 splits.append({
                     "category_id": cat_ids[i],
@@ -618,7 +619,14 @@ def edit_transaction(txn_id: int):
                     "description": notes[i] if i < len(notes) else None,
                 })
 
-        if splits and abs(split_total - amount) > Decimal("0.01"):
+        # If total_amount was 0 (e.g. from a pending checkout) and splits were priced, auto-calculate total_amount!
+        if amount == 0 and split_total > 0:
+            amount = split_total
+
+        if amount <= 0 and not has_zero_split:
+            raise FinanceServiceError("Transaction amount must be greater than zero.")
+
+        if splits and not has_zero_split and abs(split_total - amount) > Decimal("0.01"):
             raise FinanceServiceError(
                 f"Split amounts total ({split_total}) does not match transaction total amount ({amount})."
             )
@@ -634,7 +642,7 @@ def edit_transaction(txn_id: int):
         txn.wallet_amount = Decimal(str(wallet_amount)) if wallet_amount is not None and str(wallet_amount).strip() != "" else None
         txn.exchange_rate = Decimal(str(exchange_rate)) if exchange_rate is not None and str(exchange_rate).strip() != "" else None
         txn.is_split = bool(splits and len(splits) > 1)
-        txn.is_pending_review = not bool(splits)
+        txn.is_pending_review = (not bool(splits)) or has_zero_split or amount == 0
 
         # Replace existing splits
         for sp in list(txn.splits):
@@ -657,4 +665,3 @@ def edit_transaction(txn_id: int):
         flash(f"Could not update transaction: {exc}", "danger")
 
     return redirect(url_for("finance.transactions_list"))
-

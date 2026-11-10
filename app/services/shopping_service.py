@@ -444,9 +444,9 @@ def checkout_cart_items(
     stocked_count = 0
     non_stocked_count = 0
 
-    # Track category subtotals for automatic Finance splits: {inv_category_id: Decimal}
     cat_subtotals: dict[int | None, Decimal] = {}
     calculated_total = Decimal("0.00")
+    all_lines_priced = True
 
     for line in in_cart_lines:
         qty = (
@@ -461,6 +461,8 @@ def checkout_cart_items(
             calculated_total += line_cost
             inv_cat_id = line.item.category_id
             cat_subtotals[inv_cat_id] = cat_subtotals.get(inv_cat_id, Decimal("0.00")) + line_cost
+        else:
+            all_lines_priced = False
 
         item = line.item
         if item.is_stocked:
@@ -503,59 +505,89 @@ def checkout_cart_items(
             else calculated_total
         )
 
-        if final_total > 0:
-            # Resolve store & payee
-            eff_store_id = store_id or slist.default_store_id
-            store = db.session.get(Store, eff_store_id) if eff_store_id else None
-            txn_currency = store.currency_code if store else wallet.currency_code
+        # Resolve store & payee
+        eff_store_id = store_id or slist.default_store_id
+        store = db.session.get(Store, eff_store_id) if eff_store_id else None
+        txn_currency = store.currency_code if store else wallet.currency_code
 
-            payee_id = None
-            if store:
-                payee = db.session.scalar(db.select(Payee).filter_by(store_id=store.id))
-                if not payee:
-                    payee = db.session.scalar(db.select(Payee).filter_by(name=store.name))
-                if not payee:
-                    payee = Payee(
-                        name=store.name,
-                        category_type="MERCHANT",
-                        store_id=store.id,
-                    )
-                    db.session.add(payee)
-                    db.session.flush()
-                payee_id = payee.id
+        payee_id = None
+        if store:
+            payee = db.session.scalar(db.select(Payee).filter_by(store_id=store.id))
+            if not payee:
+                payee = db.session.scalar(db.select(Payee).filter_by(name=store.name))
+            if not payee:
+                payee = Payee(
+                    name=store.name,
+                    category_type="MERCHANT",
+                    store_id=store.id,
+                )
+                db.session.add(payee)
+                db.session.flush()
+            payee_id = payee.id
 
-            # Build automatic splits if item prices were provided and match final_total
-            splits_payload = None
-            if calculated_total > 0 and None not in cat_subtotals:
-                sync_inventory_categories_to_finance()
-                temp_splits = []
-                for inv_cat_id, sub_amt in cat_subtotals.items():
+        # Ensure all inventory categories have a FinanceCategory pair
+        sync_inventory_categories_to_finance()
+
+        # Fallback category if an item on the shopping list had no inventory category
+        fallback_fin_cat = db.session.scalar(
+            db.select(FinanceCategory).filter_by(type="EXPENSE").order_by(FinanceCategory.id.asc())
+        )
+        if not fallback_fin_cat:
+            fallback_fin_cat = FinanceCategory(name="General Shopping", type="EXPENSE", color_code="#0d6efd")
+            db.session.add(fallback_fin_cat)
+            db.session.flush()
+
+        splits_payload = []
+        is_pending = False
+
+        # Case A: All items had unit prices and match final_total -> finalized category splits
+        if all_lines_priced and calculated_total > 0 and None not in cat_subtotals and abs(calculated_total - final_total) <= Decimal("0.01"):
+            for inv_cat_id, sub_amt in cat_subtotals.items():
+                fin_cat = db.session.scalar(
+                    db.select(FinanceCategory).filter_by(inv_category_id=inv_cat_id)
+                ) or fallback_fin_cat
+                if sub_amt > 0:
+                    splits_payload.append({
+                        "category_id": fin_cat.id,
+                        "amount": sub_amt,
+                        "description": f"Checkout: {slist.name}",
+                    })
+            is_pending = False
+        else:
+            # Case B: Items lack prices or need manual detailing in Finance -> create 1 split line per cart item as PENDING
+            is_pending = True
+            for line in in_cart_lines:
+                fin_cat = None
+                if line.item.category_id:
                     fin_cat = db.session.scalar(
-                        db.select(FinanceCategory).filter_by(inv_category_id=inv_cat_id)
+                        db.select(FinanceCategory).filter_by(inv_category_id=line.item.category_id)
                     )
-                    if fin_cat and sub_amt > 0:
-                        temp_splits.append({
-                            "category_id": fin_cat.id,
-                            "amount": sub_amt,
-                            "description": f"Checkout: {slist.name}",
-                        })
+                fin_cat = fin_cat or fallback_fin_cat
 
-                # Adjust or accept splits if they cover the categories
-                splits_sum = sum(s["amount"] for s in temp_splits)
-                if temp_splits and abs(splits_sum - final_total) <= Decimal("0.01"):
-                    splits_payload = temp_splits
+                qty = line.purchased_quantity or line.planned_quantity
+                line_amt = (
+                    (Decimal(str(qty)) * Decimal(str(line.unit_price))).quantize(Decimal("0.01"))
+                    if line.unit_price is not None and Decimal(str(line.unit_price)) > 0
+                    else Decimal("0.00")
+                )
+                splits_payload.append({
+                    "category_id": fin_cat.id,
+                    "amount": line_amt,
+                    "description": f"{line.item.name} ({qty} {line.item.unit.code})",
+                })
 
-            txn = create_transaction(
-                transaction_type="EXPENSE",
-                total_amount=final_total,
-                currency_code=txn_currency,
-                source_wallet_id=wallet.id,
-                payee_id=payee_id,
-                description=f"Shopping Checkout: {slist.name}",
-                wallet_amount=wallet_amount,
-                splits=splits_payload,
-            )
-            created_txn_id = txn.id
+        txn = create_transaction(
+            transaction_type="EXPENSE",
+            total_amount=final_total,
+            currency_code=txn_currency,
+            source_wallet_id=wallet.id,
+            payee_id=payee_id,
+            description=f"Shopping Checkout: {slist.name}",
+            wallet_amount=wallet_amount,
+            splits=splits_payload,
+            is_pending_override=is_pending,
+        )
+        created_txn_id = txn.id
 
     db.session.commit()
     return {

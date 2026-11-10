@@ -82,14 +82,15 @@ def create_transaction(
     splits: list[dict] | None = None,
     tag_ids: list[int] | None = None,
     inline_tag_names: str | list[str] | None = None,
+    is_pending_override: bool | None = None,
 ) -> Transaction:
-    """Create a new financial transaction (EXPENSE, INCOME, TRANSFER) with optional splits and validation."""
+    """Create a new financial transaction (EXPENSE, INCOME, TRANSFER) with optional splits and pending support."""
     t_type = (transaction_type or "").strip().upper()
     if t_type not in {"EXPENSE", "INCOME", "TRANSFER"}:
         raise FinanceServiceError(f"Invalid transaction type '{transaction_type}'.")
 
-    amount = Decimal(str(total_amount))
-    if amount <= 0:
+    amount = Decimal(str(total_amount or 0))
+    if amount < 0 or (amount == 0 and not is_pending_override):
         raise FinanceServiceError("Transaction amount must be greater than zero.")
 
     # Validate wallets based on type
@@ -107,12 +108,15 @@ def create_transaction(
 
     # Validate splits if provided
     resolved_splits = []
+    has_zero_split = False
     if splits:
         split_total = Decimal("0.00")
         for sp in splits:
-            s_amt = Decimal(str(sp.get("amount", 0)))
-            if s_amt <= 0:
+            s_amt = Decimal(str(sp.get("amount", 0) or 0))
+            if s_amt < 0 or (s_amt == 0 and not is_pending_override):
                 raise FinanceServiceError("Split amounts must be greater than zero.")
+            if s_amt == 0:
+                has_zero_split = True
             split_total += s_amt
             resolved_splits.append({
                 "category_id": int(sp["category_id"]),
@@ -120,12 +124,17 @@ def create_transaction(
                 "description": sp.get("description"),
             })
 
-        if abs(split_total - amount) > Decimal("0.01"):
+        if not is_pending_override and abs(split_total - amount) > Decimal("0.01"):
             raise FinanceServiceError(
                 f"Split amounts total ({split_total}) does not match transaction total amount ({amount})."
             )
 
     from app.services.task_service import resolve_tags
+
+    if is_pending_override is not None:
+        pending_flag = bool(is_pending_override) or has_zero_split or amount == 0
+    else:
+        pending_flag = (not bool(resolved_splits)) or has_zero_split or amount == 0
 
     txn = Transaction(
         transaction_type=t_type,
@@ -139,7 +148,7 @@ def create_transaction(
         exchange_rate=Decimal(str(exchange_rate)) if exchange_rate is not None and str(exchange_rate).strip() != "" else None,
         description=description.strip()[:255] if description else None,
         is_split=bool(resolved_splits and len(resolved_splits) > 1),
-        is_pending_review=not bool(resolved_splits),
+        is_pending_review=pending_flag,
         user_id=_get_current_user_id(),
     )
     txn.tags = resolve_tags(tag_ids=tag_ids, inline_tag_names=inline_tag_names)

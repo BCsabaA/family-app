@@ -6,6 +6,13 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [5.6.1] - 2026-11-10
+### Fixed
+- Updated Shopping Cart Checkout (`checkout_cart_items`) to always create a pending multi-split Finance transaction when a wallet is selected, even when item unit prices and receipt total are omitted (`0.00`).
+- Pre-populated individual `TransactionSplit` lines per checked-out item with their corresponding linked `FinanceCategory` and item name/quantity description for effortless post-shopping price detailing.
+- Auto-selected the first active wallet in the Checkout modal when `default_wallet_id` is not set.
+- Enhanced `edit_transaction` to automatically calculate `total_amount` from split amounts when detailing a `0.00` pending transaction.
+
 ## [5.6.0] - 2026-11-10
 ### Added
 - Added complete **Finance Edit Suite**:

@@ -534,7 +534,7 @@
                             <select class="form-select form-select-sm" name="wallet_id">
                                 <option value="">— Do Not Record Finance Transaction —</option>
                                 {% for w in wallets %}
-                                    <option value="{{ w.id }}" {% if current_user.default_wallet_id == w.id %}selected{% endif %}>
+                                    <option value="{{ w.id }}" {% if (current_user.default_wallet_id and current_user.default_wallet_id == w.id) or (not current_user.default_wallet_id and loop.first) %}selected{% endif %}>
                                         {{ w.name }} ({{ w.currency_code }})
                                     </option>
                                 {% endfor %}
