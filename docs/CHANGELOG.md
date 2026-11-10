@@ -6,6 +6,11 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [5.4.1] - 2026-11-10
+### Fixed
+- Fixed `UnboundLocalError` for `decorated_items` in `shopping.lists_workspace` route.
+- Restored `"total_checked_out"` key in `checkout_cart_items()` summary dictionary for backward compatibility with existing service tests.
+
 ## [5.4.0] - 2026-11-10
 ### Added
 - Integrated **Shopping Cart Checkout with Family Finance** (`/shopping/lists/<id>/checkout`).

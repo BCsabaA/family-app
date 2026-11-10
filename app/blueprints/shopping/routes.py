@@ -298,14 +298,6 @@ def edit_catalog_item_route(item_id: int):
 @require_permission("shopping", "READ")
 def lists_workspace():
     """Render interactive In-Store Shopping Lists workspace with store aisle routing and filters."""
-    in_cart_count = sum(1 for d in decorated_items if d["line"].status == "IN_CART")
-    needed_count = sum(1 for d in decorated_items if d["line"].status == "NEEDED")
-    cart_estimated_total = sum(
-        (d["line"].planned_quantity * d["line"].unit_price)
-        for d in decorated_items
-        if d["line"].status == "IN_CART" and d["line"].unit_price is not None
-    )
-
     active_lists = db.session.scalars(
         db.select(ShoppingList)
         .filter_by(status="ACTIVE")
@@ -344,6 +336,11 @@ def lists_workspace():
 
     in_cart_count = sum(1 for d in decorated_items if d["line"].status == "IN_CART")
     needed_count = sum(1 for d in decorated_items if d["line"].status == "NEEDED")
+    cart_estimated_total = sum(
+        (d["line"].planned_quantity * d["line"].unit_price)
+        for d in decorated_items
+        if d["line"].status == "IN_CART" and d["line"].unit_price is not None
+    )
 
     stores = db.session.scalars(
         db.select(Store).filter_by(is_active=True).order_by(Store.name.asc())
@@ -363,11 +360,10 @@ def lists_workspace():
     tags = db.session.scalars(
         db.select(GlobalTag).filter_by(is_active=True).order_by(GlobalTag.name.asc())
     ).all()
-    low_stock_count = len(get_low_stock_alerts())
-
     wallets = db.session.scalars(
         db.select(Wallet).filter_by(is_active=True).order_by(Wallet.name.asc())
     ).all()
+    low_stock_count = len(get_low_stock_alerts())
 
     return render_template(
         "shopping/lists.html",
@@ -376,6 +372,7 @@ def lists_workspace():
         decorated_items=decorated_items,
         in_cart_count=in_cart_count,
         needed_count=needed_count,
+        cart_estimated_total=cart_estimated_total,
         stores=stores,
         selected_store_id=selected_store_id,
         selected_store=selected_store,
@@ -387,9 +384,8 @@ def lists_workspace():
         units=units,
         bins=bins,
         tags=tags,
-        low_stock_count=low_stock_count,
         wallets=wallets,
-        cart_estimated_total=cart_estimated_total,
+        low_stock_count=low_stock_count,
     )
 
 

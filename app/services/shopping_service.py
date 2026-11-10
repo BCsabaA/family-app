@@ -559,6 +559,7 @@ def checkout_cart_items(
 
     db.session.commit()
     return {
+        "total_checked_out": stocked_count + non_stocked_count,
         "stocked_to_inventory": stocked_count,
         "completed_non_stocked": non_stocked_count,
         "finance_transaction_id": created_txn_id,
