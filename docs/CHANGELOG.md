@@ -6,6 +6,12 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [5.6.3] - 2026-11-10
+### Fixed
+- Added global `@app.teardown_request` session cleanup and automatic transaction rollback in `app/__init__.py` to prevent broken SQLAlchemy sessions across Gunicorn workers.
+- Added global error handlers for `IntegrityError` and `OperationalError` with automatic connection pool disposal (`db.engine.dispose()`) and user-friendly flash messages instead of raw 500 Internal Server Error pages.
+- Tuned Gunicorn server in `docker-entrypoint.sh` to run with threaded workers (`--workers 2 --threads 4 --timeout 60`) and explicit stdout/stderr error logging.
+
 ## [5.6.2] - 2026-11-10
 ### Changed
 - Refined Shopping Cart Checkout (`checkout_cart_items`) to group checked-out items by `FinanceCategory` instead of creating one split row per item.
