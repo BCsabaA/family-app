@@ -665,3 +665,66 @@ def edit_transaction(txn_id: int):
         flash(f"Could not update transaction: {exc}", "danger")
 
     return redirect(url_for("finance.transactions_list"))
+
+@finance_bp.route("/recurring/<int:tmpl_id>/edit", methods=["POST"])
+@require_permission("finance", "WRITE")
+def edit_recurring(tmpl_id: int):
+    """Edit an existing recurring transaction template."""
+    tmpl = db.session.get(RecurringTransaction, tmpl_id)
+    if tmpl is None:
+        abort(404)
+
+    try:
+        title = request.form.get("title", "").strip()
+        transaction_type = request.form.get("transaction_type", "EXPENSE").strip().upper()
+        estimated_amount = request.form.get("estimated_amount", "0") or "0"
+        currency_code = request.form.get("currency_code", "HUF").strip().upper()
+        source_wallet_id = request.form.get("source_wallet_id", type=int) or None
+        target_wallet_id = request.form.get("target_wallet_id", type=int) or None
+        payee_id = request.form.get("payee_id", type=int) or None
+        category_id = request.form.get("category_id", type=int) or None
+        is_fixed = str(request.form.get("is_fixed_amount", "0")).lower() in ("1", "true", "on", "yes")
+        recurrence_rule = request.form.get("recurrence_rule", "MONTHLY").strip().upper()
+        day_of_month = request.form.get("day_of_month", 1, type=int)
+
+        if not title:
+            raise FinanceServiceError("Template title is required.")
+
+        amt = Decimal(str(estimated_amount))
+        if amt <= 0:
+            raise FinanceServiceError("Estimated amount must be greater than zero.")
+
+        tmpl.title = title[:120]
+        tmpl.transaction_type = transaction_type
+        tmpl.estimated_amount = amt
+        tmpl.currency_code = currency_code
+        tmpl.source_wallet_id = source_wallet_id
+        tmpl.target_wallet_id = target_wallet_id
+        tmpl.payee_id = payee_id
+        tmpl.category_id = category_id
+        tmpl.is_fixed_amount = is_fixed
+        tmpl.recurrence_rule = recurrence_rule
+        tmpl.day_of_month = max(1, min(31, int(day_of_month)))
+
+        db.session.commit()
+        flash(f"Updated recurring template '{tmpl.title}'.", "success")
+    except (FinanceServiceError, ValueError) as exc:
+        flash(f"Could not update recurring template: {exc}", "danger")
+
+    return redirect(url_for("finance.index"))
+
+
+@finance_bp.route("/recurring/<int:tmpl_id>/delete", methods=["POST"])
+@require_permission("finance", "WRITE")
+def delete_recurring(tmpl_id: int):
+    """Delete a recurring transaction template."""
+    tmpl = db.session.get(RecurringTransaction, tmpl_id)
+    if tmpl is None:
+        abort(404)
+
+    title = tmpl.title
+    db.session.delete(tmpl)
+    db.session.commit()
+    flash(f"Deleted recurring template '{title}'.", "info")
+    return redirect(url_for("finance.index"))
+

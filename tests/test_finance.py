@@ -402,3 +402,60 @@ def test_finance_edit_wallet_and_transaction(client, app):
     assert txn.total_amount == Decimal("5000.00")
     assert txn.description == "Updated grocery expense"
 
+def test_finance_recurring_edit_and_delete(client, app):
+    """Verify v5.7.0 recurring template edit and delete routes."""
+    from app.models.finance import RecurringTransaction
+
+    ensure_default_apps()
+    ensure_currencies_and_countries()
+
+    admin = User(username="rec_edit_admin", display_name="Rec Edit Admin", is_admin=True)
+    admin.set_password("pass123")
+    wallet = Wallet(name="Rec Account", currency_code="HUF", initial_balance=Decimal("100000.00"))
+    cat = FinanceCategory(name="Utilities", type="EXPENSE")
+    db.session.add_all([admin, wallet, cat])
+    db.session.commit()
+
+    client.post("/login", data={"username": "rec_edit_admin", "password": "pass123"})
+
+    client.post(
+        "/finance/recurring/add",
+        data={
+            "title": "Internet Bill",
+            "transaction_type": "EXPENSE",
+            "estimated_amount": "6500.00",
+            "currency_code": "HUF",
+            "source_wallet_id": str(wallet.id),
+            "category_id": str(cat.id),
+            "day_of_month": "10",
+        },
+        follow_redirects=True,
+    )
+    tmpl = db.session.scalar(db.select(RecurringTransaction).filter_by(title="Internet Bill"))
+    assert tmpl is not None
+
+    edit_resp = client.post(
+        f"/finance/recurring/{tmpl.id}/edit",
+        data={
+            "title": "Fiber Internet",
+            "transaction_type": "EXPENSE",
+            "estimated_amount": "7900.00",
+            "currency_code": "HUF",
+            "source_wallet_id": str(wallet.id),
+            "category_id": str(cat.id),
+            "recurrence_rule": "MONTHLY",
+            "day_of_month": "15",
+            "is_fixed_amount": "1",
+        },
+        follow_redirects=True,
+    )
+    assert edit_resp.status_code == 200
+    db.session.refresh(tmpl)
+    assert tmpl.title == "Fiber Internet"
+    assert tmpl.estimated_amount == Decimal("7900.00")
+    assert tmpl.day_of_month == 15
+
+    del_resp = client.post(f"/finance/recurring/{tmpl.id}/delete", follow_redirects=True)
+    assert del_resp.status_code == 200
+    assert db.session.get(RecurringTransaction, tmpl.id) is None
+
