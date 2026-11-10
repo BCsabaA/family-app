@@ -6,6 +6,12 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [5.3.0] - 2026-11-09
+### Added
+- Added Desktop Finance Pulse widget displaying real-time multi-currency liquid net worth (operational vs. savings).
+- Embedded monthly budget spending progress bar and pending review transaction alert badges directly on the desktop dashboard.
+- Added integration test for desktop finance widget permissions and rendering (`tests/test_desktop_rbac.py`).
+
 ## [5.2.1] - 2026-11-09
 ### Changed
 - Compacted Start menu popup by removing app names and text descriptions.

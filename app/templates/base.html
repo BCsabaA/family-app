@@ -136,7 +136,12 @@
         <div class="d-flex align-items-center justify-content-between">
             <!-- Left Side: Start Button with 2-Column Split Dropup Menu -->
             <div class="d-flex align-items-center gap-2">
-                                    <!-- Compact Two-column Start Menu Panel -->
+                <div class="dropup">
+                    <button class="btn btn-sm btn-primary d-flex align-items-center gap-2 px-3 py-1 rounded-pill fw-semibold shadow-sm" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="bi bi-grid-fill"></i>
+                        <span>Start</span>
+                    </button>
+                    <!-- Compact Two-column Start Menu Panel -->
                     <div class="dropdown-menu dropdown-menu-dark shadow-lg border-secondary p-3 mb-2" style="min-width: 290px; max-width: 330px; border-radius: 1rem;">
                         <div class="row g-0 align-items-stretch">
                             <!-- Left Column: User, System Navigation & Actions -->
@@ -191,9 +196,7 @@
                                     <a href="{{ app.target_url }}" 
                                        class="btn btn-sm d-inline-flex align-items-center justify-content-center p-0 rounded-3 position-relative text-decoration-none {% if is_active_app %}border border-light bg-light bg-opacity-25 shadow-sm{% else %}border border-transparent{% endif %}" 
                                        style="width: 38px; height: 38px;"
-                                       title="{{ app.name }}"
-                                       data-bs-toggle="tooltip"
-                                       data-bs-placement="right">
+                                       title="{{ app.name }}">
                                         <span class="rounded-3 d-inline-flex align-items-center justify-content-center text-white shadow-sm" 
                                               style="width: 32px; height: 32px; background-color: {{ app.icon_color or '#0d6efd' }}; font-size: 1.1rem;">
                                             <i class="bi {{ app.icon_class }}"></i>
@@ -209,7 +212,7 @@
                             </div>
                         </div>
                     </div>
-
+                </div>
 
                 <!-- Desktop Shortcut Button -->
                 <a href="{{ url_for('desktop.index') }}" class="btn btn-sm {% if request.endpoint == 'desktop.index' %}btn-secondary{% else %}btn-outline-secondary text-light{% endif %} px-2 py-1 rounded-3" title="Show Desktop">
@@ -241,3 +244,4 @@
     {% block extra_scripts %}{% endblock %}
 </body>
 </html>
+

@@ -226,4 +226,21 @@ def test_persistent_global_taskbar_on_all_pages(client, app):
     assert b"fixed-bottom" in resp_docs.data
     assert b"vr bg-secondary" in resp_docs.data
 
+def test_desktop_finance_widget_rendered_for_authorized_users(client, app):
+    """Verify desktop renders the finance pulse widget for users with finance access."""
+    from app.cli import ensure_default_apps
+    ensure_default_apps()
+
+    user = User(username="widget_user", display_name="Widget User", is_admin=True)
+    user.set_password("pass123")
+    db.session.add(user)
+    db.session.commit()
+
+    client.post("/login", data={"username": "widget_user", "password": "pass123"})
+
+    resp = client.get("/")
+    assert resp.status_code == 200
+    assert b"Likvid Kassza" in resp.data
+    assert b"Havi keret" in resp.data
+
 
