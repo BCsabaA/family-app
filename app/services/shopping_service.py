@@ -429,7 +429,7 @@ def checkout_cart_items(
     paid_amount: Decimal | float | str | None = None,
     wallet_amount: Decimal | float | str | None = None,
 ) -> dict:
-    """Process all IN_CART items: put away stocked items into Inventory and optionally record a Finance expense."""
+    """Process all IN_CART items: put away stocked items into Inventory and optionally record a category-grouped Finance expense."""
     slist = db.session.get(ShoppingList, list_id)
     if not slist:
         raise ShoppingServiceError("Shopping list not found.")
@@ -443,8 +443,6 @@ def checkout_cart_items(
 
     stocked_count = 0
     non_stocked_count = 0
-
-    cat_subtotals: dict[int | None, Decimal] = {}
     calculated_total = Decimal("0.00")
     all_lines_priced = True
 
@@ -459,8 +457,6 @@ def checkout_cart_items(
         if line.unit_price is not None and Decimal(str(line.unit_price)) > 0:
             line_cost = (qty * Decimal(str(line.unit_price))).quantize(Decimal("0.01"))
             calculated_total += line_cost
-            inv_cat_id = line.item.category_id
-            cat_subtotals[inv_cat_id] = cat_subtotals.get(inv_cat_id, Decimal("0.00")) + line_cost
         else:
             all_lines_priced = False
 
@@ -486,7 +482,7 @@ def checkout_cart_items(
         line.status = "PURCHASED"
         line.checked_at = datetime.now(timezone.utc)
 
-    # Optional Finance Transaction Recording
+    # Optional Finance Transaction Recording (Grouped by Category)
     created_txn_id = None
     if wallet_id:
         from app.models.finance import FinanceCategory, Payee, Wallet
@@ -537,44 +533,50 @@ def checkout_cart_items(
             db.session.add(fallback_fin_cat)
             db.session.flush()
 
-        splits_payload = []
-        is_pending = False
-
-        # Case A: All items had unit prices and match final_total -> finalized category splits
-        if all_lines_priced and calculated_total > 0 and None not in cat_subtotals and abs(calculated_total - final_total) <= Decimal("0.01"):
-            for inv_cat_id, sub_amt in cat_subtotals.items():
+        # Group cart items by FinanceCategory: {fin_cat_id: {"amount": Decimal, "items": list[str]}}
+        grouped_splits: dict[int, dict] = {}
+        for line in in_cart_lines:
+            fin_cat = None
+            if line.item.category_id:
                 fin_cat = db.session.scalar(
-                    db.select(FinanceCategory).filter_by(inv_category_id=inv_cat_id)
-                ) or fallback_fin_cat
-                if sub_amt > 0:
-                    splits_payload.append({
-                        "category_id": fin_cat.id,
-                        "amount": sub_amt,
-                        "description": f"Checkout: {slist.name}",
-                    })
-            is_pending = False
-        else:
-            # Case B: Items lack prices or need manual detailing in Finance -> create 1 split line per cart item as PENDING
-            is_pending = True
-            for line in in_cart_lines:
-                fin_cat = None
-                if line.item.category_id:
-                    fin_cat = db.session.scalar(
-                        db.select(FinanceCategory).filter_by(inv_category_id=line.item.category_id)
-                    )
-                fin_cat = fin_cat or fallback_fin_cat
-
-                qty = line.purchased_quantity or line.planned_quantity
-                line_amt = (
-                    (Decimal(str(qty)) * Decimal(str(line.unit_price))).quantize(Decimal("0.01"))
-                    if line.unit_price is not None and Decimal(str(line.unit_price)) > 0
-                    else Decimal("0.00")
+                    db.select(FinanceCategory).filter_by(inv_category_id=line.item.category_id)
                 )
-                splits_payload.append({
+            fin_cat = fin_cat or fallback_fin_cat
+
+            qty = line.purchased_quantity or line.planned_quantity
+            line_amt = (
+                (Decimal(str(qty)) * Decimal(str(line.unit_price))).quantize(Decimal("0.01"))
+                if line.unit_price is not None and Decimal(str(line.unit_price)) > 0
+                else Decimal("0.00")
+            )
+            item_label = f"{line.item.name} ({qty:g} {line.item.unit.code})"
+
+            if fin_cat.id not in grouped_splits:
+                grouped_splits[fin_cat.id] = {
                     "category_id": fin_cat.id,
-                    "amount": line_amt,
-                    "description": f"{line.item.name} ({qty} {line.item.unit.code})",
-                })
+                    "amount": Decimal("0.00"),
+                    "items": [],
+                }
+            grouped_splits[fin_cat.id]["amount"] += line_amt
+            grouped_splits[fin_cat.id]["items"].append(item_label)
+
+        splits_payload = []
+        for g in grouped_splits.values():
+            splits_payload.append({
+                "category_id": g["category_id"],
+                "amount": g["amount"],
+                "description": ", ".join(g["items"])[:255],
+            })
+
+        # Transaction is finalized only if all categories have a positive amount and sum matches final_total
+        splits_sum = sum(s["amount"] for s in splits_payload)
+        any_zero_cat = any(s["amount"] <= 0 for s in splits_payload)
+        is_pending = (
+            not all_lines_priced
+            or any_zero_cat
+            or final_total <= 0
+            or abs(splits_sum - final_total) > Decimal("0.01")
+        )
 
         txn = create_transaction(
             transaction_type="EXPENSE",

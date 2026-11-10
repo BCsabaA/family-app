@@ -561,3 +561,100 @@ def test_shopping_checkout_without_prices_creates_pending_multi_split_transactio
     db.session.refresh(txn)
     assert txn.total_amount == Decimal("1800.00")
     assert txn.is_pending_review is False
+
+def test_shopping_checkout_without_prices_creates_pending_category_grouped_splits(client, app):
+    """Verify checkout groups items by category, lists items in split description, and closes when category amounts are set."""
+    from app.models.finance import Transaction, Wallet
+
+    ensure_default_apps()
+    ensure_default_units()
+    ensure_currencies_and_countries()
+
+    admin = User(username="pending_chk_admin", display_name="Pending Checkout Admin", is_admin=True)
+    admin.set_password("pass123")
+    loc = InventoryLocation(code="PAN2", name="Pantry 2")
+    bin_obj = InventoryBin(location=loc, name="Shelf A")
+    cat_dairy = InventoryCategory(name="Dairy Pending", color_code="#0dcaf0")
+    cat_bakery = InventoryCategory(name="Bakery Pending", color_code="#ffc107")
+    wallet = Wallet(name="Main HUF", currency_code="HUF", initial_balance=Decimal("50000.00"), owner=admin)
+    db.session.add_all([admin, loc, bin_obj, cat_dairy, cat_bakery, wallet])
+    db.session.commit()
+
+    unit_pcs = db.session.scalar(db.select(InventoryUnit).filter_by(code="pcs"))
+
+    milk = InventoryItem(
+        name="Milk 1L",
+        category_id=cat_dairy.id,
+        unit_id=unit_pcs.id,
+        is_stocked=True,
+        default_bin_id=bin_obj.id,
+    )
+    butter = InventoryItem(
+        name="Butter",
+        category_id=cat_dairy.id,
+        unit_id=unit_pcs.id,
+        is_stocked=True,
+        default_bin_id=bin_obj.id,
+    )
+    rolls = InventoryItem(
+        name="Fresh Rolls",
+        category_id=cat_bakery.id,
+        unit_id=unit_pcs.id,
+        is_stocked=False,
+    )
+    db.session.add_all([milk, butter, rolls])
+    db.session.commit()
+
+    slist = ShoppingList(name="Quick Evening Run")
+    db.session.add(slist)
+    db.session.flush()
+
+    # 3 items across 2 categories, none priced
+    l1 = ShoppingListItem(list_id=slist.id, item_id=milk.id, planned_quantity=Decimal("2"), status="IN_CART")
+    l2 = ShoppingListItem(list_id=slist.id, item_id=butter.id, planned_quantity=Decimal("1"), status="IN_CART")
+    l3 = ShoppingListItem(list_id=slist.id, item_id=rolls.id, planned_quantity=Decimal("4"), status="IN_CART")
+    db.session.add_all([l1, l2, l3])
+    db.session.commit()
+
+    client.post("/login", data={"username": "pending_chk_admin", "password": "pass123"})
+
+    # Checkout without paid_amount
+    resp = client.post(
+        f"/shopping/lists/{slist.id}/checkout",
+        data={"wallet_id": str(wallet.id), "paid_amount": ""},
+        follow_redirects=True,
+    )
+    assert resp.status_code == 200
+    assert b"Finance expense recorded!" in resp.data
+
+    # Verify a pending transaction with 2 category-grouped split rows was created (even though 3 items were bought)
+    txn = db.session.scalar(db.select(Transaction).filter_by(source_wallet_id=wallet.id))
+    assert txn is not None
+    assert txn.is_pending_review is True
+    assert len(txn.splits) == 2
+
+    descriptions = " | ".join(sp.description for sp in txn.splits)
+    assert "Milk 1L (2 pcs), Butter (1 pcs)" in descriptions
+    assert "Fresh Rolls (4 pcs)" in descriptions
+
+    # Now enter category totals in Finance (e.g. 1800 for Dairy, 800 for Bakery) -> closes pending status
+    split_cats = [str(sp.category_id) for sp in txn.splits]
+    split_descs = [sp.description for sp in txn.splits]
+    edit_resp = client.post(
+        f"/finance/transactions/{txn.id}/edit",
+        data={
+            "transaction_type": "EXPENSE",
+            "total_amount": "0.00",
+            "currency_code": "HUF",
+            "source_wallet_id": str(wallet.id),
+            "description": txn.description,
+            "split_category_id": split_cats,
+            "split_amount": ["1800.00", "800.00"],
+            "split_description": split_descs,
+        },
+        follow_redirects=True,
+    )
+    assert edit_resp.status_code == 200
+    db.session.refresh(txn)
+    assert txn.total_amount == Decimal("2600.00")
+    assert txn.is_pending_review is False

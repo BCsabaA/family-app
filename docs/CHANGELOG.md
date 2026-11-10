@@ -6,6 +6,11 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [5.6.2] - 2026-11-10
+### Changed
+- Refined Shopping Cart Checkout (`checkout_cart_items`) to group checked-out items by `FinanceCategory` instead of creating one split row per item.
+- Included purchased item names and quantities in each category split's description (e.g., `"Milk 1L (2 pcs), Butter (1 pcs)"`) for easy reference while entering category totals.
+
 ## [5.6.1] - 2026-11-10
 ### Fixed
 - Updated Shopping Cart Checkout (`checkout_cart_items`) to always create a pending multi-split Finance transaction when a wallet is selected, even when item unit prices and receipt total are omitted (`0.00`).
