@@ -6,6 +6,14 @@ from app.extensions import db
 from app.models.application import Application
 from app.models.bookmark import UserBookmark
 from app.models.permission import ACCESS_READ, ACCESS_WRITE, Permission
+from datetime import date
+from app.services.finance_service import (
+    get_net_worth_by_currency,
+    get_budget_performance,
+    get_or_create_monthly_budget,
+)
+from app.models.finance import Transaction
+
 
 AVAILABLE_THEMES = {
     "default-dark": "Midnight Slate (Default)",
@@ -73,12 +81,43 @@ def index():
         .order_by(UserBookmark.sort_order.asc(), UserBookmark.name.asc())
     ).all()
 
+    # Prepare finance widget summary if user has access
+    finance_summary = None
+    can_view_finance = current_user.is_admin or any(
+        app.slug == "finance" for app in apps
+    )
+    if can_view_finance:
+        today = date.today()
+        current_ym = f"{today.year}-{today.month:02d}"
+        net_worth = get_net_worth_by_currency()
+        budget = get_or_create_monthly_budget(current_ym)
+        perf = get_budget_performance(current_ym)
+
+        total_planned = sum(line.planned_amount for line in budget.lines)
+        total_actual = sum(p["actual"] for p in perf)
+        budget_pct = int(round((total_actual / total_planned) * 100)) if total_planned > 0 else 0
+
+        pending_txns = db.session.scalar(
+            db.select(db.func.count(Transaction.id)).filter_by(is_pending_review=True)
+        ) or 0
+
+        finance_summary = {
+            "net_worth": net_worth,
+            "total_planned": total_planned,
+            "total_actual": total_actual,
+            "budget_pct": budget_pct,
+            "pending_txns": pending_txns,
+            "current_ym": current_ym,
+        }
+
+
     return render_template(
         "desktop/index.html",
         visible_apps=visible_apps,
         personal_bookmarks=personal_bookmarks,
         available_themes=AVAILABLE_THEMES,
         popular_icons=POPULAR_ICONS,
+        finance_summary=finance_summary,
     )
 
 
