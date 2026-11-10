@@ -474,3 +474,187 @@ def sync_stores():
         flash(f"Error syncing stores: {exc}", "danger")
 
     return redirect(url_for("finance.index"))
+
+@finance_bp.route("/wallets/<int:wallet_id>/edit", methods=["POST"])
+@require_permission("finance", "WRITE")
+def edit_wallet(wallet_id: int):
+    """Edit an existing financial wallet."""
+    wallet = db.session.get(Wallet, wallet_id)
+    if wallet is None:
+        abort(404)
+
+    try:
+        name = request.form.get("name", "")
+        currency_code = request.form.get("currency_code", "")
+        initial_balance = request.form.get("initial_balance", "0") or "0"
+        owner_id = request.form.get("owner_id", type=int) or None
+        color_code = request.form.get("color_code", "#198754")
+        icon_class = request.form.get("icon_class", "bi-wallet2")
+        is_budget_included = str(request.form.get("is_budget_included", "0")).lower() in ("1", "true", "on", "yes")
+
+        if not name or not currency_code:
+            raise FinanceServiceError("Wallet name and currency are required.")
+
+        wallet.name = name.strip()[:100]
+        wallet.currency_code = currency_code.strip().upper()
+        wallet.initial_balance = Decimal(str(initial_balance))
+        wallet.owner_id = owner_id
+        wallet.color_code = color_code.strip()[:32]
+        wallet.icon_class = icon_class.strip()[:64]
+        wallet.is_budget_included = is_budget_included
+
+        db.session.commit()
+        flash(f"Updated wallet '{wallet.name}'.", "success")
+    except (FinanceServiceError, ValueError) as exc:
+        flash(f"Could not update wallet: {exc}", "danger")
+
+    return redirect(url_for("finance.index"))
+
+
+@finance_bp.route("/payees/<int:payee_id>/edit", methods=["POST"])
+@require_permission("finance", "WRITE")
+def edit_payee(payee_id: int):
+    """Edit an existing payee/merchant."""
+    payee = db.session.get(Payee, payee_id)
+    if payee is None:
+        abort(404)
+
+    try:
+        name = request.form.get("name", "")
+        category_type = request.form.get("category_type", "MERCHANT")
+        store_id = request.form.get("store_id", type=int) or None
+        default_category_id = request.form.get("default_category_id", type=int) or None
+
+        if not name:
+            raise FinanceServiceError("Payee name is required.")
+
+        payee.name = name.strip()[:120]
+        payee.category_type = category_type.strip().upper()
+        payee.store_id = store_id
+        payee.default_category_id = default_category_id
+
+        db.session.commit()
+        flash(f"Updated payee '{payee.name}'.", "success")
+    except (FinanceServiceError, ValueError) as exc:
+        flash(f"Could not update payee: {exc}", "danger")
+
+    return redirect(url_for("finance.index"))
+
+
+@finance_bp.route("/categories/<int:cat_id>/edit", methods=["POST"])
+@require_permission("finance", "WRITE")
+def edit_category(cat_id: int):
+    """Edit an existing finance category."""
+    cat = db.session.get(FinanceCategory, cat_id)
+    if cat is None:
+        abort(404)
+
+    try:
+        name = request.form.get("name", "")
+        type_str = request.form.get("type", "EXPENSE")
+        inv_category_id = request.form.get("inv_category_id", type=int) or None
+        color_code = request.form.get("color_code", "#0d6efd")
+        icon_class = request.form.get("icon_class", "bi-tag-fill")
+        sort_order = request.form.get("sort_order", 100, type=int)
+
+        if not name:
+            raise FinanceServiceError("Category name is required.")
+
+        cat.name = name.strip()[:100]
+        cat.type = type_str.strip().upper()
+        cat.inv_category_id = inv_category_id
+        cat.color_code = color_code.strip()[:32]
+        cat.icon_class = icon_class.strip()[:64]
+        cat.sort_order = sort_order
+
+        db.session.commit()
+        flash(f"Updated finance category '{cat.name}'.", "success")
+    except (FinanceServiceError, ValueError) as exc:
+        flash(f"Could not update category: {exc}", "danger")
+
+    return redirect(url_for("finance.index"))
+
+
+@finance_bp.route("/transactions/<int:txn_id>/edit", methods=["POST"])
+@require_permission("finance", "WRITE")
+def edit_transaction(txn_id: int):
+    """Edit an existing financial transaction and its splits."""
+    txn = db.session.get(Transaction, txn_id)
+    if txn is None:
+        abort(404)
+
+    try:
+        transaction_type = request.form.get("transaction_type", "EXPENSE")
+        total_amount = request.form.get("total_amount", "0")
+        currency_code = request.form.get("currency_code", "HUF")
+        transaction_date = request.form.get("transaction_date") or None
+        source_wallet_id = request.form.get("source_wallet_id", type=int) or None
+        target_wallet_id = request.form.get("target_wallet_id", type=int) or None
+        payee_id = request.form.get("payee_id", type=int) or None
+        description = request.form.get("description", "") or None
+        wallet_amount = request.form.get("wallet_amount", "") or None
+        exchange_rate = request.form.get("exchange_rate", "") or None
+
+        amount = Decimal(str(total_amount))
+        if amount <= 0:
+            raise FinanceServiceError("Transaction amount must be greater than zero.")
+
+        # Parse splits
+        splits = []
+        cat_ids = request.form.getlist("split_category_id", type=int)
+        amounts = request.form.getlist("split_amount")
+        notes = request.form.getlist("split_description")
+
+        split_total = Decimal("0.00")
+        for i in range(len(cat_ids)):
+            if i < len(amounts) and amounts[i].strip():
+                s_amt = Decimal(str(amounts[i]))
+                if s_amt <= 0:
+                    raise FinanceServiceError("Split amounts must be greater than zero.")
+                split_total += s_amt
+                splits.append({
+                    "category_id": cat_ids[i],
+                    "amount": s_amt,
+                    "description": notes[i] if i < len(notes) else None,
+                })
+
+        if splits and abs(split_total - amount) > Decimal("0.01"):
+            raise FinanceServiceError(
+                f"Split amounts total ({split_total}) does not match transaction total amount ({amount})."
+            )
+
+        txn.transaction_type = transaction_type.strip().upper()
+        txn.total_amount = amount
+        txn.currency_code = currency_code.strip().upper()
+        txn.transaction_date = date.fromisoformat(transaction_date) if transaction_date else txn.transaction_date
+        txn.source_wallet_id = source_wallet_id
+        txn.target_wallet_id = target_wallet_id
+        txn.payee_id = payee_id
+        txn.description = description.strip()[:255] if description else None
+        txn.wallet_amount = Decimal(str(wallet_amount)) if wallet_amount is not None and str(wallet_amount).strip() != "" else None
+        txn.exchange_rate = Decimal(str(exchange_rate)) if exchange_rate is not None and str(exchange_rate).strip() != "" else None
+        txn.is_split = bool(splits and len(splits) > 1)
+        txn.is_pending_review = not bool(splits)
+
+        # Replace existing splits
+        for sp in list(txn.splits):
+            db.session.delete(sp)
+
+        if splits:
+            for sp in splits:
+                db.session.add(
+                    TransactionSplit(
+                        transaction_id=txn.id,
+                        category_id=sp["category_id"],
+                        amount=sp["amount"],
+                        description=sp["description"],
+                    )
+                )
+
+        db.session.commit()
+        flash("Transaction updated successfully.", "success")
+    except (FinanceServiceError, ValueError) as exc:
+        flash(f"Could not update transaction: {exc}", "danger")
+
+    return redirect(url_for("finance.transactions_list"))
+

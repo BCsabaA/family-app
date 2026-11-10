@@ -6,6 +6,15 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [5.6.0] - 2026-11-10
+### Added
+- Added complete **Finance Edit Suite**:
+  - Wallet edit route and modal (`/finance/wallets/<id>/edit`).
+  - Payee/Merchant edit route and modal (`/finance/payees/<id>/edit`).
+  - Finance category edit route and modal (`/finance/categories/<id>/edit`).
+  - Transaction and splits edit route and modal (`/finance/transactions/<id>/edit`).
+- Added integration tests verifying wallet and transaction updates (`tests/test_finance.py`).
+
 ## [5.5.0] - 2026-11-10
 ### Added
 - Added automatic and manual synchronization from Shopping `Store` to Finance `Payee` (`sync_stores_to_payees`).

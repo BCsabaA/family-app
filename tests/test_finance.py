@@ -341,3 +341,63 @@ def test_sync_stores_to_payees_and_bidirectional_update(client, app):
     # 2. Test manual sync button endpoint
     sync_resp = client.post("/finance/payees/sync-stores", follow_redirects=True)
     assert sync_resp.status_code == 200
+
+def test_finance_edit_wallet_and_transaction(client, app):
+    """Verify editing wallets and transactions works correctly."""
+    ensure_default_apps()
+    ensure_currencies_and_countries()
+
+    admin = User(username="edit_admin", display_name="Edit Admin", is_admin=True)
+    admin.set_password("pass123")
+    wallet = Wallet(name="Old Wallet Name", currency_code="HUF", initial_balance=Decimal("50000.00"))
+    cat_exp = FinanceCategory(name="General Exp", type="EXPENSE")
+    db.session.add_all([admin, wallet, cat_exp])
+    db.session.commit()
+
+    client.post("/login", data={"username": "edit_admin", "password": "pass123"})
+
+    # 1. Edit wallet
+    w_resp = client.post(
+        f"/finance/wallets/{wallet.id}/edit",
+        data={
+            "name": "New Wallet Name",
+            "currency_code": "HUF",
+            "initial_balance": "60000.00",
+            "is_budget_included": "1",
+            "icon_class": "bi-wallet2",
+            "color_code": "#0d6efd",
+        },
+        follow_redirects=True,
+    )
+    assert w_resp.status_code == 200
+    db.session.refresh(wallet)
+    assert wallet.name == "New Wallet Name"
+    assert wallet.initial_balance == Decimal("60000.00")
+
+    # 2. Create and then edit a transaction
+    txn = create_transaction(
+        transaction_type="EXPENSE",
+        total_amount=Decimal("4000.00"),
+        currency_code="HUF",
+        source_wallet_id=wallet.id,
+        splits=[{"category_id": cat_exp.id, "amount": Decimal("4000.00")}],
+    )
+
+    txn_resp = client.post(
+        f"/finance/transactions/{txn.id}/edit",
+        data={
+            "transaction_type": "EXPENSE",
+            "total_amount": "5000.00",
+            "currency_code": "HUF",
+            "source_wallet_id": str(wallet.id),
+            "description": "Updated grocery expense",
+            "split_category_id": str(cat_exp.id),
+            "split_amount": "5000.00",
+        },
+        follow_redirects=True,
+    )
+    assert txn_resp.status_code == 200
+    db.session.refresh(txn)
+    assert txn.total_amount == Decimal("5000.00")
+    assert txn.description == "Updated grocery expense"
+
