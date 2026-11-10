@@ -634,7 +634,7 @@ def test_shopping_checkout_without_prices_creates_pending_category_grouped_split
     assert len(txn.splits) == 2
 
     descriptions = " | ".join(sp.description for sp in txn.splits)
-    assert "Milk 1L (2.000 pcs), Butter (1.000 pcs)" in descriptions
+    assert "Milk 1L (2 pcs), Butter (1 pcs)" in descriptions
     assert "Fresh Rolls (4 pcs)" in descriptions
 
     # Now enter category totals in Finance (e.g. 1800 for Dairy, 800 for Bakery) -> closes pending status

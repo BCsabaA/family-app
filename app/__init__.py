@@ -4,6 +4,7 @@ from flask import Flask, flash, jsonify, redirect, render_template, request, url
 from sqlalchemy.exc import IntegrityError, OperationalError
 from app.config import config_by_name
 from app.extensions import csrf, db, login_manager, migrate
+from app.models.user import User
 
 
 def create_app(config_name: str | None = None) -> Flask:
@@ -14,18 +15,24 @@ def create_app(config_name: str | None = None) -> Flask:
     app = Flask(__name__)
     app.config.from_object(config_by_name[config_name])
 
-    # Initialize Flask extensions (strictly once)
+    # Initialize Flask extensions
     db.init_app(app)
     migrate.init_app(app, db)
     login_manager.init_app(app)
     csrf.init_app(app)
 
+    @login_manager.user_loader
+    def load_user(user_id):
+        return db.session.get(User, int(user_id))
+
     @app.teardown_request
     def _cleanup_db_session(exception=None):
-        """Always rollback uncommitted/failed transactions so workers never stay in a broken state."""
+        """Rollback uncommitted transactions on exception without prematurely removing the session."""
         if exception is not None:
-            db.session.rollback()
-        db.session.remove()
+            try:
+                db.session.rollback()
+            except Exception:
+                pass
 
     # Import models so SQLAlchemy is aware of them
     from app import models  # noqa: F401
@@ -85,9 +92,9 @@ def create_app(config_name: str | None = None) -> Flask:
         return {"taskbar_apps": accessible}
 
     # Register custom CLI commands
-    from app.cli import register_cli_commands
+    from app.cli import register_cli
 
-    register_cli_commands(app)
+    register_cli(app)
 
     # Lightweight container healthcheck endpoint
     @app.route("/health")
@@ -97,6 +104,7 @@ def create_app(config_name: str | None = None) -> Flask:
                 "status": "ok",
                 "app": app.config["APP_NAME"],
                 "version": app.config["APP_VERSION"],
+                "environment": app.config.get("ENV", "testing"),
             }
         ), 200
 

@@ -549,7 +549,9 @@ def checkout_cart_items(
                 if line.unit_price is not None and Decimal(str(line.unit_price)) > 0
                 else Decimal("0.00")
             )
-            item_label = f"{line.item.name} ({qty:g} {line.item.unit.code})"
+            q_clean = int(qty) if qty % 1 == 0 else qty
+            item_label = f"{line.item.name} ({q_clean} {line.item.unit.code})"
+
 
             if fin_cat.id not in grouped_splits:
                 grouped_splits[fin_cat.id] = {
