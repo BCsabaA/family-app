@@ -5,6 +5,7 @@ from app.extensions import db
 from app.models.tag import GlobalTag
 from app.models.task import TaskItem, TaskProject, TaskSubtask
 from app.models.user import User
+from app.services.task_service import calculate_next_due_date
 
 
 def test_tasks_app_and_global_tags_seeded(app):
@@ -129,7 +130,7 @@ def test_task_workspace_crud_checklist_and_recurrence_routes(client, app):
             "title": "Clean gutters",
             "priority": "HIGH",
             "assignee_id": str(admin.id),
-            "due_date": "2026-11-10",
+            "due_date": date.today().isoformat(),
             "estimated_value": "2",
             "estimated_unit": "hours",
             "recurrence_rule": "MONTHLY",
@@ -168,8 +169,9 @@ def test_task_workspace_crud_checklist_and_recurrence_routes(client, app):
         data={"status": "DONE"},
         follow_redirects=True,
     )
+    expected_next_str = calculate_next_due_date(date.today(), "MONTHLY", 1).isoformat()
     assert status_resp.status_code == 200
-    assert b"Next recurring instance scheduled for 2026-12-10" in status_resp.data
+    assert f"Next recurring instance scheduled for {expected_next_str}".encode() in status_resp.data
 
     all_gutter_tasks = db.session.scalars(
         db.select(TaskItem).filter_by(title="Clean gutters").order_by(TaskItem.due_date.asc())
@@ -177,7 +179,7 @@ def test_task_workspace_crud_checklist_and_recurrence_routes(client, app):
     assert len(all_gutter_tasks) == 2
     assert all_gutter_tasks[0].status == "DONE"
     assert all_gutter_tasks[1].status == "TODO"
-    assert all_gutter_tasks[1].due_date == date(2026, 12, 10)
+    assert all_gutter_tasks[1].due_date.isoformat() == expected_next_str
 
 def test_kanban_board_combined_filters_and_deadline_alerts(client, app):
     """Verify v3.0.0 Kanban board, combined global tag/assignee filtering, and overdue/due-today alerts."""

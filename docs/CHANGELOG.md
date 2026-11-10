@@ -6,6 +6,11 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [5.7.0] - 2026-11-10
+### Added
+- Added edit (`/finance/recurring/<id>/edit`) and delete (`/finance/recurring/<id>/delete`) routes and modals for Recurring Transaction Templates on the Finance dashboard.
+- Added integration tests for recurring template editing and deletion (`tests/test_finance.py`).
+
 ## [5.6.3] - 2026-11-10
 ### Fixed
 - Added global `@app.teardown_request` session cleanup and automatic transaction rollback in `app/__init__.py` to prevent broken SQLAlchemy sessions across Gunicorn workers.
