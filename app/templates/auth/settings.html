@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="glass-panel rounded-4 p-4 shadow">
+                <h1 class="h4 fw-bold mb-4"><i class="bi bi-sliders text-info me-2"></i>My Default Preferences & Quick Capture</h1>
+                <form method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small">Default Wallet (Finance)</label>
+                            <select class="form-select" name="default_wallet_id">
+                                <option value="">— None —</option>
+                                {% for w in wallets %}
+                                <option value="{{ w.id }}" {% if current_user.default_wallet_id == w.id %}selected{% endif %}>{{ w.name }} ({{ w.currency_code }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small">Default Project (Tasks)</label>
+                            <select class="form-select" name="default_project_id">
+                                <option value="">— None —</option>
+                                {% for p in projects %}
+                                <option value="{{ p.id }}" {% if current_user.default_project_id == p.id %}selected{% endif %}>{{ p.code }} - {{ p.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small">Default Shopping List</label>
+                            <select class="form-select" name="default_shopping_list_id">
+                                <option value="">— None —</option>
+                                {% for sl in shopping_lists %}
+                                <option value="{{ sl.id }}" {% if current_user.default_shopping_list_id == sl.id %}selected{% endif %}>{{ sl.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small">Default Storage Bin (Inventory)</label>
+                            <select class="form-select" name="default_bin_id">
+                                <option value="">— None —</option>
+                                {% for b in bins %}
+                                <option value="{{ b.id }}" {% if current_user.default_bin_id == b.id %}selected{% endif %}>{{ b.location.name }} / {{ b.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label class="form-label small">Default Payee (Finance Quick)</label>
+                            <select class="form-select" name="default_payee_id">
+                                <option value="">— None —</option>
+                                {% for py in payees %}
+                                <option value="{{ py.id }}" {% if current_user.default_payee_id == py.id %}selected{% endif %}>{{ py.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small">Default Category (Finance Quick)</label>
+                            <select class="form-select" name="default_category_id">
+                                <option value="">— None —</option>
+                                {% for cat in categories %}
+                                <option value="{{ cat.id }}" {% if current_user.default_category_id == cat.id %}selected{% endif %}>{{ cat.name }} ({{ cat.type }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <h2 class="h6 fw-bold text-secondary text-uppercase mb-3">Quick Capture Pending Rules</h2>
+                    <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary mb-4 d-flex flex-column gap-2">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" name="quick_task_pending" value="1" id="qTask" {% if current_user.quick_task_pending %}checked{% endif %}>
+                            <label class="form-check-label small" for="qTask">Mark Quick Tasks as Pending Review / Needs Review</label>
+                        </div>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" name="quick_transaction_pending" value="1" id="qTxn" {% if current_user.quick_transaction_pending %}checked{% endif %}>
+                            <label class="form-check-label small" for="qTxn">Mark Quick Financial Transactions as Pending Review</label>
+                        </div>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" name="quick_receive_pending" value="1" id="qRec" {% if current_user.quick_receive_pending %}checked{% endif %}>
+                            <label class="form-check-label small" for="qRec">Mark Quick Stock Receipts as Pending / Unverified</label>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="{{ url_for('desktop.index') }}" class="btn btn-sm btn-secondary">Back to Desktop</a>
+                        <button type="submit" class="btn btn-sm btn-info text-dark fw-bold">Save Preferences</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

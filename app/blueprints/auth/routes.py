@@ -72,3 +72,49 @@ def change_password():
     db.session.commit()
     flash("Your password has been updated successfully.", "success")
     return redirect(url_for("desktop.index"))
+
+@auth_bp.route("/settings", methods=["GET", "POST"])
+@login_required
+def user_settings():
+    """Manage user default preferences and quick capture rules."""
+    from app.models.finance import Wallet, Payee, FinanceCategory
+    from app.models.task import TaskProject
+    from app.models.shopping import ShoppingList
+    from app.models.inventory import InventoryBin
+
+    if request.method == "POST":
+        try:
+            current_user.default_wallet_id = request.form.get("default_wallet_id", type=int) or None
+            current_user.default_project_id = request.form.get("default_project_id", type=int) or None
+            current_user.default_shopping_list_id = request.form.get("default_shopping_list_id", type=int) or None
+            current_user.default_bin_id = request.form.get("default_bin_id", type=int) or None
+            current_user.default_payee_id = request.form.get("default_payee_id", type=int) or None
+            current_user.default_category_id = request.form.get("default_category_id", type=int) or None
+
+            current_user.quick_task_pending = bool(request.form.get("quick_task_pending"))
+            current_user.quick_transaction_pending = bool(request.form.get("quick_transaction_pending"))
+            current_user.quick_receive_pending = bool(request.form.get("quick_receive_pending"))
+
+            db.session.commit()
+            flash("User preferences updated successfully.", "success")
+        except Exception as exc:
+            db.session.rollback()
+            flash(f"Could not update preferences: {exc}", "danger")
+        return redirect(url_for("auth.user_settings"))
+
+    wallets = db.session.scalars(db.select(Wallet).order_by(Wallet.name.asc())).all()
+    projects = db.session.scalars(db.select(TaskProject).filter_by(status="ACTIVE").order_by(TaskProject.name.asc())).all()
+    shopping_lists = db.session.scalars(db.select(ShoppingList).order_by(ShoppingList.name.asc())).all()
+    bins = db.session.scalars(db.select(InventoryBin).order_by(InventoryBin.name.asc())).all()
+    payees = db.session.scalars(db.select(Payee).order_by(Payee.name.asc())).all()
+    categories = db.session.scalars(db.select(FinanceCategory).order_by(FinanceCategory.name.asc())).all()
+
+    return render_template(
+        "auth/settings.html",
+        wallets=wallets,
+        projects=projects,
+        shopping_lists=shopping_lists,
+        bins=bins,
+        payees=payees,
+        categories=categories,
+    )

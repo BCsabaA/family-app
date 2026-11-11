@@ -6,6 +6,12 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [5.9.0] - 2026-11-11
+### Added
+- Added User Default Preferences and Quick Capture settings (`User` model extension with `default_wallet_id`, `default_project_id`, `default_shopping_list_id`, `default_bin_id`, `default_payee_id`, and `default_category_id`).
+- Added Quick Capture Pending review rules (`quick_task_pending`, `quick_transaction_pending`, `quick_receive_pending`) to control whether quick captures start as pending review.
+- Added User Settings management route (`/settings`) and template (`app/templates/auth/settings.html`).
+
 ## [5.7.1] - 2026-11-11
 ### Fixed
 - test_task.py was checking for fix day, now checking dinamically
