@@ -578,7 +578,7 @@ def edit_category(cat_id: int):
 @finance_bp.route("/transactions/<int:txn_id>/edit", methods=["POST"])
 @require_permission("finance", "WRITE")
 def edit_transaction(txn_id: int):
-    """Edit an existing financial transaction and its splits."""
+    """Edit an existing financial transaction and its dynamic splits."""
     txn = db.session.get(Transaction, txn_id)
     if txn is None:
         abort(404)
@@ -597,29 +597,34 @@ def edit_transaction(txn_id: int):
 
         amount = Decimal(str(total_amount))
 
-        # Parse splits
+        # Parse dynamic splits (paired by index across raw string lists)
         splits = []
-        cat_ids = request.form.getlist("split_category_id", type=int)
+        raw_cat_ids = request.form.getlist("split_category_id")
         amounts = request.form.getlist("split_amount")
         notes = request.form.getlist("split_description")
 
         split_total = Decimal("0.00")
         has_zero_split = False
-        for i in range(len(cat_ids)):
-            if i < len(amounts) and amounts[i].strip():
-                s_amt = Decimal(str(amounts[i]))
-                if s_amt < 0:
-                    raise FinanceServiceError("Split amounts cannot be negative.")
-                if s_amt == 0:
-                    has_zero_split = True
-                split_total += s_amt
-                splits.append({
-                    "category_id": cat_ids[i],
-                    "amount": s_amt,
-                    "description": notes[i] if i < len(notes) else None,
-                })
+        for i in range(len(raw_cat_ids)):
+            cat_str = raw_cat_ids[i].strip()
+            amt_str = amounts[i].strip() if i < len(amounts) else ""
+            if not cat_str or not amt_str:
+                continue
 
-        # If total_amount was 0 (e.g. from a pending checkout) and splits were priced, auto-calculate total_amount!
+            cat_id = int(cat_str)
+            s_amt = Decimal(str(amt_str))
+            if s_amt < 0:
+                raise FinanceServiceError("Split amounts cannot be negative.")
+            if s_amt == 0:
+                has_zero_split = True
+            split_total += s_amt
+            splits.append({
+                "category_id": cat_id,
+                "amount": s_amt,
+                "description": notes[i].strip() if i < len(notes) and notes[i].strip() else None,
+            })
+
+        # If total_amount was 0 (e.g. from a pending checkout) and splits were priced, auto-calculate total_amount
         if amount == 0 and split_total > 0:
             amount = split_total
 
@@ -647,6 +652,7 @@ def edit_transaction(txn_id: int):
         # Replace existing splits
         for sp in list(txn.splits):
             db.session.delete(sp)
+        db.session.flush()
 
         if splits:
             for sp in splits:

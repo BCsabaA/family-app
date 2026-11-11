@@ -14,7 +14,7 @@ from app.models.finance import (
 )
 from app.models.user import User
 from app.models.inventory import InventoryCategory
-from app.services.finance_service import create_transaction
+from app.services.finance_service import create_transaction, get_wallet_current_balance
 
 
 def test_finance_core_app_seeded(app):
@@ -459,3 +459,57 @@ def test_finance_recurring_edit_and_delete(client, app):
     assert del_resp.status_code == 200
     assert db.session.get(RecurringTransaction, tmpl.id) is None
 
+def test_finance_transaction_dynamic_multi_split_edit_and_delete(client, app):
+    """Verify v5.8.0 dynamic multi-split editing and transaction deletion."""
+    ensure_default_apps()
+    ensure_currencies_and_countries()
+
+    admin = User(username="split_del_admin", display_name="Split Del Admin", is_admin=True)
+    admin.set_password("pass123")
+    wallet = Wallet(name="Dynamic Wallet", currency_code="HUF", initial_balance=Decimal("50000.00"))
+    cat1 = FinanceCategory(name="Food Split", type="EXPENSE")
+    cat2 = FinanceCategory(name="Household Split", type="EXPENSE")
+    db.session.add_all([admin, wallet, cat1, cat2])
+    db.session.commit()
+
+    client.post("/login", data={"username": "split_del_admin", "password": "pass123"})
+
+    # 1. Create a quick unsplit pending transaction of 10,000 HUF
+    txn = create_transaction(
+        transaction_type="EXPENSE",
+        total_amount=Decimal("10000.00"),
+        currency_code="HUF",
+        source_wallet_id=wallet.id,
+        description="Supermarket receipt",
+    )
+    #print(get_wallet_current_balance(wallet.id))
+    #print(Decimal("40000.00"))
+    assert txn.is_pending_review is True
+    assert Decimal(get_wallet_current_balance(wallet.id)) == Decimal("40000.00")
+
+    # 2. Edit transaction into 2 dynamic splits (+ 1 empty row that should be ignored)
+    edit_resp = client.post(
+        f"/finance/transactions/{txn.id}/edit",
+        data={
+            "transaction_type": "EXPENSE",
+            "total_amount": "10000.00",
+            "currency_code": "HUF",
+            "source_wallet_id": str(wallet.id),
+            "description": "Supermarket receipt split",
+            "split_category_id": [str(cat1.id), str(cat2.id), ""],
+            "split_amount": ["6500.00", "3500.00", ""],
+            "split_description": ["Groceries", "Cleaning supplies", ""],
+        },
+        follow_redirects=True,
+    )
+    assert edit_resp.status_code == 200
+    db.session.refresh(txn)
+    assert txn.is_split is True
+    assert txn.is_pending_review is False
+    assert len(txn.splits) == 2
+
+    # 3. Delete the transaction and verify wallet balance returns to 50,000 HUF
+    del_resp = client.post(f"/finance/transactions/{txn.id}/delete", follow_redirects=True)
+    assert del_resp.status_code == 200
+    assert db.session.get(Transaction, txn.id) is None
+    assert get_wallet_current_balance(wallet.id) == Decimal("50000.00")

@@ -6,6 +6,10 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [5.7.1] - 2026-11-11
+### Fixed
+- test_task.py was checking for fix day, now checking dinamically
+
 ## [5.7.0] - 2026-11-10
 ### Added
 - Added edit (`/finance/recurring/<id>/edit`) and delete (`/finance/recurring/<id>/delete`) routes and modals for Recurring Transaction Templates on the Finance dashboard.

@@ -316,63 +316,6 @@
     </div>
 </div>
 
-<!-- Dynamic Script for Splits & Type Toggling -->
-<script>
-document.addEventListener("DOMContentLoaded", function () {
-    const typeSelect = document.getElementById("txnTypeSelect");
-    const sourceDiv = document.getElementById("sourceWalletDiv");
-    const targetDiv = document.getElementById("targetWalletDiv");
-    const splitsSection = document.getElementById("splitsSection");
-
-    function updateTxnFormMode() {
-        const val = typeSelect.value;
-        if (val === "EXPENSE") {
-            sourceDiv.style.display = "block";
-            targetDiv.style.display = "none";
-            splitsSection.style.display = "block";
-        } else if (val === "INCOME") {
-            sourceDiv.style.display = "none";
-            targetDiv.style.display = "block";
-            splitsSection.style.display = "none";
-        } else if (val === "TRANSFER") {
-            sourceDiv.style.display = "block";
-            targetDiv.style.display = "block";
-            splitsSection.style.display = "none";
-        }
-    }
-
-    if (typeSelect) {
-        typeSelect.addEventListener("change", updateTxnFormMode);
-        updateTxnFormMode();
-    }
-
-    const addBtn = document.getElementById("addSplitRowBtn");
-    const container = document.getElementById("splitRowsContainer");
-
-    if (addBtn && container) {
-        addBtn.addEventListener("click", function () {
-            const firstRow = container.querySelector(".split-row");
-            if (firstRow) {
-                const clone = firstRow.cloneNode(true);
-                clone.querySelectorAll("input").forEach(i => i.value = "");
-                container.appendChild(clone);
-            }
-        });
-
-        container.addEventListener("click", function (e) {
-            if (e.target.closest(".remove-split-btn")) {
-                const row = e.target.closest(".split-row");
-                if (container.querySelectorAll(".split-row").length > 1) {
-                    row.remove();
-                } else {
-                    row.querySelectorAll("input").forEach(i => i.value = "");
-                }
-            }
-        });
-    }
-});
-</script>
-
 <!-- Edit Transaction Modals -->
 {% for txn in transactions %}
 <div class="modal fade" id="editTxnModal{{ txn.id }}" tabindex="-1" aria-hidden="true">
@@ -451,31 +394,42 @@ document.addEventListener("DOMContentLoaded", function () {
                         <input type="text" class="form-control" name="description" value="{{ txn.description or '' }}" maxlength="255">
                     </div>
 
-                    <!-- Existing Splits -->
-                    <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary mb-3">
-                        <label class="form-label small fw-bold text-info mb-2">Category Splits</label>
-                        <div class="d-flex flex-column gap-2">
-                            {% set txn_splits = txn.splits if txn.splits else [{'category_id': '', 'amount': txn.total_amount, 'description': ''}] %}
-                            {% for sp in txn_splits %}
-                            <div class="row g-2 align-items-center">
-                                <div class="col-md-6">
-                                    <select class="form-select form-select-sm" name="split_category_id">
-                                        <option value="">— Choose Category —</option>
-                                        {% for cat in categories %}
-                                            <option value="{{ cat.id }}" {% if sp.category_id == cat.id %}selected{% endif %}>{{ cat.name }}</option>
-                                        {% endfor %}
-                                    </select>
-                                </div>
-                                <div class="col-md-4">
-                                    <input type="number" step="0.01" min="0" class="form-control form-control-sm" name="split_amount" value="{{ sp.amount }}">
-                                </div>
-                                <div class="col-md-2">
-                                    <input type="text" class="form-control form-control-sm" name="split_description" value="{{ sp.description or '' }}" placeholder="Note">
-                                </div>
-                            </div>
-                            {% endfor %}
-                        </div>
-                    </div>
+                       <!-- Existing & Dynamic Splits -->
+                       <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary mb-3">
+                           <div class="d-flex justify-content-between align-items-center mb-2">
+                               <label class="form-label small fw-bold text-info mb-0">Category Splits</label>
+                               <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" onclick="addEditSplitRow({{ txn.id }})">
+                                   <i class="bi bi-plus-lg"></i> Add Split
+                               </button>
+                           </div>
+                           <div id="editSplitsContainer{{ txn.id }}" class="d-flex flex-column gap-2">
+                               {% set txn_splits = txn.splits if txn.splits else [{'category_id': '', 'amount': txn.total_amount, 'description': ''}] %}
+                               {% for sp in txn_splits %}
+                               <div class="row g-2 align-items-center edit-split-row">
+                                   <div class="col-md-5">
+                                       <select class="form-select form-select-sm" name="split_category_id">
+                                           <option value="">— Choose Category —</option>
+                                           {% for cat in categories %}
+                                               <option value="{{ cat.id }}" {% if sp.category_id == cat.id %}selected{% endif %}>{{ cat.name }} ({{ cat.type }})</option>
+                                           {% endfor %}
+                                       </select>
+                                   </div>
+                                   <div class="col-md-3">
+                                       <input type="number" step="0.01" min="0" class="form-control form-control-sm" name="split_amount" value="{{ sp.amount }}" placeholder="Amount">
+                                   </div>
+                                   <div class="col-md-3">
+                                       <input type="text" class="form-control form-control-sm" name="split_description" value="{{ sp.description or '' }}" placeholder="Note">
+                                   </div>
+                                   <div class="col-md-1 text-end">
+                                       <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="removeEditSplitRow(this)" title="Remove Split Line">
+                                           <i class="bi bi-x-lg"></i>
+                                       </button>
+                                   </div>
+                               </div>
+                               {% endfor %}
+                           </div>
+                       </div>
+
                 </div>
                 <div class="modal-footer border-secondary">
                     <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
@@ -486,4 +440,84 @@ document.addEventListener("DOMContentLoaded", function () {
     </div>
 </div>
 {% endfor %}
+
+<!-- Dynamic Script for Splits & Type Toggling -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const typeSelect = document.getElementById("txnTypeSelect");
+    const sourceDiv = document.getElementById("sourceWalletDiv");
+    const targetDiv = document.getElementById("targetWalletDiv");
+    const splitsSection = document.getElementById("splitsSection");
+
+    function updateTxnFormMode() {
+        const val = typeSelect.value;
+        if (val === "EXPENSE") {
+            sourceDiv.style.display = "block";
+            targetDiv.style.display = "none";
+            splitsSection.style.display = "block";
+        } else if (val === "INCOME") {
+            sourceDiv.style.display = "none";
+            targetDiv.style.display = "block";
+            splitsSection.style.display = "none";
+        } else if (val === "TRANSFER") {
+            sourceDiv.style.display = "block";
+            targetDiv.style.display = "block";
+            splitsSection.style.display = "none";
+        }
+    }
+
+    if (typeSelect) {
+        typeSelect.addEventListener("change", updateTxnFormMode);
+        updateTxnFormMode();
+    }
+
+    const addBtn = document.getElementById("addSplitRowBtn");
+    const container = document.getElementById("splitRowsContainer");
+
+    if (addBtn && container) {
+        addBtn.addEventListener("click", function () {
+            const firstRow = container.querySelector(".split-row");
+            if (firstRow) {
+                const clone = firstRow.cloneNode(true);
+                clone.querySelectorAll("input").forEach(i => i.value = "");
+                container.appendChild(clone);
+            }
+        });
+
+        container.addEventListener("click", function (e) {
+            if (e.target.closest(".remove-split-btn")) {
+                const row = e.target.closest(".split-row");
+                if (container.querySelectorAll(".split-row").length > 1) {
+                    row.remove();
+                } else {
+                    row.querySelectorAll("input").forEach(i => i.value = "");
+                }
+            }
+        });
+    }
+});
+
+function addEditSplitRow(txnId) {
+    const container = document.getElementById('editSplitsContainer' + txnId);
+    const firstRow = container.querySelector('.edit-split-row');
+    if (firstRow) {
+        const clone = firstRow.cloneNode(true);
+        clone.querySelectorAll('input').forEach(inp => inp.value = '');
+        clone.querySelectorAll('select').forEach(sel => sel.selectedIndex = 0);
+        container.appendChild(clone);
+    }
+}
+
+function removeEditSplitRow(btn) {
+    const row = btn.closest('.edit-split-row');
+    const container = row.parentElement;
+    if (container.querySelectorAll('.edit-split-row').length > 1) {
+        row.remove();
+    } else {
+        row.querySelectorAll('input').forEach(inp => inp.value = '');
+        row.querySelectorAll('select').forEach(sel => sel.selectedIndex = 0);
+    }
+}
+
+</script>
 {% endblock %}
