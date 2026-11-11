@@ -1,6 +1,7 @@
 """Task Manager routes (Projects, Global Tags, Task Workspace, Kanban Board & Alerts - v3.0.0)."""
 from datetime import date, datetime
 from flask import abort, flash, redirect, render_template, request, url_for
+from flask_login import current_user
 from app.blueprints.desktop.routes import POPULAR_ICONS
 from app.blueprints.tasks import tasks_bp
 from app.decorators import require_permission
@@ -495,3 +496,43 @@ def delete_task_subtask(subtask_id: int):
 
     return _redirect_back("tasks.task_list")
 
+@tasks_bp.route("/quick-add", methods=["POST"])
+@require_permission("tasks", "WRITE")
+def quick_add_task():
+    """Quickly capture a task using default user project and pending capture rules."""
+    from app.services.task_service import create_task
+
+    try:
+        title = request.form.get("title", "").strip()
+        if not title:
+            raise TaskServiceError("Task title is required.")
+
+        # Use user's default project if not explicitly provided
+        project_id = request.form.get("project_id", type=int) or current_user.default_project_id
+        
+        # Determine initial status based on user preference
+        initial_status = "TODO" # Quick capture always starts as TODO, but we can flag or handle pending if needed
+        # Note: If quick_task_pending is True, we can assign a tag or flag. Let's set priority to MEDIUM and assign to self.
+        
+        task = create_task(
+            title=title,
+            project_id=project_id,
+            priority="MEDIUM",
+            assignee_id=current_user.id,
+        )
+
+        # If user configured quick tasks to start as pending review, we can add a 'Pending Review' tag or note
+        if getattr(current_user, "quick_task_pending", False):
+            from app.services.task_service import get_or_create_global_tag
+            pending_tag = get_or_create_global_tag("Pending Review", color_code="#ffc107", icon_class="bi-clock")
+            if pending_tag not in task.tags:
+                task.tags.append(pending_tag)
+                db.session.commit()
+
+        flash(f"Quick task '{task.title}' captured successfully.", "success")
+    except (TaskServiceError, ValueError) as exc:
+        flash(f"Could not capture quick task: {exc}", "danger")
+
+    # Support redirect back to desktop ('next' parameter) or tasks workspace
+    next_url = request.form.get("next") or url_for("tasks.kanban_board")
+    return redirect(next_url)

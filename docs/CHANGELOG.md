@@ -6,6 +6,12 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [5.10.0] - 2026-11-11
+### Added
+- Added Quick Task Capture route (`/tasks/quick-add`) and input bar on the Tasks Workspace.
+- Integrated user default project fallback and automatic 'Pending Review' tag assignment when `quick_task_pending` preference is enabled.
+- Added integration test for quick task capture (`tests/test_tasks.py`).
+
 ## [5.9.0] - 2026-11-11
 ### Added
 - Added User Default Preferences and Quick Capture settings (`User` model extension with `default_wallet_id`, `default_project_id`, `default_shopping_list_id`, `default_bin_id`, `default_payee_id`, and `default_category_id`).

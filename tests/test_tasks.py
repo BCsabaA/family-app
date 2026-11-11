@@ -1,6 +1,7 @@
 """Unit tests for v2.1.0 global tags, projects, tasks, subtasks, and task app seeding."""
 from datetime import date
-from app.cli import ensure_default_apps
+#from flask_login import current_user
+from app.cli import ensure_default_apps, ensure_currencies_and_countries
 from app.extensions import db
 from app.models.tag import GlobalTag
 from app.models.task import TaskItem, TaskProject, TaskSubtask
@@ -238,3 +239,39 @@ def test_kanban_board_combined_filters_and_deadline_alerts(client, app):
     filtered_resp = client.get(f"/tasks/board?tag_id={exterior_tag.id}&assignee_id={u1.id}")
     assert filtered_resp.status_code == 200
     assert b"Fix broken fence" in filtered_resp.data
+
+def test_quick_task_capture_with_defaults(client, app):
+    """Verify v5.10.0 quick task capture using default project and pending preference."""
+    ensure_default_apps()
+    ensure_currencies_and_countries()
+
+    admin = User(username="quick_task_admin", display_name="Quick Task Admin", is_admin=True)
+    admin.set_password("pass123")
+    
+    project = TaskProject(code="QUICK", name="Quick Project")
+    db.session.add_all([admin, project])
+    db.session.commit()
+
+    # Set user preferences
+    admin.default_project_id = project.id
+    admin.quick_task_pending = True
+    db.session.commit()
+
+    client.post("/login", data={"username": "quick_task_admin", "password": "pass123"})
+
+    # Submit quick task
+    resp = client.post(
+        "/tasks/quick-add",
+        data={
+            "title": "Buy milk from quick capture",
+            "project_id": "",  # should fallback to default project
+        },
+        follow_redirects=True,
+    )
+    assert resp.status_code == 200
+
+    # Verify task was created in default project with Pending Review tag
+    task = db.session.scalar(db.select(TaskItem).filter_by(title="Buy milk from quick capture"))
+    assert task is not None
+    assert task.project_id == project.id
+    assert any(tag.name == "Pending Review" for tag in task.tags)

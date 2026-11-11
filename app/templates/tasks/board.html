@@ -26,6 +26,30 @@
             </button>
         </div>
     </div>
+    
+<!-- Quick Task Capture Bar -->
+<div class="glass-panel rounded-4 p-3 mb-4 shadow-sm">
+    <form method="POST" action="{{ url_for('tasks.quick_add_task') }}" class="row g-2 align-items-center">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="col-md-7">
+            <input type="text" class="form-control form-control-sm" name="title" placeholder="⚡ Quick task title (Press Enter to capture)..." required maxlength="200">
+        </div>
+        <div class="col-md-3">
+            <select class="form-select form-select-sm" name="project_id">
+                <option value="">— Default Project ({{ current_user.default_project.code if current_user.default_project else 'None' }}) —</option>
+                {% for p in projects %}
+                <option value="{{ p.id }}" {% if current_user.default_project_id == p.id %}selected{% endif %}>{{ p.code }} - {{ p.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2 text-end">
+            <button type="submit" class="btn btn-sm btn-info text-dark fw-bold w-100">
+                <i class="bi bi-plus-lg me-1"></i> Quick Add
+            </button>
+        </div>
+    </form>
+</div>
+
 
     <!-- Deadline Alerts Banner -->
     {% if deadline_alerts.overdue or deadline_alerts.due_today %}
