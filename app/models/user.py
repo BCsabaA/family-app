@@ -17,11 +17,43 @@ class User(UserMixin, db.Model):
     is_admin = db.Column(db.Boolean, default=False, nullable=False)
     active = db.Column("is_active", db.Boolean, default=True, nullable=False)
     desktop_theme = db.Column(db.String(32), default="default-dark", nullable=False)
+
+    # User Preferences & Quick Capture Defaults (v5.9.0)
     default_wallet_id = db.Column(
         db.Integer,
         db.ForeignKey("fin_wallets.id", ondelete="SET NULL", use_alter=True),
         nullable=True,
     )
+    default_project_id = db.Column(
+        db.Integer,
+        db.ForeignKey("task_projects.id", ondelete="SET NULL", use_alter=True),
+        nullable=True,
+    )
+    default_shopping_list_id = db.Column(
+        db.Integer,
+        db.ForeignKey("shop_lists.id", ondelete="SET NULL", use_alter=True),
+        nullable=True,
+    )
+    default_bin_id = db.Column(
+        db.Integer,
+        db.ForeignKey("inv_bins.id", ondelete="SET NULL", use_alter=True),
+        nullable=True,
+    )
+    default_payee_id = db.Column(
+        db.Integer,
+        db.ForeignKey("fin_payees.id", ondelete="SET NULL", use_alter=True),
+        nullable=True,
+    )
+    default_category_id = db.Column(
+        db.Integer,
+        db.ForeignKey("fin_categories.id", ondelete="SET NULL", use_alter=True),
+        nullable=True,
+    )
+
+    quick_task_pending = db.Column(db.Boolean, default=False, nullable=False)
+    quick_transaction_pending = db.Column(db.Boolean, default=True, nullable=False)
+    quick_receive_pending = db.Column(db.Boolean, default=True, nullable=False)
+
     created_at = db.Column(
         db.DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc),
@@ -29,7 +61,11 @@ class User(UserMixin, db.Model):
     )
 
     default_wallet = db.relationship("Wallet", foreign_keys=[default_wallet_id])
-
+    default_project = db.relationship("TaskProject", foreign_keys=[default_project_id])
+    default_shopping_list = db.relationship("ShoppingList", foreign_keys=[default_shopping_list_id])
+    default_bin = db.relationship("InventoryBin", foreign_keys=[default_bin_id])
+    default_payee = db.relationship("Payee", foreign_keys=[default_payee_id])
+    default_category = db.relationship("FinanceCategory", foreign_keys=[default_category_id])
 
     @property
     def is_active(self) -> bool:

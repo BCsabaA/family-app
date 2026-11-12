@@ -163,7 +163,7 @@ class ShoppingList(db.Model):
     )
 
     default_store = db.relationship("Store")
-    created_by = db.relationship("User")
+    created_by = db.relationship("User", foreign_keys=[created_by_id])
     items = db.relationship(
         "ShoppingListItem",
         back_populates="shopping_list",
@@ -224,7 +224,7 @@ class ShoppingListItem(db.Model):
     shopping_list = db.relationship("ShoppingList", back_populates="items")
     item = db.relationship("InventoryItem")
     preferred_store = db.relationship("Store")
-    added_by = db.relationship("User")
+    added_by = db.relationship("User", foreign_keys=[added_by_id])
     tags = db.relationship(
         "GlobalTag",
         secondary=shopping_item_tags,

@@ -31,6 +31,79 @@
         </div>
     </div>
 
+<!-- Quick Command Center (Mobile-First Capture Hub) -->
+<div class="glass-panel rounded-4 p-4 mb-4 shadow">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <h2 class="h5 fw-bold mb-0">
+            <i class="bi bi-lightning-charge-fill text-warning me-2"></i>Quick Command Center
+        </h2>
+        <span class="small opacity-75">Capture now, refine later</span>
+    </div>
+
+    <!-- Grid of 6 Thumb-Friendly Action Buttons & Mini Forms -->
+    <div class="row g-3">
+        
+        <!-- 1. Quick Task -->
+        <div class="col-md-4">
+            <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary h-100 d-flex flex-column justify-content-between">
+                <div>
+                    <h3 class="h6 fw-bold text-info mb-2"><i class="bi bi-check2-square me-1"></i> Quick Task</h3>
+                    <form method="POST" action="{{ url_for('tasks.quick_add_task') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="next" value="{{ url_for('desktop.index') }}">
+                        <div class="input-group input-group-sm mb-2">
+                            <input type="text" class="form-control" name="title" placeholder="Task title..." required maxlength="200">
+                            <button type="submit" class="btn btn-info text-dark fw-bold"><i class="bi bi-plus-lg"></i></button>
+                        </div>
+                    </form>
+                </div>
+                <div class="small opacity-75">Project: <code>{{ current_user.default_project.code if current_user.default_project else 'None' }}</code></div>
+            </div>
+        </div>
+
+        <!-- 2. Quick Expense / Transaction -->
+        <div class="col-md-4">
+            <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary h-100 d-flex flex-column justify-content-between">
+                <div>
+                    <h3 class="h6 fw-bold text-success mb-2"><i class="bi bi-wallet2 me-1"></i> Quick Expense</h3>
+                    <form method="POST" action="{{ url_for('finance.quick_add_transaction') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="next" value="{{ url_for('desktop.index') }}">
+                        <div class="input-group input-group-sm mb-2">
+                            <input type="number" step="0.01" min="0.01" class="form-control" name="total_amount" placeholder="Amount..." required>
+                            <button type="submit" class="btn btn-success text-dark fw-bold"><i class="bi bi-plus-lg"></i></button>
+                        </div>
+                    </form>
+                </div>
+                <div class="small opacity-75">Wallet: <code>{{ current_user.default_wallet.name if current_user.default_wallet else 'None' }}</code></div>
+            </div>
+        </div>
+
+        <!-- 3. Quick Shopping Item -->
+        <div class="col-md-4">
+            <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary h-100 d-flex flex-column justify-content-between">
+                <div>
+                    <h3 class="h6 fw-bold text-warning mb-2"><i class="bi bi-cart-plus me-1"></i> Quick Shopping</h3>
+                    <form method="POST" action="{{ url_for('shopping.quick_add_shopping_item') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="next" value="{{ url_for('desktop.index') }}">
+                        <div class="input-group input-group-sm mb-2">
+                            <input type="text" class="form-control" name="item_name" placeholder="Item name..." required>
+                            <button type="submit" class="btn btn-warning text-dark fw-bold"><i class="bi bi-plus-lg"></i></button>
+                        </div>
+                    </form>
+                </div>
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="small opacity-75">List: <code>{{ current_user.default_shopping_list.name if current_user.default_shopping_list else 'None' }}</code></span>
+                    <a href="{{ url_for('shopping.lists_workspace') }}" class="btn btn-sm btn-outline-warning py-0 px-2 small">Open List &rarr;</a>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+
     {% if finance_summary %}
     <!-- Desktop Finance Pulse Widget -->
     <div class="glass-panel rounded-4 p-3 mb-4 shadow-sm border border-secondary">

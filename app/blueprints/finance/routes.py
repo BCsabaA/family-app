@@ -269,38 +269,6 @@ def transactions_list():
         pending_only=pending_only,
     )
 
-
-@finance_bp.route("/transactions/quick-add", methods=["POST"])
-@require_permission("finance", "WRITE")
-def quick_add_transaction():
-    """Lightning-fast quick entry bar for transactions (creates pending review record)."""
-    try:
-        transaction_type = request.form.get("transaction_type", "EXPENSE")
-        total_amount = request.form.get("total_amount", "0")
-        source_wallet_id = request.form.get("source_wallet_id", type=int) or None
-        target_wallet_id = request.form.get("target_wallet_id", type=int) or None
-        currency_code = request.form.get("currency_code", "HUF")
-
-        if transaction_type == "EXPENSE" and not source_wallet_id and current_user.default_wallet_id:
-            source_wallet_id = current_user.default_wallet_id
-        if transaction_type == "INCOME" and not target_wallet_id and current_user.default_wallet_id:
-            target_wallet_id = current_user.default_wallet_id
-
-        txn = create_transaction(
-            transaction_type=transaction_type,
-            total_amount=total_amount,
-            currency_code=currency_code,
-            source_wallet_id=source_wallet_id,
-            target_wallet_id=target_wallet_id,
-            description="Quick Entry",
-        )
-        flash(f"Quick transaction recorded ({txn.total_amount} {txn.currency_code}). Pending review.", "success")
-    except (FinanceServiceError, ValueError) as exc:
-        flash(f"Could not record transaction: {exc}", "danger")
-
-    return redirect(request.referrer or url_for("finance.index"))
-
-
 @finance_bp.route("/transactions/add", methods=["POST"])
 @require_permission("finance", "WRITE")
 def add_transaction_detailed():
@@ -734,3 +702,60 @@ def delete_recurring(tmpl_id: int):
     flash(f"Deleted recurring template '{title}'.", "info")
     return redirect(url_for("finance.index"))
 
+@finance_bp.route("/transactions/quick-add", methods=["POST"])
+@require_permission("finance", "WRITE")
+def quick_add_transaction():
+    """Quickly capture an expense/income using user defaults and pending rule."""
+    try:
+        total_amount = Decimal(str(request.form.get("total_amount", "0") or "0"))
+        transaction_type = request.form.get("transaction_type", "EXPENSE").strip().upper()
+        wallet_id = request.form.get("source_wallet_id", type=int) or getattr(current_user, "default_wallet_id", None)
+        payee_id = request.form.get("payee_id", type=int) or getattr(current_user, "default_payee_id", None)
+        category_id = request.form.get("category_id", type=int) or getattr(current_user, "default_category_id", None)
+        description = request.form.get("description", "").strip() or "Quick capture"
+        is_pending_pref = getattr(current_user, "quick_transaction_pending", True)
+
+        if not wallet_id:
+            raise FinanceServiceError("No default wallet configured.")
+
+        wallet = db.session.get(Wallet, wallet_id)
+        currency_code = request.form.get("currency_code") or (wallet.currency_code if wallet else "HUF")
+
+        splits = None
+        if category_id and not is_pending_pref:
+            splits = [{"category_id": category_id, "amount": total_amount, "description": description}]
+
+        txn = create_transaction(
+            transaction_type=transaction_type,
+            total_amount=total_amount,
+            currency_code=currency_code,
+            source_wallet_id=wallet_id if transaction_type == "EXPENSE" else None,
+            target_wallet_id=wallet_id if transaction_type == "INCOME" else None,
+            payee_id=payee_id,
+            description=description,
+            splits=splits,
+        )
+
+        if category_id and is_pending_pref:
+            db.session.add(
+                TransactionSplit(
+                    transaction_id=txn.id,
+                    category_id=category_id,
+                    amount=total_amount,
+                    description=description,
+                )
+            )
+            txn.is_pending_review = True
+            db.session.commit()
+        elif not is_pending_pref:
+            txn.is_pending_review = False
+            db.session.commit()
+
+        if txn.is_pending_review:
+            flash("Quick transaction captured (Pending review).", "success")
+        else:
+            flash("Quick transaction captured.", "success")
+    except Exception as exc:
+        flash(f"Could not capture quick transaction: {exc}", "danger")
+
+    return redirect(request.form.get("next") or url_for("finance.transactions_list"))

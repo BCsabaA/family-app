@@ -542,4 +542,31 @@ def transaction_history():
         selected_item_id=item_id,
     )
 
+@inventory_bp.route("/quick-receive", methods=["POST"])
+@require_permission("inventory", "WRITE")
+def quick_receive_stock():
+    """Quickly receive stock into the user's default storage bin."""
+    from flask_login import current_user
 
+    try:
+        item_id = request.form.get("item_id", type=int)
+        quantity = request.form.get("quantity", "1").strip() or "1"
+        bin_id = request.form.get("bin_id", type=int) or getattr(current_user, "default_bin_id", None)
+
+        if not item_id or not bin_id:
+            raise InventoryServiceError("Item and storage bin are required.")
+
+        is_pending = getattr(current_user, "quick_receive_pending", True)
+        note_str = "Quick capture from Desktop (Pending review)" if is_pending else "Quick capture from Desktop"
+
+        receive_stock(
+            item_id=item_id,
+            bin_id=bin_id,
+            quantity=Decimal(str(quantity)),
+            note=note_str,
+        )
+        flash("Stock received successfully.", "success")
+    except Exception as exc:
+        flash(f"Could not receive stock: {exc}", "danger")
+
+    return redirect(request.form.get("next") or url_for("desktop.index"))

@@ -6,6 +6,22 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [5.11.0] - 2026-11-12
+### Added
+- Added Desktop 'Quick Command Center' mobile-first capture widget (`app/templates/desktop/index.html`) supporting instant task capture, quick expense entry, quick shopping list additions, and quick stock receipts with `next` URL redirect back to Desktop.
+- Added quick shopping list item capture endpoint (`/shopping/lists/quick-add`) with automatic catalog item lookup/creation and default list fallback.
+- Added quick inventory stock receipt endpoint (`/inventory/quick-receive`) with default storage bin fallback and pending review note tagging.
+- Enhanced quick financial transaction capture (`/finance/transactions/quick-add`) to respect user defaults (`default_wallet_id`, `default_payee_id`, `default_category_id`) and `quick_transaction_pending` preference.
+- Added comprehensive integration test suite (`tests/test_quick_command_center.py`) covering all four quick capture workflows.
+
+### Fixed
+- Resolved SQLAlchemy `AmbiguousForeignKeysError` between `User` and `TaskProject` / `ShoppingList` / `ShoppingListItem` by explicitly declaring `foreign_keys` on model relationships (`app/models/task.py`, `app/models/shopping.py`).
+
+## [5.10.0] - 2026-11-11
+### Added
+- Added Desktop 'Quick Command Center' mobile-first capture widget supporting quick tasks, quick financial transactions, and quick shopping item additions with automatic redirect back to desktop (`next` parameter support).
+- Added quick shopping item capture route (`/shopping/lists/quick-add`) and quick stock receipt route (`/inventory/quick-receive`).
+
 ## [5.10.0] - 2026-11-11
 ### Added
 - Added Quick Task Capture route (`/tasks/quick-add`) and input bar on the Tasks Workspace.

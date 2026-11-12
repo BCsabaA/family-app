@@ -36,7 +36,7 @@ class TaskProject(db.Model):
         nullable=False,
     )
 
-    owner = db.relationship("User")
+    owner = db.relationship("User", foreign_keys=[owner_id])
     tasks = db.relationship("TaskItem", back_populates="project", cascade="all, delete-orphan")
     tags = db.relationship("GlobalTag", secondary=project_tags, lazy="subquery", backref=db.backref("projects", lazy=True))
 

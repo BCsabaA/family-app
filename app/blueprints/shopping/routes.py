@@ -609,3 +609,55 @@ def checkout_list_route(list_id: int):
 
     return _redirect_back("shopping.lists_workspace", list_id=list_id)
 
+@shopping_bp.route("/lists/quick-add", methods=["POST"])
+@require_permission("shopping", "WRITE")
+def quick_add_shopping_item():
+    """Quickly add an item by name or item_id to the user's default shopping list."""
+    from decimal import Decimal
+    from flask_login import current_user
+
+    try:
+        list_id = request.form.get("list_id", type=int) or getattr(current_user, "default_shopping_list_id", None)
+        if not list_id:
+            raise ShoppingServiceError("No default shopping list configured.")
+
+        item_id = request.form.get("item_id", type=int)
+        item_name = request.form.get("item_name", "").strip()
+        quantity = Decimal(str(request.form.get("quantity") or "1"))
+
+        if not item_id and item_name:
+            item_obj = db.session.scalar(
+                db.select(InventoryItem).filter(
+                    db.func.lower(InventoryItem.name) == item_name.lower()
+                )
+            )
+            if not item_obj:
+                default_unit = db.session.scalar(
+                    db.select(InventoryUnit).filter_by(code="pcs")
+                ) or db.session.scalar(db.select(InventoryUnit))
+                if not default_unit:
+                    default_unit = InventoryUnit(
+                        code="pcs", name="Pieces", allow_decimals=False
+                    )
+                    db.session.add(default_unit)
+                    db.session.flush()
+                item_obj = InventoryItem(
+                    name=item_name[:120],
+                    unit_id=default_unit.id,
+                    is_stocked=False,
+                    min_quantity=Decimal("0"),
+                )
+                db.session.add(item_obj)
+                db.session.flush()
+            item_id = item_obj.id
+
+        if not item_id:
+            raise ShoppingServiceError("Item is required.")
+
+        add_item_to_shopping_list(list_id=list_id, item_id=item_id, planned_quantity=quantity)
+        flash("Item added to shopping list.", "success")
+    except Exception as exc:
+        flash(f"Could not add shopping item: {exc}", "danger")
+
+    next_url = request.form.get("next") or url_for("shopping.lists_workspace", list_id=list_id)
+    return redirect(next_url)
