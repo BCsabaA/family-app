@@ -55,3 +55,17 @@ def test_user_preferences_settings_update(client, app):
     assert admin.quick_task_pending is True
     assert admin.quick_transaction_pending is True
     assert admin.quick_receive_pending is False
+
+def test_start_menu_contains_user_preferences_link(client, app):
+    """Verify the global Start menu renders the 'My Preferences' (/settings) link (v5.12.0)."""
+    user = User(username="menu_user", display_name="Menu Tester", is_admin=False)
+    user.set_password("pass123")
+    db.session.add(user)
+    db.session.commit()
+
+    client.post("/login", data={"username": "menu_user", "password": "pass123"})
+
+    resp = client.get("/")
+    assert resp.status_code == 200
+    assert b"My Preferences" in resp.data
+    assert b'href="/settings"' in resp.data

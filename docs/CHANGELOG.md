@@ -6,6 +6,11 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [5.12.0] - 2026-11-12
+### Added
+- Added 'My Preferences' (`/settings`) navigation link to the global Start menu in `app/templates/base.html` for quick access from any screen.
+- Added integration test verifying Start menu preferences link rendering (`tests/test_user_preferences.py`).
+
 ## [5.11.0] - 2026-11-12
 ### Added
 - Added Desktop 'Quick Command Center' mobile-first capture widget (`app/templates/desktop/index.html`) supporting instant task capture, quick expense entry, quick shopping list additions, and quick stock receipts with `next` URL redirect back to Desktop.

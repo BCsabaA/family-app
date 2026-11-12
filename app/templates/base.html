@@ -162,6 +162,11 @@
                                                 <i class="bi bi-window-desktop text-primary"></i> Desktop
                                             </a>
                                         </li>
+                                        <li>
+                                            <a class="dropdown-item py-1 px-2 rounded-2 d-flex align-items-center gap-2 small" href="{{ url_for('auth.user_settings') }}">
+                                                <i class="bi bi-sliders text-success"></i> My Preferences
+                                            </a>
+                                        </li>
                                         {% if current_user.is_admin %}
                                         <li>
                                             <a class="dropdown-item py-1 px-2 rounded-2 d-flex align-items-center gap-2 small" href="{{ url_for('admin.index') }}">
