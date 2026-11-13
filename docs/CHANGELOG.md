@@ -6,6 +6,16 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [5.15.0] - 2026-11-13
+### Added
+- Added random color generator button (`bi-shuffle`) next to color pickers in Project and Global Tag creation/edit modals (`app/templates/tasks/index.html`).
+- Replaced plain text Bootstrap icon class inputs with an interactive visual icon selector dropdown displaying the rendered icon, label, and class code (`app/templates/tasks/index.html`, `app/blueprints/desktop/routes.py`).
+- Added integration test covering accented tag handling, visual icon picker, and random color generator UI (`tests/test_tasks.py`).
+
+### Fixed
+- Fixed special/accented character stripping in tag slugs (`slugify_tag` in `app/services/task_service.py`) using Unicode NFKD transliteration (e.g. `ajándék` -> `ajandek` instead of `ajndk`).
+- Updated task and project tag badges to display the full accented `#{{ tag.name }}` instead of the ASCII `#{{ tag.slug }}` (`app/templates/tasks/index.html`, `app/templates/tasks/list.html`, `app/templates/tasks/board.html`).
+
 ## [5.14.0] - 2026-11-13
 ### Added
 - Added automatic 5-second (`5000ms`) fade-out dismissal for global flash notifications in `app/templates/base.html` using Bootstrap 5 Alert instances.

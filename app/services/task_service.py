@@ -1,6 +1,7 @@
 """Business logic and service layer for Global Tags and Task Manager (v2.2.0)."""
 import calendar
 import re
+import unicodedata
 from datetime import date, datetime, timedelta, timezone
 from flask_login import current_user
 from sqlalchemy import func
@@ -28,8 +29,10 @@ def _get_current_user_id() -> int | None:
 
 
 def slugify_tag(raw_name: str) -> str:
-    """Convert a tag name into a clean lowercase URL-safe slug."""
-    cleaned = raw_name.strip().lower().replace("_", "-").replace(" ", "-")
+    """Convert a tag name (including accented characters) into a clean lowercase URL-safe slug."""
+    normalized = unicodedata.normalize("NFKD", raw_name.strip())
+    ascii_text = "".join(ch for ch in normalized if not unicodedata.combining(ch))
+    cleaned = ascii_text.lower().replace("_", "-").replace(" ", "-")
     return SLUG_REGEX.sub("", cleaned).strip("-")
 
 

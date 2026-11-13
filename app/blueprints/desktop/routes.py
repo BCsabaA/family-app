@@ -25,6 +25,18 @@ AVAILABLE_THEMES = {
 }
 
 POPULAR_ICONS = [
+    ("bi-kanban", "Kanban / Project"),
+    ("bi-tag-fill", "Tag / Label"),
+    ("bi-gift-fill", "Gift / Ajándék"),
+    ("bi-house-heart-fill", "Home / Family"),
+    ("bi-tools", "Tools / DIY / Repair"),
+    ("bi-car-front-fill", "Car / Vehicle"),
+    ("bi-Lightning-charge-fill", "Urgent / Energy"),
+    ("bi-calendar-event", "Calendar / Event"),
+    ("bi-heart-pulse-fill", "Health / Medical"),
+    ("bi-mortarboard-fill", "Education / Kids"),
+    ("bi-tree-fill", "Garden / Outdoor"),
+    ("bi-briefcase-fill", "Work / Office"),
     ("bi-globe", "Globe / Web"),
     ("bi-hdd-network", "Server / Homelab"),
     ("bi-newspaper", "News / Article"),

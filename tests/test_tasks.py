@@ -143,7 +143,7 @@ def test_task_workspace_crud_checklist_and_recurrence_routes(client, app):
     )
     assert create_resp.status_code == 200
     assert b"Clean gutters" in create_resp.data
-    assert b"#roof" in create_resp.data
+    assert b"#Roof" in create_resp.data
 
     task = db.session.scalar(db.select(TaskItem).filter_by(title="Clean gutters"))
     assert task is not None
@@ -275,3 +275,41 @@ def test_quick_task_capture_with_defaults(client, app):
     assert task is not None
     assert task.project_id == project.id
     assert any(tag.name == "Pending Review" for tag in task.tags)
+
+def test_accented_tags_visual_icon_picker_and_random_color_ui(client, app):
+    """Verify v5.15.0 accented tag names (#ajándék), transliterated slugs, visual icon picker, and random color button."""
+    ensure_default_apps()
+    admin = User(username="tag_ui_admin", display_name="Tag UI Admin", is_admin=True)
+    admin.set_password("pass123")
+    db.session.add(admin)
+    db.session.commit()
+
+    client.post("/login", data={"username": "tag_ui_admin", "password": "pass123"})
+
+    # 1. Create a tag with Hungarian accented characters
+    resp = client.post(
+        "/tasks/tags/add",
+        data={
+            "name": "ajándék",
+            "color_code": "#d63384",
+            "icon_class": "bi-gift-fill",
+            "description": "Családi ajándékok",
+        },
+        follow_redirects=True,
+    )
+    assert resp.status_code == 200
+    tag = db.session.scalar(db.select(GlobalTag).filter_by(name="ajándék"))
+    assert tag is not None
+    assert tag.slug == "ajandek"  # Accents transliterated instead of stripped to 'ajndk'
+
+    # 2. Verify Tasks index renders visual icon picker, random color button, and accented tag name
+    idx_resp = client.get("/tasks/")
+    assert idx_resp.status_code == 200
+    assert "ajándék".encode("utf-8") in idx_resp.data
+    assert b"selectIconPicker(" in idx_resp.data
+    assert b"randomizeColorInput(" in idx_resp.data
+
+    # 3. Verify Task Workspace renders '#ajándék' on tag badges
+    list_resp = client.get("/tasks/list")
+    assert list_resp.status_code == 200
+    assert "#ajándék".encode("utf-8") in list_resp.data

@@ -122,7 +122,7 @@
                         <div class="d-flex flex-wrap gap-1 mb-3">
                             {% for t in proj.tags %}
                                 <span class="badge rounded-pill" style="background-color: {{ t.color_code }}; font-size: 0.7rem;">
-                                    <i class="bi {{ t.icon_class }} me-1"></i>#{{ t.slug }}
+                                    <i class="bi {{ t.icon_class }} me-1"></i>#{{ t.name }}
                                 </span>
                             {% endfor %}
                         </div>
@@ -243,13 +243,35 @@
                     <div class="row g-2 mb-3">
                         <div class="col-8">
                             <label class="form-label small">Bootstrap Icon</label>
-                            <input type="text" class="form-control" name="icon_class" value="bi-kanban" required>
+                            <input type="hidden" name="icon_class" id="addProjIconInput" value="bi-kanban">
+                            <div class="dropdown">
+                                <button class="btn btn-outline-secondary text-light w-100 d-flex align-items-center justify-content-between dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                    <span id="addProjIconPreview"><i class="bi bi-kanban me-2 text-info"></i>Kanban / Project (<code>bi-kanban</code>)</span>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-dark w-100 shadow-lg" style="max-height: 240px; overflow-y: auto;">
+                                    {% for icon_cls, icon_label in popular_icons %}
+                                    <li>
+                                        <button type="button" class="dropdown-item d-flex align-items-center gap-2 py-2" onclick="selectIconPicker('addProjIconInput', 'addProjIconPreview', '{{ icon_cls }}', '{{ icon_label }}')">
+                                            <i class="bi {{ icon_cls }} fs-5 text-info" style="width: 24px;"></i>
+                                            <span>{{ icon_label }}</span>
+                                            <code class="ms-auto small opacity-50">{{ icon_cls }}</code>
+                                        </button>
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
                         </div>
                         <div class="col-4">
                             <label class="form-label small">Color</label>
-                            <input type="color" class="form-control form-control-color w-100" name="color_code" value="#0d6efd">
+                            <div class="input-group">
+                                <input type="color" class="form-control form-control-color" id="addProjColorInput" name="color_code" value="#0d6efd">
+                                <button type="button" class="btn btn-outline-secondary" onclick="randomizeColorInput('addProjColorInput')" title="Generate Random Color">
+                                    <i class="bi bi-shuffle"></i>
+                                </button>
+                            </div>
                         </div>
                     </div>
+
                     {% if tags %}
                     <div class="mb-3">
                         <label class="form-label small d-block">Select Existing Global Tags</label>
@@ -259,7 +281,7 @@
                             <div class="form-check form-check-inline m-0">
                                 <input class="form-check-input" type="checkbox" name="tag_ids" value="{{ t.id }}" id="newProjTag-{{ t.id }}">
                                 <label class="form-check-label small badge rounded-pill" style="background-color: {{ t.color_code }};" for="newProjTag-{{ t.id }}">
-                                    #{{ t.slug }}
+                                    #{{ t.name }}
                                 </label>
                             </div>
                             {% endif %}
@@ -331,13 +353,35 @@
                     <div class="row g-2 mb-3">
                         <div class="col-8">
                             <label class="form-label small">Bootstrap Icon</label>
-                            <input type="text" class="form-control" name="icon_class" value="{{ proj.icon_class }}" required>
+                            <input type="hidden" name="icon_class" id="editProjIconInput-{{ proj.id }}" value="{{ proj.icon_class }}">
+                            <div class="dropdown">
+                                <button class="btn btn-outline-secondary text-light w-100 d-flex align-items-center justify-content-between dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                    <span id="editProjIconPreview-{{ proj.id }}"><i class="bi {{ proj.icon_class }} me-2 text-info"></i><code>{{ proj.icon_class }}</code></span>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-dark w-100 shadow-lg" style="max-height: 240px; overflow-y: auto;">
+                                    {% for icon_cls, icon_label in popular_icons %}
+                                    <li>
+                                        <button type="button" class="dropdown-item d-flex align-items-center gap-2 py-2" onclick="selectIconPicker('editProjIconInput-{{ proj.id }}', 'editProjIconPreview-{{ proj.id }}', '{{ icon_cls }}', '{{ icon_label }}')">
+                                            <i class="bi {{ icon_cls }} fs-5 text-info" style="width: 24px;"></i>
+                                            <span>{{ icon_label }}</span>
+                                            <code class="ms-auto small opacity-50">{{ icon_cls }}</code>
+                                        </button>
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
                         </div>
                         <div class="col-4">
                             <label class="form-label small">Color</label>
-                            <input type="color" class="form-control form-control-color w-100" name="color_code" value="{{ proj.color_code }}">
+                            <div class="input-group">
+                                <input type="color" class="form-control form-control-color" id="editProjColorInput-{{ proj.id }}" name="color_code" value="{{ proj.color_code }}">
+                                <button type="button" class="btn btn-outline-secondary" onclick="randomizeColorInput('editProjColorInput-{{ proj.id }}')" title="Generate Random Color">
+                                    <i class="bi bi-shuffle"></i>
+                                </button>
+                            </div>
                         </div>
                     </div>
+
                     {% if tags %}
                     <div class="mb-3">
                         <label class="form-label small d-block">Attached Global Tags</label>
@@ -346,7 +390,7 @@
                             <div class="form-check form-check-inline m-0">
                                 <input class="form-check-input" type="checkbox" name="tag_ids" value="{{ t.id }}" id="editProjTag-{{ proj.id }}-{{ t.id }}" {% if t.id in proj_tag_ids %}checked{% endif %}>
                                 <label class="form-check-label small badge rounded-pill" style="background-color: {{ t.color_code }};" for="editProjTag-{{ proj.id }}-{{ t.id }}">
-                                    #{{ t.slug }}
+                                    #{{ t.name }}
                                 </label>
                             </div>
                             {% endfor %}
@@ -390,13 +434,35 @@
                     <div class="row g-2">
                         <div class="col-8">
                             <label class="form-label small">Bootstrap Icon</label>
-                            <input type="text" class="form-control" name="icon_class" value="bi-tag-fill" required>
+                            <input type="hidden" name="icon_class" id="addTagIconInput" value="bi-tag-fill">
+                            <div class="dropdown">
+                                <button class="btn btn-outline-secondary text-light w-100 d-flex align-items-center justify-content-between dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                    <span id="addTagIconPreview"><i class="bi bi-tag-fill me-2 text-info"></i>Tag / Label (<code>bi-tag-fill</code>)</span>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-dark w-100 shadow-lg" style="max-height: 240px; overflow-y: auto;">
+                                    {% for icon_cls, icon_label in popular_icons %}
+                                    <li>
+                                        <button type="button" class="dropdown-item d-flex align-items-center gap-2 py-2" onclick="selectIconPicker('addTagIconInput', 'addTagIconPreview', '{{ icon_cls }}', '{{ icon_label }}')">
+                                            <i class="bi {{ icon_cls }} fs-5 text-info" style="width: 24px;"></i>
+                                            <span>{{ icon_label }}</span>
+                                            <code class="ms-auto small opacity-50">{{ icon_cls }}</code>
+                                        </button>
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
                         </div>
                         <div class="col-4">
                             <label class="form-label small">Badge Color</label>
-                            <input type="color" class="form-control form-control-color w-100" name="color_code" value="#0dcaf0">
+                            <div class="input-group">
+                                <input type="color" class="form-control form-control-color" id="addTagColorInput" name="color_code" value="#0dcaf0">
+                                <button type="button" class="btn btn-outline-secondary" onclick="randomizeColorInput('addTagColorInput')" title="Generate Random Color">
+                                    <i class="bi bi-shuffle"></i>
+                                </button>
+                            </div>
                         </div>
                     </div>
+
                 </div>
                 <div class="modal-footer border-secondary">
                     <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
@@ -430,13 +496,35 @@
                     <div class="row g-2 mb-3">
                         <div class="col-8">
                             <label class="form-label small">Bootstrap Icon</label>
-                            <input type="text" class="form-control" name="icon_class" value="{{ tag.icon_class }}" required>
+                            <input type="hidden" name="icon_class" id="editTagIconInput-{{ tag.id }}" value="{{ tag.icon_class }}">
+                            <div class="dropdown">
+                                <button class="btn btn-outline-secondary text-light w-100 d-flex align-items-center justify-content-between dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                    <span id="editTagIconPreview-{{ tag.id }}"><i class="bi {{ tag.icon_class }} me-2 text-info"></i><code>{{ tag.icon_class }}</code></span>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-dark w-100 shadow-lg" style="max-height: 240px; overflow-y: auto;">
+                                    {% for icon_cls, icon_label in popular_icons %}
+                                    <li>
+                                        <button type="button" class="dropdown-item d-flex align-items-center gap-2 py-2" onclick="selectIconPicker('editTagIconInput-{{ tag.id }}', 'editTagIconPreview-{{ tag.id }}', '{{ icon_cls }}', '{{ icon_label }}')">
+                                            <i class="bi {{ icon_cls }} fs-5 text-info" style="width: 24px;"></i>
+                                            <span>{{ icon_label }}</span>
+                                            <code class="ms-auto small opacity-50">{{ icon_cls }}</code>
+                                        </button>
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
                         </div>
                         <div class="col-4">
                             <label class="form-label small">Badge Color</label>
-                            <input type="color" class="form-control form-control-color w-100" name="color_code" value="{{ tag.color_code }}">
+                            <div class="input-group">
+                                <input type="color" class="form-control form-control-color" id="editTagColorInput-{{ tag.id }}" name="color_code" value="{{ tag.color_code }}">
+                                <button type="button" class="btn btn-outline-secondary" onclick="randomizeColorInput('editTagColorInput-{{ tag.id }}')" title="Generate Random Color">
+                                    <i class="bi bi-shuffle"></i>
+                                </button>
+                            </div>
                         </div>
                     </div>
+
                     <div class="form-check form-switch">
                         <input class="form-check-input" type="checkbox" name="is_active" value="1" id="tagActive-{{ tag.id }}" {% if tag.is_active %}checked{% endif %}>
                         <label class="form-check-label small" for="tagActive-{{ tag.id }}">Tag Active</label>
@@ -451,4 +539,27 @@
     </div>
 </div>
 {% endfor %}
+<script>
+function selectIconPicker(inputId, previewId, iconClass, iconLabel) {
+    const inputEl = document.getElementById(inputId);
+    const previewEl = document.getElementById(previewId);
+    if (inputEl) inputEl.value = iconClass;
+    if (previewEl) {
+        previewEl.innerHTML = `<i class="bi ${iconClass} me-2 text-info"></i>${iconLabel} (<code>${iconClass}</code>)`;
+    }
+}
+
+function randomizeColorInput(inputId) {
+    const inputEl = document.getElementById(inputId);
+    if (!inputEl) return;
+    const palette = [
+        '#0d6efd', '#6610f2', '#6f42c1', '#d63384', '#dc3545',
+        '#fd7e14', '#ffc107', '#198754', '#20c997', '#0dcaf0',
+        '#e11d48', '#7c3aed', '#2563eb', '#059669', '#d97706'
+    ];
+    const randomHex = '#' + Math.floor(Math.random() * 16777215).toString(16).padStart(6, '0');
+    inputEl.value = Math.random() < 0.7 ? palette[Math.floor(Math.random() * palette.length)] : randomHex;
+}
+</script>
+
 {% endblock %}

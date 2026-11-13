@@ -90,7 +90,7 @@
                                 <div class="d-flex flex-wrap gap-1 mt-1">
                                     {% for tag in t.tags %}
                                         <span class="badge rounded-pill" style="background-color: {{ tag.color_code }}; font-size: 0.65rem;">
-                                            <i class="bi {{ tag.icon_class }} me-1"></i>#{{ tag.slug }}
+                                            <i class="bi {{ tag.icon_class }} me-1"></i>#{{ tag.name }}
                                         </span>
                                     {% endfor %}
                                 </div>
@@ -297,7 +297,7 @@
                             <div class="form-check form-check-inline m-0">
                                 <input class="form-check-input" type="checkbox" name="tag_ids" value="{{ tag.id }}" id="newTaskTag-{{ tag.id }}">
                                 <label class="form-check-label small badge rounded-pill" style="background-color: {{ tag.color_code }};" for="newTaskTag-{{ tag.id }}">
-                                    #{{ tag.slug }}
+                                    #{{ tag.name }}
                                 </label>
                             </div>
                             {% endfor %}
@@ -472,7 +472,7 @@
                             <div class="form-check form-check-inline m-0">
                                 <input class="form-check-input" type="checkbox" name="tag_ids" value="{{ tag.id }}" id="editTaskTag-{{ t.id }}-{{ tag.id }}" {% if tag.id in task_tag_ids %}checked{% endif %}>
                                 <label class="form-check-label small badge rounded-pill" style="background-color: {{ tag.color_code }};" for="editTaskTag-{{ t.id }}-{{ tag.id }}">
-                                    #{{ tag.slug }}
+                                    #{{ tag.name }}
                                 </label>
                             </div>
                             {% endfor %}

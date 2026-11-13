@@ -119,7 +119,7 @@
                 <select name="tag_id" class="form-select form-select-sm">
                     <option value="">All Global Tags</option>
                     {% for tag in tags %}
-                        <option value="{{ tag.id }}" {% if selected_tag_id == tag.id %}selected{% endif %}>#{{ tag.slug }}</option>
+                        <option value="{{ tag.id }}" {% if selected_tag_id == tag.id %}selected{% endif %}>#{{ tag.name }}</option>
                     {% endfor %}
                 </select>
             </div>
@@ -209,7 +209,7 @@
                         <div class="d-flex flex-wrap gap-1 mb-2">
                             {% for tag in t.tags %}
                                 <a href="{{ url_for('tasks.kanban_board', tag_id=tag.id) }}" class="badge rounded-pill text-decoration-none" style="background-color: {{ tag.color_code }}; font-size: 0.65rem;">
-                                    #{{ tag.slug }}
+                                    #{{ tag.name }}
                                 </a>
                             {% endfor %}
                         </div>
