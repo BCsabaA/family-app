@@ -30,13 +30,23 @@ from app.services.task_service import (
 )
 
 
-def _redirect_back(default_endpoint: str = "tasks.task_list"):
-    """Redirect to the 'next' form/query target if safe, otherwise to default_endpoint."""
-    next_url = request.form.get("next") or request.args.get("next")
-    if next_url and next_url.startswith("/"):
-        return redirect(next_url)
-    return redirect(url_for(default_endpoint))
+def _redirect_back(
+    default_endpoint: str = "tasks.task_list",
+    open_checklist_id: int | None = None,
+):
+    """Redirect to the 'next' form/query target if safe, preserving open_checklist modal state."""
+    from urllib.parse import urlencode, urlparse, urlunparse, parse_qsl
 
+    next_url = request.form.get("next") or request.args.get("next")
+    target = next_url if (next_url and next_url.startswith("/")) else url_for(default_endpoint)
+
+    if open_checklist_id is not None:
+        parsed = urlparse(target)
+        query_params = dict(parse_qsl(parsed.query))
+        query_params["open_checklist"] = str(open_checklist_id)
+        target = urlunparse(parsed._replace(query=urlencode(query_params)))
+
+    return redirect(target)
 
 @tasks_bp.route("", methods=["GET"])
 @tasks_bp.route("/", methods=["GET"])
@@ -457,11 +467,10 @@ def change_task_status(task_id: int):
 
     return _redirect_back("tasks.task_list")
 
-
 @tasks_bp.route("/items/<int:task_id>/subtasks/add", methods=["POST"])
 @require_permission("tasks", "WRITE")
 def add_task_subtask(task_id: int):
-    """Add a new checklist item to an existing task."""
+    """Add a new checklist item to an existing task and keep the checklist modal open."""
     title = request.form.get("title", "")
     try:
         sub = add_subtask(task_id, title)
@@ -469,32 +478,39 @@ def add_task_subtask(task_id: int):
     except TaskServiceError as exc:
         flash(f"Could not add checklist item: {exc}", "danger")
 
-    return _redirect_back("tasks.task_list")
+    return _redirect_back("tasks.task_list", open_checklist_id=task_id)
 
 
 @tasks_bp.route("/subtasks/<int:subtask_id>/toggle", methods=["POST"])
 @require_permission("tasks", "WRITE")
 def toggle_task_subtask(subtask_id: int):
-    """Toggle completion state of a checklist item."""
+    """Toggle completion state of a checklist item and keep the checklist modal open."""
+    task_id = None
     try:
-        toggle_subtask(subtask_id)
+        sub = toggle_subtask(subtask_id)
+        task_id = sub.task_id
     except TaskServiceError as exc:
         flash(f"Could not update checklist item: {exc}", "danger")
 
-    return _redirect_back("tasks.task_list")
+    return _redirect_back("tasks.task_list", open_checklist_id=task_id)
 
 
 @tasks_bp.route("/subtasks/<int:subtask_id>/delete", methods=["POST"])
 @require_permission("tasks", "WRITE")
 def delete_task_subtask(subtask_id: int):
-    """Delete a checklist item."""
+    """Delete a checklist item and keep the checklist modal open."""
+    from app.models.task import TaskSubtask
+
+    existing_sub = db.session.get(TaskSubtask, subtask_id)
+    task_id = existing_sub.task_id if existing_sub else None
     try:
         delete_subtask(subtask_id)
         flash("Checklist item removed.", "info")
     except TaskServiceError as exc:
         flash(f"Could not delete checklist item: {exc}", "danger")
 
-    return _redirect_back("tasks.task_list")
+    return _redirect_back("tasks.task_list", open_checklist_id=task_id)
+
 
 @tasks_bp.route("/quick-add", methods=["POST"])
 @require_permission("tasks", "WRITE")

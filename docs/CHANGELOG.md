@@ -6,6 +6,13 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [6.0.0] - 2026-11-13
+### Added
+- Updated random color generator (`randomizeColorInput` in `app/templates/tasks/index.html`) to generate colors across the full 24-bit RGB spectrum (`16,777,216` possible hex values) instead of a fixed palette.
+- Added persistent Checklist Modal workflow across Task Workspace (`app/templates/tasks/list.html`) and Kanban Board (`app/templates/tasks/board.html`): adding, toggling, or deleting checklist steps automatically reopens the active checklist modal (`open_checklist` query parameter) until explicitly closed with the 'Done / Close' button.
+- Added checklist item deletion button to Kanban Board checklist modals for feature parity with Task Workspace.
+- Added integration test covering full-spectrum color generation and persistent checklist modal redirects (`tests/test_tasks.py`).
+
 ## [5.15.0] - 2026-11-13
 ### Added
 - Added random color generator button (`bi-shuffle`) next to color pickers in Project and Global Tag creation/edit modals (`app/templates/tasks/index.html`).

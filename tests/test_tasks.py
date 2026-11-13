@@ -6,7 +6,7 @@ from app.extensions import db
 from app.models.tag import GlobalTag
 from app.models.task import TaskItem, TaskProject, TaskSubtask
 from app.models.user import User
-from app.services.task_service import calculate_next_due_date
+from app.services.task_service import calculate_next_due_date, create_task
 
 
 def test_tasks_app_and_global_tags_seeded(app):
@@ -313,3 +313,53 @@ def test_accented_tags_visual_icon_picker_and_random_color_ui(client, app):
     list_resp = client.get("/tasks/list")
     assert list_resp.status_code == 200
     assert "#ajándék".encode("utf-8") in list_resp.data
+
+def test_full_spectrum_random_color_and_persistent_checklist_modal(client, app):
+    """Verify v6.0.0 full-spectrum random hex generator and persistent checklist modal across edits."""
+    ensure_default_apps()
+    admin = User(username="v600_admin", display_name="V600 Admin", is_admin=True)
+    admin.set_password("pass123")
+    db.session.add(admin)
+    db.session.commit()
+
+    client.post("/login", data={"username": "v600_admin", "password": "pass123"})
+
+    # 1. Verify full-spectrum random color generator (16777216 colors, no fixed palette)
+    idx_resp = client.get("/tasks/")
+    assert idx_resp.status_code == 200
+    assert b"16777216" in idx_resp.data
+
+    # 2. Create a task and verify subtask add/toggle/delete redirect with open_checklist=<task.id>
+    task = create_task(title="Multi-edit Checklist Task")
+
+    add_resp = client.post(
+        f"/tasks/items/{task.id}/subtasks/add",
+        data={"title": "Step 1", "next": "/tasks/list"},
+        follow_redirects=False,
+    )
+    assert add_resp.status_code == 302
+    assert f"open_checklist={task.id}" in add_resp.headers["Location"]
+
+    sub = task.subtasks[0]
+    toggle_resp = client.post(
+        f"/tasks/subtasks/{sub.id}/toggle",
+        data={"next": "/tasks/board"},
+        follow_redirects=False,
+    )
+    assert toggle_resp.status_code == 302
+    assert f"open_checklist={task.id}" in toggle_resp.headers["Location"]
+
+    del_resp = client.post(
+        f"/tasks/subtasks/{sub.id}/delete",
+        data={"next": "/tasks/list"},
+        follow_redirects=False,
+    )
+    assert del_resp.status_code == 302
+    assert f"open_checklist={task.id}" in del_resp.headers["Location"]
+
+    # Verify Done / Close button and auto-reopen script exist in list and board templates
+    list_page = client.get(f"/tasks/list?open_checklist={task.id}")
+    assert list_page.status_code == 200
+    assert b"Done / Close" in list_page.data
+    assert b"open_checklist" in list_page.data
+

@@ -552,14 +552,10 @@ function selectIconPicker(inputId, previewId, iconClass, iconLabel) {
 function randomizeColorInput(inputId) {
     const inputEl = document.getElementById(inputId);
     if (!inputEl) return;
-    const palette = [
-        '#0d6efd', '#6610f2', '#6f42c1', '#d63384', '#dc3545',
-        '#fd7e14', '#ffc107', '#198754', '#20c997', '#0dcaf0',
-        '#e11d48', '#7c3aed', '#2563eb', '#059669', '#d97706'
-    ];
-    const randomHex = '#' + Math.floor(Math.random() * 16777215).toString(16).padStart(6, '0');
-    inputEl.value = Math.random() < 0.7 ? palette[Math.floor(Math.random() * palette.length)] : randomHex;
+    const randomInt = Math.floor(Math.random() * 16777216);
+    inputEl.value = '#' + randomInt.toString(16).padStart(6, '0');
 }
+
 </script>
 
 {% endblock %}
