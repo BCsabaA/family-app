@@ -243,4 +243,18 @@ def test_desktop_finance_widget_rendered_for_authorized_users(client, app):
     assert b"Likvid Kassza" in resp.data
     assert b"Havi keret" in resp.data
 
+def test_flash_messages_auto_dismiss_after_5_seconds(client, app):
+    """Verify flash notifications include the 5-second (5000ms) auto-dismiss markup and script (v5.14.0)."""
+    user = User(username="flash_user", display_name="Flash Tester", is_admin=False)
+    user.set_password("pass123")
+    db.session.add(user)
+    db.session.commit()
+
+    # Login triggers a flash message or we can trigger theme update which flashes
+    client.post("/login", data={"username": "flash_user", "password": "pass123"})
+    resp = client.post("/theme", data={"theme": "ocean-blue"}, follow_redirects=True)
+    assert resp.status_code == 200
+    assert b"flash-auto-dismiss" in resp.data
+    assert b'data-auto-dismiss="5000"' in resp.data
+    assert b"bootstrap.Alert.getOrCreateInstance" in resp.data
 

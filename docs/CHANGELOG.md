@@ -6,6 +6,11 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [5.14.0] - 2026-11-13
+### Added
+- Added automatic 5-second (`5000ms`) fade-out dismissal for global flash notifications in `app/templates/base.html` using Bootstrap 5 Alert instances.
+- Added integration test verifying flash message auto-dismiss attributes and script rendering (`tests/test_desktop_rbac.py`).
+
 ## [5.13.0] - 2026-11-13
 ### Fixed
 - Fixed `405 Method Not Allowed` error on user sign-out by supporting both `GET` and `POST` methods on `/logout` (`app/blueprints/auth/routes.py`) and including CSRF token in the Start menu sign-out form (`app/templates/base.html`).
