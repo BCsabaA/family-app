@@ -182,9 +182,18 @@
                                     </ul>
                                 </div>
                                 <div class="pt-2 mt-2 border-top border-secondary">
+                                <!--
                                     <a class="dropdown-item py-1 px-2 rounded-2 d-flex align-items-center gap-2 text-danger small" href="{{ url_for('auth.logout') }}">
                                         <i class="bi bi-box-arrow-right"></i> Logout
                                     </a>
+                                -->
+                        <form method="POST" action="{{ url_for('auth.logout') }}" class="m-0">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-danger d-flex align-items-center gap-1">
+                                <i class="bi bi-power"></i> Sign Out
+                            </button>
+                        </form>
+                                
                                 </div>
                             </div>
 

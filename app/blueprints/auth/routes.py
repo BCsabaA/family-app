@@ -38,11 +38,10 @@ def login():
 
     return render_template("auth/login.html")
 
-
-@auth_bp.route("/logout", methods=["POST"])
+@auth_bp.route("/logout", methods=["GET", "POST"])
 @login_required
 def logout():
-    """Log out the current user and redirect to the login page."""
+    """Log out the current user via GET or POST and redirect to the login page."""
     logout_user()
     flash("You have been signed out.", "info")
     return redirect(url_for("auth.login"))

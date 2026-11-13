@@ -6,6 +6,11 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [5.13.0] - 2026-11-13
+### Fixed
+- Fixed `405 Method Not Allowed` error on user sign-out by supporting both `GET` and `POST` methods on `/logout` (`app/blueprints/auth/routes.py`) and including CSRF token in the Start menu sign-out form (`app/templates/base.html`).
+- Fixed Shopping List selector dropdown (`Switch List`) clipping behind the filter glass-panel below it by elevating the header stacking context (`z-index: 1030`) in `app/templates/shopping/lists.html`.
+
 ## [5.12.0] - 2026-11-12
 ### Added
 - Added 'My Preferences' (`/settings`) navigation link to the global Start menu in `app/templates/base.html` for quick access from any screen.

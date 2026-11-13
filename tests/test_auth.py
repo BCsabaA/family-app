@@ -88,11 +88,16 @@ def test_login_and_logout_flow(client, app):
     assert b"Welcome back, Csabi!" in ok_resp.data
     assert b"Csabi's Desktop" in ok_resp.data
 
-    # Logout
+    # Logout via POST
     logout_resp = client.post("/logout", follow_redirects=True)
     assert logout_resp.status_code == 200
     assert b"You have been signed out." in logout_resp.data
 
+    # Log back in and verify Logout via GET also succeeds (no 405 Method Not Allowed)
+    client.post("/login", data={"username": "csabi", "password": "mypassword"}, follow_redirects=True)
+    logout_get_resp = client.get("/logout", follow_redirects=True)
+    assert logout_get_resp.status_code == 200
+    assert b"You have been signed out." in logout_get_resp.data
 
 def test_inactive_user_cannot_login(client, app):
     """Verify deactivated users are blocked from logging in."""

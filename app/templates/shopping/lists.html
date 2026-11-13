@@ -7,7 +7,7 @@
     {% include "shopping/_nav.html" %}
 
     <!-- Top Header & List Switcher -->
-    <div class="glass-panel rounded-4 p-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <div class="glass-panel rounded-4 p-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3 position-relative" style="z-index: 1030;"">
         <div class="d-flex align-items-center gap-3">
             <div class="rounded-4 d-flex align-items-center justify-content-center text-white shadow" style="width: 52px; height: 52px; background-color: #e83e8c;">
                 <i class="bi bi-cart-check-fill fs-3"></i>
@@ -36,7 +36,7 @@
                 <button class="btn btn-sm btn-outline-light dropdown-toggle px-3 py-2" type="button" data-bs-toggle="dropdown">
                     <i class="bi bi-list-ul me-1"></i> Switch List ({{ active_lists|length }})
                 </button>
-                <ul class="dropdown-menu dropdown-menu-dark">
+                <ul class="dropdown-menu dropdown-menu-dark shadow-lg" style="z-index: 1050;">
                     {% for sl in active_lists %}
                         <li>
                             <a class="dropdown-item {% if sl.id == current_list.id %}active{% endif %}" href="{{ url_for('shopping.lists_workspace', list_id=sl.id) }}">

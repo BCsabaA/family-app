@@ -658,3 +658,19 @@ def test_shopping_checkout_without_prices_creates_pending_category_grouped_split
     db.session.refresh(txn)
     assert txn.total_amount == Decimal("2600.00")
     assert txn.is_pending_review is False
+    
+def test_shopping_list_switcher_dropdown_z_index(client, app):
+    """Verify the Shopping Lists header has a high z-index so the Switch List dropdown is not clipped (v5.13.0)."""
+    ensure_default_apps()
+    ensure_currencies_and_countries()
+
+    admin = User(username="zindex_admin", display_name="ZIndex Admin", is_admin=True)
+    admin.set_password("pass123")
+    db.session.add(admin)
+    db.session.commit()
+
+    client.post("/login", data={"username": "zindex_admin", "password": "pass123"})
+
+    resp = client.get("/shopping/lists")
+    assert resp.status_code == 200
+    assert b"z-index: 1030;" in resp.data
