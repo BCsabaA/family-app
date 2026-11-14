@@ -1,0 +1,90 @@
+"""Integration tests for the Family Notes blueprint and routes (v6.2.0)."""
+from app.cli import ensure_default_apps
+from app.extensions import db
+from app.models.note import Note
+from app.models.task import TaskProject
+from app.models.user import User
+
+
+def test_notes_blueprint_crud_pin_download_and_json_routes(client, app, tmp_path):
+    """Verify /notes index, save, update, pin, download (.md), JSON endpoint, and delete."""
+    app.config["NOTES_STORAGE_DIR"] = str(tmp_path / "notes_http")
+    ensure_default_apps()
+
+    admin = User(username="notes_admin", display_name="Notes Admin", is_admin=True)
+    admin.set_password("pass123")
+    proj = TaskProject(code="DIY", name="DIY Craft")
+    db.session.add_all([admin, proj])
+    db.session.commit()
+
+    admin.default_project_id = proj.id
+    db.session.commit()
+
+    client.post("/login", data={"username": "notes_admin", "password": "pass123"})
+
+    # 1. Create a new note via POST /notes/save
+    create_resp = client.post(
+        "/notes/save",
+        data={
+            "title": "Autó szerviz cikkszámok",
+            "content": "Olajszűrő: **MANN W712/52**\n- [ ] Olajcsere",
+            "project_id": "",  # falls back to default_project_id
+            "is_pinned": "1",
+            "inline_tags": "autó, szerviz",
+        },
+        follow_redirects=True,
+    )
+    assert create_resp.status_code == 200
+    assert "Autó szerviz cikkszámok".encode("utf-8") in create_resp.data
+    assert "#autó".encode("utf-8") in create_resp.data
+
+    note = db.session.scalar(db.select(Note).filter_by(title="Autó szerviz cikkszámok"))
+    assert note is not None
+    assert note.project_id == proj.id
+    assert note.is_pinned is True
+
+    # 2. Fetch JSON for fullscreen editor modal
+    json_resp = client.get(f"/notes/{note.id}/json")
+    assert json_resp.status_code == 200
+    payload = json_resp.get_json()
+    assert payload["title"] == "Autó szerviz cikkszámok"
+    assert "MANN W712/52" in payload["content"]
+    assert "<strong>MANN W712/52</strong>" in payload["rendered_html"]
+
+    # 3. Download raw .md file
+    dl_resp = client.get(f"/notes/{note.id}/download")
+    assert dl_resp.status_code == 200
+    assert "attachment;" in dl_resp.headers["Content-Disposition"]
+    assert b"title: Aut" in dl_resp.data
+    assert b"MANN W712/52" in dl_resp.data
+
+    # 4. Update existing note via POST /notes/save
+    upd_resp = client.post(
+        "/notes/save",
+        data={
+            "note_id": str(note.id),
+            "title": "Škoda Roomster szerviz",
+            "content": "Frissített leírás",
+            "project_id": str(proj.id),
+            "is_pinned": "1",
+            "inline_tags": "autó",
+        },
+        follow_redirects=True,
+    )
+    assert upd_resp.status_code == 200
+    assert "Škoda Roomster szerviz".encode("utf-8") in upd_resp.data
+
+    # 5. Toggle pin and filter on /notes/
+    pin_resp = client.post(f"/notes/{note.id}/pin", follow_redirects=True)
+    assert pin_resp.status_code == 200
+    db.session.refresh(note)
+    assert note.is_pinned is False
+
+    filter_resp = client.get(f"/notes/?project_id={proj.id}&tag=auto&q=Friss")
+    assert filter_resp.status_code == 200
+    assert "Škoda Roomster szerviz".encode("utf-8") in filter_resp.data
+
+    # 6. Delete note
+    del_resp = client.post(f"/notes/{note.id}/delete", follow_redirects=True)
+    assert del_resp.status_code == 200
+    assert db.session.get(Note, note.id) is None

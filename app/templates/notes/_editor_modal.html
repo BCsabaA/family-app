@@ -1,0 +1,114 @@
+<!-- Shared Fullscreen Note Editor Modal (v6.2.0 base, enhanced in v6.3.0) -->
+<div class="modal fade" id="noteEditorModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-fullscreen">
+        <div class="modal-content glass-panel border-0">
+            <form method="POST" action="{{ url_for('notes.save_note') }}" id="noteEditorForm" class="d-flex flex-column h-100">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="note_id" id="noteEditorId" value="">
+                <input type="hidden" name="next" value="{{ request.full_path }}">
+
+                <!-- Top Header Bar -->
+                <div class="modal-header border-secondary py-2 px-4 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <div class="d-flex align-items-center gap-2 flex-grow-1">
+                        <i class="bi bi-journal-richtext fs-4 text-warning"></i>
+                        <input type="text" class="form-control form-control-lg bg-dark text-light border-secondary fw-bold" name="title" id="noteEditorTitle" placeholder="Note title..." required maxlength="200">
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="form-check form-switch me-2">
+                            <input class="form-check-input" type="checkbox" role="switch" name="is_pinned" id="noteEditorPinned" value="1">
+                            <label class="form-check-label small" for="noteEditorPinned"><i class="bi bi-pin-angle-fill text-warning"></i> Pin</label>
+                        </div>
+                        <a href="#" id="noteEditorDownloadBtn" class="btn btn-sm btn-outline-info d-none" title="Download .md file">
+                            <i class="bi bi-download me-1"></i> .md
+                        </a>
+                        <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold px-3">
+                            <i class="bi bi-floppy-fill me-1"></i> Save Note
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-light" data-bs-dismiss="modal">
+                            <i class="bi bi-x-lg"></i> Close
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Metadata Bar (Project & Tags) -->
+                <div class="px-4 py-2 bg-dark bg-opacity-50 border-bottom border-secondary d-flex flex-wrap align-items-center gap-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <label class="small opacity-75 mb-0"><i class="bi bi-kanban text-info me-1"></i>Project:</label>
+                        <select class="form-select form-select-sm bg-dark text-light border-secondary" name="project_id" id="noteEditorProject" style="width: auto;">
+                            <option value="0">— No Project —</option>
+                            {% for p in projects %}
+                            <option value="{{ p.id }}" {% if current_user.default_project_id == p.id %}selected{% endif %}>{{ p.code }} — {{ p.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <span class="small opacity-75"><i class="bi bi-tags text-info me-1"></i>Tags:</span>
+                        {% for t in all_tags %}
+                        <div class="form-check form-check-inline m-0">
+                            <input class="form-check-input note-tag-checkbox" type="checkbox" name="tag_ids" value="{{ t.id }}" id="noteTagCheck-{{ t.id }}">
+                            <label class="form-check-label badge rounded-pill" style="background-color: {{ t.color_code }};" for="noteTagCheck-{{ t.id }}">
+                                #{{ t.name }}
+                            </label>
+                        </div>
+                        {% endfor %}
+                        <input type="text" class="form-control form-control-sm bg-dark text-light border-secondary" name="inline_tags" id="noteEditorInlineTags" placeholder="+ new tags (comma separated)" style="width: 210px;">
+                    </div>
+                </div>
+
+                <!-- Editor Body -->
+                <div class="modal-body p-4 d-flex flex-column flex-grow-1">
+                    <textarea class="form-control bg-dark text-light border-secondary flex-grow-1 font-monospace" name="content" id="noteEditorContent" placeholder="Write your note in Markdown..." style="resize: none; min-height: 400px;"></textarea>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function openNewNoteModal() {
+    document.getElementById('noteEditorId').value = '';
+    document.getElementById('noteEditorTitle').value = '';
+    document.getElementById('noteEditorContent').value = '';
+    document.getElementById('noteEditorPinned').checked = false;
+    document.getElementById('noteEditorInlineTags').value = '';
+    const defaultProjId = '{{ current_user.default_project_id or "0" }}';
+    const projSelect = document.getElementById('noteEditorProject');
+    if (projSelect) projSelect.value = defaultProjId;
+    document.querySelectorAll('.note-tag-checkbox').forEach(cb => cb.checked = false);
+    const dlBtn = document.getElementById('noteEditorDownloadBtn');
+    if (dlBtn) dlBtn.classList.add('d-none');
+
+    const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('noteEditorModal'));
+    modal.show();
+}
+
+function openEditNoteModal(noteId) {
+    fetch(`/notes/${noteId}/json`)
+        .then(r => r.json())
+        .then(data => {
+            if (data.error) return;
+            document.getElementById('noteEditorId').value = data.id;
+            document.getElementById('noteEditorTitle').value = data.title;
+            document.getElementById('noteEditorContent').value = data.content || '';
+            document.getElementById('noteEditorPinned').checked = !!data.is_pinned;
+            document.getElementById('noteEditorInlineTags').value = '';
+            const projSelect = document.getElementById('noteEditorProject');
+            if (projSelect) projSelect.value = data.project_id ? String(data.project_id) : '0';
+
+            const tagSet = new Set(data.tag_ids || []);
+            document.querySelectorAll('.note-tag-checkbox').forEach(cb => {
+                cb.checked = tagSet.has(parseInt(cb.value, 10));
+            });
+
+            const dlBtn = document.getElementById('noteEditorDownloadBtn');
+            if (dlBtn && data.download_url) {
+                dlBtn.href = data.download_url;
+                dlBtn.classList.remove('d-none');
+            }
+
+            const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('noteEditorModal'));
+            modal.show();
+        });
+}
+</script>

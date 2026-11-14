@@ -46,6 +46,7 @@ def create_app(config_name: str | None = None) -> Flask:
     from app.blueprints.tasks import tasks_bp
     from app.blueprints.shopping import shopping_bp
     from app.blueprints.finance import finance_bp
+    from app.blueprints.notes import notes_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(desktop_bp)
@@ -55,6 +56,7 @@ def create_app(config_name: str | None = None) -> Flask:
     app.register_blueprint(tasks_bp, url_prefix="/tasks")
     app.register_blueprint(shopping_bp, url_prefix="/shopping")
     app.register_blueprint(finance_bp, url_prefix="/finance")
+    app.register_blueprint(notes_bp)
 
     # Inject accessible apps into all templates for the global bottom taskbar
     @app.context_processor

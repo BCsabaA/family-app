@@ -6,6 +6,12 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [6.2.0] - 2026-11-14
+### Added
+- Added Family Notes blueprint (`app/blueprints/notes/`) with routes for card overview (`/notes/`), create/update (`/notes/save`), pin toggle (`/notes/<id>/pin`), `.md` file download (`/notes/<id>/download`), JSON editor API (`/notes/<id>/json`), and Markdown preview (`/notes/preview`).
+- Added Notes overview template (`app/templates/notes/index.html`) with search, project, tag, and pinned filters, plus card download and pin controls.
+- Added integration test suite (`tests/test_notes.py`) covering notes routes, `.md` downloads, and filtering.
+
 ## [6.1.0] - 2026-11-14
 ### Added
 - Added `Note` model (`note_items`) and `note_tags` association table (`app/models/note.py`) linking Markdown notes to `TaskProject`, `GlobalTag`, and `User`.

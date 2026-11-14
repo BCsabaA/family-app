@@ -128,7 +128,7 @@ def create_note(
         created_at=now,
         updated_at=now,
     )
-    note.tags = resolve_tags(tag_ids=tag_ids, inline_names=inline_tags)
+    note.tags = resolve_tags(tag_ids=tag_ids, inline_tag_names=inline_tags)
     db.session.add(note)
     db.session.flush()
 
@@ -177,7 +177,7 @@ def update_note(
     if is_pinned is not None:
         note.is_pinned = bool(is_pinned)
     note.updated_at = datetime.now(timezone.utc)
-    note.tags = resolve_tags(tag_ids=tag_ids, inline_names=inline_tags)
+    note.tags = resolve_tags(tag_ids=tag_ids, inline_tag_names=inline_tags)
 
     db.session.commit()
 
