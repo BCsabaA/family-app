@@ -6,6 +6,13 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [6.1.0] - 2026-11-14
+### Added
+- Added `Note` model (`note_items`) and `note_tags` association table (`app/models/note.py`) linking Markdown notes to `TaskProject`, `GlobalTag`, and `User`.
+- Registered 'Family Notes' (`/notes`) core application in `DEFAULT_CORE_APPS` (`app/cli.py`).
+- Added hybrid Markdown file storage service (`app/services/note_service.py`) with automatic YAML frontmatter serialization (`title`, `project`, `tags`, `pinned`, `updated_at`), excerpt generation, pin toggling, and filtering.
+- Added unit test suite (`tests/test_note_service.py`) verifying `.md` file lifecycle and filtering.
+
 ## [6.0.0] - 2026-11-13
 ### Added
 - Updated random color generator (`randomizeColorInput` in `app/templates/tasks/index.html`) to generate colors across the full 24-bit RGB spectrum (`16,777,216` possible hex values) instead of a fixed palette.

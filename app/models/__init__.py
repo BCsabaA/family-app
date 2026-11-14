@@ -29,6 +29,7 @@ from app.models.shopping import (
     Store,
     StoreCategory,
 )
+from app.models.note import Note, note_tags
 from app.models.tag import GlobalTag
 from app.models.task import TaskItem, TaskProject, TaskSubtask
 from app.models.user import User
@@ -66,5 +67,7 @@ __all__ = [
     "Transaction",
     "TransactionSplit",
     "RecurringTransaction",
+    "Note",
+    "note_tags",
 ]
 

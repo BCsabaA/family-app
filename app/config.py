@@ -1,15 +1,17 @@
 """Application configuration profiles."""
 import os
+from pathlib import Path
 from dotenv import load_dotenv
 
 load_dotenv()
 
+BASE_DIR = Path(__file__).resolve().parent.parent
 
 class Config:
     """Base configuration."""
 
     APP_NAME = "family-app"
-    APP_VERSION = "6.0.0"
+    APP_VERSION = "6.1.0"
     SECRET_KEY = os.getenv("SECRET_KEY", "dev-insecure-secret-key-change-me")
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_DATABASE_URI = os.getenv(
@@ -23,6 +25,7 @@ class Config:
     }
     INITIAL_ADMIN_USER = os.getenv("INITIAL_ADMIN_USER", "admin")
     INITIAL_ADMIN_PASSWORD = os.getenv("INITIAL_ADMIN_PASSWORD", "changeme123")
+    NOTES_STORAGE_DIR = os.getenv("NOTES_STORAGE_DIR", str(BASE_DIR / "data" / "notes"))
 
 
 class DevelopmentConfig(Config):
@@ -40,6 +43,7 @@ class TestingConfig(Config):
         "TEST_DATABASE_URL",
         "sqlite:///:memory:",
     )
+    NOTES_STORAGE_DIR = os.getenv("NOTES_STORAGE_DIR", str(BASE_DIR / "data" / "notes"))
 
 
 class ProductionConfig(Config):
@@ -48,6 +52,7 @@ class ProductionConfig(Config):
     DEBUG = False
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
+    NOTES_STORAGE_DIR = os.getenv("NOTES_STORAGE_DIR", str(BASE_DIR / "data" / "notes"))
 
 
 config_by_name = {

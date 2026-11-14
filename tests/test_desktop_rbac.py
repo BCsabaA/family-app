@@ -19,7 +19,7 @@ def _create_user(username: str, password: str = "pass123", is_admin: bool = Fals
 def test_ensure_default_apps(app):
     """Verify default core applications (admin, docs, inventory) are seeded idempotently."""
     created = ensure_default_apps()
-    assert len(created) == 6
+    assert len(created) == 7
 
     slugs = {a.slug for a in db.session.scalars(db.select(Application)).all()}
     assert "admin" in slugs

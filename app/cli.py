@@ -72,7 +72,16 @@ DEFAULT_CORE_APPS = [
         "icon_color": "#198754",
         "default_sort_order": 60,
     },
-
+    {
+        "slug": "notes",
+        "name": "Family Notes",
+        "description": "Markdown knowledge base and quick notes with project & tag filtering",
+        "app_type": "internal",
+        "target_url": "/notes",
+        "icon_class": "bi-journal-richtext",
+        "icon_color": "#ffc107",
+        "default_sort_order": 70,
+    },
 ]
 
 
