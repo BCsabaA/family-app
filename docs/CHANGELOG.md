@@ -6,6 +6,12 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [6.3.0] - 2026-11-14
+### Added
+- Enhanced the shared fullscreen Markdown Note Editor modal (`app/templates/notes/_editor_modal.html`) with a formatting toolbar (Bold, Italic, Strikethrough, H1–H3, Bullet/Numbered/Checklist items, Inline/Block Code, Blockquote, Table generator, Link, Divider).
+- Added Write, Split View, and Preview modes with live debounced Markdown-to-HTML rendering (`/notes/preview`) and keyboard shortcuts (`Ctrl+S` to save, `Ctrl+B` bold, `Ctrl+I` italic).
+- Added integration test verifying the Markdown toolbar and live preview rendering (`tests/test_notes.py`).
+
 ## [6.2.0] - 2026-11-14
 ### Added
 - Added Family Notes blueprint (`app/blueprints/notes/`) with routes for card overview (`/notes/`), create/update (`/notes/save`), pin toggle (`/notes/<id>/pin`), `.md` file download (`/notes/<id>/download`), JSON editor API (`/notes/<id>/json`), and Markdown preview (`/notes/preview`).

@@ -1,4 +1,4 @@
-<!-- Shared Fullscreen Note Editor Modal (v6.2.0 base, enhanced in v6.3.0) -->
+<!-- Shared Fullscreen Markdown Note Editor Modal (v6.3.0) -->
 <div class="modal fade" id="noteEditorModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-fullscreen">
         <div class="modal-content glass-panel border-0">
@@ -7,7 +7,7 @@
                 <input type="hidden" name="note_id" id="noteEditorId" value="">
                 <input type="hidden" name="next" value="{{ request.full_path }}">
 
-                <!-- Top Header Bar -->
+                <!-- 1. Top Title & Action Header -->
                 <div class="modal-header border-secondary py-2 px-4 d-flex flex-wrap align-items-center justify-content-between gap-2">
                     <div class="d-flex align-items-center gap-2 flex-grow-1">
                         <i class="bi bi-journal-richtext fs-4 text-warning"></i>
@@ -21,7 +21,7 @@
                         <a href="#" id="noteEditorDownloadBtn" class="btn btn-sm btn-outline-info d-none" title="Download .md file">
                             <i class="bi bi-download me-1"></i> .md
                         </a>
-                        <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold px-3">
+                        <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold px-3" title="Save Note (Ctrl+S)">
                             <i class="bi bi-floppy-fill me-1"></i> Save Note
                         </button>
                         <button type="button" class="btn btn-sm btn-outline-light" data-bs-dismiss="modal">
@@ -30,10 +30,10 @@
                     </div>
                 </div>
 
-                <!-- Metadata Bar (Project & Tags) -->
+                <!-- 2. Metadata Bar (Project & Tags) -->
                 <div class="px-4 py-2 bg-dark bg-opacity-50 border-bottom border-secondary d-flex flex-wrap align-items-center gap-3">
                     <div class="d-flex align-items-center gap-2">
-                        <label class="small opacity-75 mb-0"><i class="bi bi-kanban text-info me-1"></i>Project:</label>
+                        <label class="small opacity-75 mb-0" for="noteEditorProject"><i class="bi bi-kanban text-info me-1"></i>Project:</label>
                         <select class="form-select form-select-sm bg-dark text-light border-secondary" name="project_id" id="noteEditorProject" style="width: auto;">
                             <option value="0">— No Project —</option>
                             {% for p in projects %}
@@ -56,9 +56,94 @@
                     </div>
                 </div>
 
-                <!-- Editor Body -->
-                <div class="modal-body p-4 d-flex flex-column flex-grow-1">
-                    <textarea class="form-control bg-dark text-light border-secondary flex-grow-1 font-monospace" name="content" id="noteEditorContent" placeholder="Write your note in Markdown..." style="resize: none; min-height: 400px;"></textarea>
+                <!-- 3. Markdown Formatting Toolbar & View Mode Switcher -->
+                <div class="px-4 py-2 bg-dark border-bottom border-secondary d-flex flex-wrap align-items-center justify-content-between gap-2" id="noteMarkdownToolbar">
+                    <div class="d-flex flex-wrap align-items-center gap-1">
+                        <!-- Text Style -->
+                        <div class="btn-group btn-group-sm me-1" role="group" aria-label="Text Formatting">
+                            <button type="button" class="btn btn-outline-secondary text-light" onclick="insertMdWrap('**', '**', 'bold text')" title="Bold (Ctrl+B)">
+                                <i class="bi bi-type-bold"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary text-light" onclick="insertMdWrap('*', '*', 'italic text')" title="Italic (Ctrl+I)">
+                                <i class="bi bi-type-italic"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary text-light" onclick="insertMdWrap('~~', '~~', 'strikethrough')" title="Strikethrough">
+                                <i class="bi bi-type-strikethrough"></i>
+                            </button>
+                        </div>
+
+                        <!-- Headings -->
+                        <div class="btn-group btn-group-sm me-1" role="group" aria-label="Headings">
+                            <button type="button" class="btn btn-outline-secondary text-light fw-bold" onclick="insertMdLinePrefix('# ', 'Heading 1')" title="Heading 1">H1</button>
+                            <button type="button" class="btn btn-outline-secondary text-light fw-bold" onclick="insertMdLinePrefix('## ', 'Heading 2')" title="Heading 2">H2</button>
+                            <button type="button" class="btn btn-outline-secondary text-light fw-bold" onclick="insertMdLinePrefix('### ', 'Heading 3')" title="Heading 3">H3</button>
+                        </div>
+
+                        <!-- Lists & Checklists -->
+                        <div class="btn-group btn-group-sm me-1" role="group" aria-label="Lists">
+                            <button type="button" class="btn btn-outline-secondary text-light" onclick="insertMdLinePrefix('- ', 'List item')" title="Bullet List">
+                                <i class="bi bi-list-ul"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary text-light" onclick="insertMdLinePrefix('1. ', 'Numbered item')" title="Numbered List">
+                                <i class="bi bi-list-ol"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary text-light" onclick="insertMdLinePrefix('- [ ] ', 'Task step')" title="Checklist Item">
+                                <i class="bi bi-check2-square"></i>
+                            </button>
+                        </div>
+
+                        <!-- Code, Quote, Table, Link, Divider -->
+                        <div class="btn-group btn-group-sm" role="group" aria-label="Blocks">
+                            <button type="button" class="btn btn-outline-secondary text-light" onclick="insertMdWrap('`', '`', 'code')" title="Inline Code">
+                                <i class="bi bi-code"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary text-light" onclick="insertMdWrap('\n```\n', '\n```\n', 'code block')" title="Code Block">
+                                <i class="bi bi-code-square"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary text-light" onclick="insertMdLinePrefix('> ', 'Quote')" title="Blockquote">
+                                <i class="bi bi-quote"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary text-light" onclick="insertMdTable()" title="Insert Markdown Table">
+                                <i class="bi bi-table"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary text-light" onclick="insertMdWrap('[', '](https://)', 'link title')" title="Insert Link">
+                                <i class="bi bi-link-45deg"></i>
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary text-light" onclick="insertMdSnippet('\n---\n')" title="Horizontal Rule">
+                                <i class="bi bi-hr"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- View Mode Switcher: Write | Split | Preview -->
+                    <div class="btn-group btn-group-sm" role="group" aria-label="Editor Mode">
+                        <button type="button" class="btn btn-outline-info active" id="mdModeWriteBtn" onclick="setNoteEditorMode('write')">
+                            <i class="bi bi-pencil-square me-1"></i> Write
+                        </button>
+                        <button type="button" class="btn btn-outline-info" id="mdModeSplitBtn" onclick="setNoteEditorMode('split')">
+                            <i class="bi bi-layout-split me-1"></i> Split
+                        </button>
+                        <button type="button" class="btn btn-outline-info" id="mdModePreviewBtn" onclick="setNoteEditorMode('preview')">
+                            <i class="bi bi-eye me-1"></i> Preview
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 4. Editor & Live Preview Split Body -->
+                <div class="modal-body p-4 d-flex flex-column flex-grow-1 overflow-hidden">
+                    <div class="row g-3 flex-grow-1 h-100 overflow-hidden">
+                        <!-- Raw Markdown Textarea Pane -->
+                        <div class="col-12 d-flex flex-column h-100" id="noteWritePane">
+                            <textarea class="form-control bg-dark text-light border-secondary flex-grow-1 font-monospace p-3" name="content" id="noteEditorContent" placeholder="Write your note in Markdown..." style="resize: none; min-height: 400px; line-height: 1.6;" oninput="scheduleNoteLivePreview()"></textarea>
+                        </div>
+
+                        <!-- Rendered HTML Preview Pane -->
+                        <div class="col-md-6 d-none flex-column h-100" id="notePreviewPane">
+                            <div class="p-3 rounded-3 bg-dark bg-opacity-75 border border-secondary text-light flex-grow-1 overflow-auto" id="notePreviewContainer" style="min-height: 400px; line-height: 1.6;">
+                                <span class="small opacity-50">Markdown preview will appear here...</span>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </form>
         </div>
@@ -66,6 +151,106 @@
 </div>
 
 <script>
+let notePreviewTimer = null;
+let currentEditorMode = 'write';
+
+function setNoteEditorMode(mode) {
+    currentEditorMode = mode;
+    const writePane = document.getElementById('noteWritePane');
+    const previewPane = document.getElementById('notePreviewPane');
+    const btnWrite = document.getElementById('mdModeWriteBtn');
+    const btnSplit = document.getElementById('mdModeSplitBtn');
+    const btnPreview = document.getElementById('mdModePreviewBtn');
+
+    [btnWrite, btnSplit, btnPreview].forEach(b => b && b.classList.remove('active'));
+
+    if (mode === 'write') {
+        if (btnWrite) btnWrite.classList.add('active');
+        writePane.className = 'col-12 d-flex flex-column h-100';
+        previewPane.className = 'col-md-6 d-none flex-column h-100';
+    } else if (mode === 'split') {
+        if (btnSplit) btnSplit.classList.add('active');
+        writePane.className = 'col-md-6 d-flex flex-column h-100';
+        previewPane.className = 'col-md-6 d-flex flex-column h-100';
+        refreshNoteLivePreview();
+    } else if (mode === 'preview') {
+        if (btnPreview) btnPreview.classList.add('active');
+        writePane.className = 'col-md-6 d-none flex-column h-100';
+        previewPane.className = 'col-12 d-flex flex-column h-100';
+        refreshNoteLivePreview();
+    }
+}
+
+function scheduleNoteLivePreview() {
+    if (currentEditorMode === 'write') return;
+    if (notePreviewTimer) clearTimeout(notePreviewTimer);
+    notePreviewTimer = setTimeout(refreshNoteLivePreview, 250);
+}
+
+function refreshNoteLivePreview() {
+    const textarea = document.getElementById('noteEditorContent');
+    const container = document.getElementById('notePreviewContainer');
+    if (!textarea || !container) return;
+
+    const csrfInput = document.querySelector('#noteEditorForm input[name="csrf_token"]');
+    const csrfToken = csrfInput ? csrfInput.value : '';
+
+    fetch('{{ url_for("notes.preview_markdown") }}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': csrfToken
+        },
+        body: JSON.stringify({ content: textarea.value })
+    })
+    .then(r => r.json())
+    .then(data => {
+        container.innerHTML = data.html || '<span class="small opacity-50">Empty note...</span>';
+    })
+    .catch(() => {});
+}
+
+function insertMdWrap(prefix, suffix, placeholder) {
+    const ta = document.getElementById('noteEditorContent');
+    if (!ta) return;
+    const start = ta.selectionStart;
+    const end = ta.selectionEnd;
+    const selected = ta.value.substring(start, end) || placeholder;
+    const replacement = prefix + selected + suffix;
+    ta.setRangeText(replacement, start, end, 'select');
+    ta.focus();
+    ta.setSelectionRange(start + prefix.length, start + prefix.length + selected.length);
+    scheduleNoteLivePreview();
+}
+
+function insertMdLinePrefix(prefix, placeholder) {
+    const ta = document.getElementById('noteEditorContent');
+    if (!ta) return;
+    const start = ta.selectionStart;
+    const end = ta.selectionEnd;
+    const selected = ta.value.substring(start, end) || placeholder;
+    const lineStart = start > 0 && ta.value[start - 1] !== '\n' ? '\n' : '';
+    const replacement = lineStart + prefix + selected;
+    ta.setRangeText(replacement, start, end, 'end');
+    ta.focus();
+    scheduleNoteLivePreview();
+}
+
+function insertMdSnippet(snippet) {
+    const ta = document.getElementById('noteEditorContent');
+    if (!ta) return;
+    const start = ta.selectionStart;
+    const end = ta.selectionEnd;
+    ta.setRangeText(snippet, start, end, 'end');
+    ta.focus();
+    scheduleNoteLivePreview();
+}
+
+function insertMdTable() {
+    const tableMd = "\n| Column 1 | Column 2 | Column 3 |\n| --- | --- | --- |\n| Value 1 | Value 2 | Value 3 |\n";
+    insertMdSnippet(tableMd);
+}
+
 function openNewNoteModal() {
     document.getElementById('noteEditorId').value = '';
     document.getElementById('noteEditorTitle').value = '';
@@ -79,8 +264,10 @@ function openNewNoteModal() {
     const dlBtn = document.getElementById('noteEditorDownloadBtn');
     if (dlBtn) dlBtn.classList.add('d-none');
 
+    setNoteEditorMode('write');
     const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('noteEditorModal'));
     modal.show();
+    setTimeout(() => document.getElementById('noteEditorTitle').focus(), 200);
 }
 
 function openEditNoteModal(noteId) {
@@ -107,8 +294,35 @@ function openEditNoteModal(noteId) {
                 dlBtn.classList.remove('d-none');
             }
 
+            const previewContainer = document.getElementById('notePreviewContainer');
+            if (previewContainer && data.rendered_html) {
+                previewContainer.innerHTML = data.rendered_html;
+            }
+
+            setNoteEditorMode('write');
             const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('noteEditorModal'));
             modal.show();
         });
 }
+
+document.addEventListener('keydown', function (e) {
+    const modalEl = document.getElementById('noteEditorModal');
+    if (!modalEl || !modalEl.classList.contains('show')) return;
+
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        const form = document.getElementById('noteEditorForm');
+        if (form && form.reportValidity()) form.submit();
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+        if (document.activeElement && document.activeElement.id === 'noteEditorContent') {
+            e.preventDefault();
+            insertMdWrap('**', '**', 'bold text');
+        }
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'i') {
+        if (document.activeElement && document.activeElement.id === 'noteEditorContent') {
+            e.preventDefault();
+            insertMdWrap('*', '*', 'italic text');
+        }
+    }
+});
 </script>

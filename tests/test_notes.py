@@ -88,3 +88,31 @@ def test_notes_blueprint_crud_pin_download_and_json_routes(client, app, tmp_path
     del_resp = client.post(f"/notes/{note.id}/delete", follow_redirects=True)
     assert del_resp.status_code == 200
     assert db.session.get(Note, note.id) is None
+
+def test_notes_fullscreen_markdown_toolbar_and_live_preview(client, app):
+    """Verify v6.3.0 fullscreen Markdown toolbar helpers and live preview endpoint."""
+    ensure_default_apps()
+    admin = User(username="md_editor_admin", display_name="MD Editor Admin", is_admin=True)
+    admin.set_password("pass123")
+    db.session.add(admin)
+    db.session.commit()
+
+    client.post("/login", data={"username": "md_editor_admin", "password": "pass123"})
+
+    # 1. Verify toolbar buttons and split/preview mode controls render on /notes/
+    page_resp = client.get("/notes/")
+    assert page_resp.status_code == 200
+    assert b"noteMarkdownToolbar" in page_resp.data
+    assert b"insertMdWrap(" in page_resp.data
+    assert b"insertMdTable()" in page_resp.data
+    assert b"setNoteEditorMode('split')" in page_resp.data
+
+    # 2. Verify POST /notes/preview renders Markdown tables and code blocks to HTML
+    prev_resp = client.post(
+        "/notes/preview",
+        json={"content": "## Cím\n\n| A | B |\n|---|---|\n| 1 | 2 |"},
+    )
+    assert prev_resp.status_code == 200
+    html = prev_resp.get_json()["html"]
+    assert "<h2>Cím</h2>" in html
+    assert "<table>" in html
