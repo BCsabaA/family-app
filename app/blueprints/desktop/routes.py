@@ -7,6 +7,8 @@ from app.decorators import get_user_access_level
 from app.models.application import Application
 from app.models.bookmark import UserBookmark
 from app.models.permission import ACCESS_READ, ACCESS_WRITE, Permission, ACCESS_NONE
+from app.models.tag import GlobalTag
+from app.models.task import TaskProject
 from datetime import date
 from app.services.finance_service import (
     get_net_worth_by_currency,
@@ -14,6 +16,7 @@ from app.services.finance_service import (
     get_or_create_monthly_budget,
 )
 from app.models.finance import Transaction
+
 
 
 AVAILABLE_THEMES = {
@@ -124,7 +127,16 @@ def index():
             "current_ym": current_ym,
         }
 
-
+    can_write_notes = (
+        current_user.is_admin
+        or get_user_access_level(current_user, "notes") >= ACCESS_WRITE
+    )
+    projects = db.session.scalars(
+        db.select(TaskProject).order_by(TaskProject.code.asc())
+    ).all()
+    all_tags = db.session.scalars(
+        db.select(GlobalTag).order_by(GlobalTag.name.asc())
+    ).all()
 
     return render_template(
         "desktop/index.html",
@@ -133,8 +145,10 @@ def index():
         available_themes=AVAILABLE_THEMES,
         popular_icons=POPULAR_ICONS,
         finance_summary=finance_summary,
+        can_write_notes=can_write_notes,
+        projects=projects,
+        all_tags=all_tags,
     )
-
 
 @desktop_bp.route("/bookmarks/add", methods=["POST"])
 @login_required

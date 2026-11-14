@@ -6,6 +6,12 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [7.0.0] - 2026-11-14
+### Added
+- Integrated 'Quick Note' card and fullscreen Markdown Editor launcher into the Desktop Quick Command Center (`app/templates/desktop/index.html`, `app/blueprints/desktop/routes.py`), sharing the exact same `_editor_modal.html` component as `/notes`.
+- Added persistent `family_notes_data` Docker volume mapped to `/app/data/notes` in `docker-compose.yml` to preserve physical `.md` files across container rebuilds.
+- Added end-to-end integration test verifying Desktop Quick Note modal rendering and capture workflow (`tests/test_notes.py`).
+
 ## [6.3.0] - 2026-11-14
 ### Added
 - Enhanced the shared fullscreen Markdown Note Editor modal (`app/templates/notes/_editor_modal.html`) with a formatting toolbar (Bold, Italic, Strikethrough, H1–H3, Bullet/Numbered/Checklist items, Inline/Block Code, Blockquote, Table generator, Link, Divider).

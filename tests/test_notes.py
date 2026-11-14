@@ -116,3 +116,44 @@ def test_notes_fullscreen_markdown_toolbar_and_live_preview(client, app):
     html = prev_resp.get_json()["html"]
     assert "<h2>Cím</h2>" in html
     assert "<table>" in html
+
+def test_desktop_quick_note_launcher_and_shared_fullscreen_modal(client, app, tmp_path):
+    """Verify v7.0.0 Desktop Quick Command Center renders Quick Note card, shared fullscreen modal, and next=/ save."""
+    app.config["NOTES_STORAGE_DIR"] = str(tmp_path / "desktop_notes")
+    ensure_default_apps()
+
+    admin = User(username="desk_note_admin", display_name="Desk Note Admin", is_admin=True)
+    admin.set_password("pass123")
+    proj = TaskProject(code="DESK", name="Desktop Project")
+    db.session.add_all([admin, proj])
+    db.session.commit()
+
+    admin.default_project_id = proj.id
+    db.session.commit()
+
+    client.post("/login", data={"username": "desk_note_admin", "password": "pass123"})
+
+    # 1. Verify Desktop page renders Quick Note card and shared fullscreen editor modal
+    desk_resp = client.get("/")
+    assert desk_resp.status_code == 200
+    assert b"Quick Note" in desk_resp.data
+    assert b"openNewNoteModal()" in desk_resp.data
+    assert b'id="noteEditorModal"' in desk_resp.data
+
+    # 2. Save a note directly from the Desktop modal/card with next=/
+    save_resp = client.post(
+        "/notes/save",
+        data={
+            "title": "Desktop Quick Idea",
+            "content": "Captured straight from Web OS Desktop",
+            "project_id": "",  # falls back to default_project_id (DESK)
+            "next": "/",
+        },
+        follow_redirects=False,
+    )
+    assert save_resp.status_code == 302
+    assert save_resp.headers["Location"].endswith("/")
+
+    note = db.session.scalar(db.select(Note).filter_by(title="Desktop Quick Idea"))
+    assert note is not None
+    assert note.project_id == proj.id

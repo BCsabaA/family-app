@@ -40,11 +40,11 @@
         <span class="small opacity-75">Capture now, refine later</span>
     </div>
 
-    <!-- Grid of 6 Thumb-Friendly Action Buttons & Mini Forms -->
+    <!-- Grid of 4 Thumb-Friendly Action Cards & Mini Forms -->
     <div class="row g-3">
         
         <!-- 1. Quick Task -->
-        <div class="col-md-4">
+        <div class="col-md-6 col-lg-3">
             <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary h-100 d-flex flex-column justify-content-between">
                 <div>
                     <h3 class="h6 fw-bold text-info mb-2"><i class="bi bi-check2-square me-1"></i> Quick Task</h3>
@@ -62,7 +62,7 @@
         </div>
 
         <!-- 2. Quick Expense / Transaction -->
-        <div class="col-md-4">
+        <div class="col-md-6 col-lg-3">
             <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary h-100 d-flex flex-column justify-content-between">
                 <div>
                     <h3 class="h6 fw-bold text-success mb-2"><i class="bi bi-wallet2 me-1"></i> Quick Expense</h3>
@@ -80,7 +80,7 @@
         </div>
 
         <!-- 3. Quick Shopping Item -->
-        <div class="col-md-4">
+        <div class="col-md-6 col-lg-3">
             <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary h-100 d-flex flex-column justify-content-between">
                 <div>
                     <h3 class="h6 fw-bold text-warning mb-2"><i class="bi bi-cart-plus me-1"></i> Quick Shopping</h3>
@@ -95,13 +95,40 @@
                 </div>
                 <div class="d-flex justify-content-between align-items-center">
                     <span class="small opacity-75">List: <code>{{ current_user.default_shopping_list.name if current_user.default_shopping_list else 'None' }}</code></span>
-                    <a href="{{ url_for('shopping.lists_workspace') }}" class="btn btn-sm btn-outline-warning py-0 px-2 small">Open List &rarr;</a>
+                    <a href="{{ url_for('shopping.lists_workspace') }}" class="btn btn-sm btn-outline-warning py-0 px-2 small">Open &rarr;</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. Quick Note (Fullscreen Markdown Editor Launcher) -->
+        <div class="col-md-6 col-lg-3">
+            <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary h-100 d-flex flex-column justify-content-between">
+                <div>
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <h3 class="h6 fw-bold text-warning mb-0"><i class="bi bi-journal-richtext me-1"></i> Quick Note</h3>
+                        <button type="button" class="btn btn-sm btn-warning text-dark fw-bold py-0 px-2" onclick="openNewNoteModal()" title="Open Fullscreen Markdown Editor">
+                            <i class="bi bi-arrows-fullscreen me-1"></i> Editor
+                        </button>
+                    </div>
+                    <form method="POST" action="{{ url_for('notes.save_note') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="next" value="{{ url_for('desktop.index') }}">
+                        <div class="input-group input-group-sm mb-2">
+                            <input type="text" class="form-control" name="title" placeholder="Quick note title..." required maxlength="200">
+                            <button type="submit" class="btn btn-outline-warning fw-bold" title="Quick Save Note"><i class="bi bi-plus-lg"></i></button>
+                        </div>
+                    </form>
+                </div>
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="small opacity-75">Project: <code>{{ current_user.default_project.code if current_user.default_project else 'None' }}</code></span>
+                    <a href="{{ url_for('notes.index') }}" class="btn btn-sm btn-outline-info py-0 px-2 small">All Notes &rarr;</a>
                 </div>
             </div>
         </div>
 
     </div>
 </div>
+
 
 
     {% if finance_summary %}
@@ -388,4 +415,6 @@
         </div>
     </div>
 </div>
+{% include "notes/_editor_modal.html" %}
 {% endblock %}
+
