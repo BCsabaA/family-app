@@ -1,0 +1,251 @@
+{% extends "base.html" %}
+{% block title %}Payees Master Data — family-app{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Header -->
+    <div class="glass-panel rounded-4 p-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3 position-relative" style="z-index: 1030;">
+        <div class="d-flex align-items-center gap-3">
+            <a href="{{ url_for('master_data.index') }}" class="btn btn-sm btn-outline-light"><i class="bi bi-arrow-left"></i> Hub</a>
+            <div>
+                <h1 class="h4 fw-bold mb-0"><i class="bi bi-person-badge text-info me-2"></i>Payees / Partners Master Data</h1>
+                <p class="small opacity-75 mb-0">Filter, edit, or deactivate transaction partners without losing historical records</p>
+            </div>
+        </div>
+        <button type="button" class="btn btn-info text-dark fw-bold px-3" data-bs-toggle="modal" data-bs-target="#addPayeeModal">
+            <i class="bi bi-plus-lg me-1"></i> Add New Payee
+        </button>
+    </div>
+
+    <!-- Comprehensive Multi-Attribute & Audit Filter Bar -->
+    <div class="glass-panel rounded-4 p-3 mb-4">
+        <form method="GET" action="{{ url_for('master_data.payees_list') }}" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small mb-1 opacity-75">Name</label>
+                <input type="text" class="form-control form-control-sm" name="q" value="{{ request.args.get('q', '') }}" placeholder="Search payee name...">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1 opacity-75">Partner Type</label>
+                <select class="form-select form-select-sm" name="category_type">
+                    <option value="">All Types</option>
+                    {% for pt in payee_types %}
+                    <option value="{{ pt }}" {% if request.args.get('category_type') == pt %}selected{% endif %}>{{ pt }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1 opacity-75">Linked Store</label>
+                <select class="form-select form-select-sm" name="store_id">
+                    <option value="">All Stores</option>
+                    {% for st in stores %}
+                    <option value="{{ st.id }}" {% if request.args.get('store_id')|int == st.id %}selected{% endif %}>{{ st.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1 opacity-75">Default Category</label>
+                <select class="form-select form-select-sm" name="default_category_id">
+                    <option value="">All Categories</option>
+                    {% for fc in fin_categories %}
+                    <option value="{{ fc.id }}" {% if request.args.get('default_category_id')|int == fc.id %}selected{% endif %}>{{ fc.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small mb-1 opacity-75">Status</label>
+                <select class="form-select form-select-sm" name="status">
+                    <option value="all" {% if request.args.get('status', 'all') == 'all' %}selected{% endif %}>All (Active &amp; Inactive)</option>
+                    <option value="active" {% if request.args.get('status') == 'active' %}selected{% endif %}>Active Only</option>
+                    <option value="inactive" {% if request.args.get('status') == 'inactive' %}selected{% endif %}>Inactive Only</option>
+                </select>
+            </div>
+
+            <!-- Row 2: Audit Filters (Created By & Created At Range) -->
+            <div class="col-md-3">
+                <label class="form-label small mb-1 opacity-75">Created By</label>
+                <select class="form-select form-select-sm" name="created_by_id">
+                    <option value="">Any Creator</option>
+                    <option value="system" {% if request.args.get('created_by_id') == 'system' %}selected{% endif %}>System / Seeded</option>
+                    {% for u in users %}
+                    <option value="{{ u.id }}" {% if request.args.get('created_by_id') == (u.id ~ '') %}selected{% endif %}>{{ u.display_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small mb-1 opacity-75">Created From</label>
+                <input type="date" class="form-control form-control-sm" name="created_from" value="{{ request.args.get('created_from', '') }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small mb-1 opacity-75">Created To</label>
+                <input type="date" class="form-control form-control-sm" name="created_to" value="{{ request.args.get('created_to', '') }}">
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-info text-dark fw-bold flex-grow-1"><i class="bi bi-funnel-fill me-1"></i>Filter</button>
+                <a href="{{ url_for('master_data.payees_list') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Payees Table -->
+    <div class="glass-panel rounded-4 p-3">
+        <div class="table-responsive">
+            <table class="table table-dark table-hover align-middle mb-0">
+                <thead>
+                    <tr class="small text-uppercase opacity-75">
+                        <th>Name</th>
+                        <th>Type</th>
+                        <th>Linked Store</th>
+                        <th>Default Category</th>
+                        <th>Created By</th>
+                        <th>Created At</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in payees %}
+                    <tr class="{% if not p.is_active %}opacity-50{% endif %}">
+                        <td class="fw-bold">{{ p.name }}</td>
+                        <td><span class="badge bg-secondary">{{ p.category_type }}</span></td>
+                        <td>{{ p.store.name if p.store else '—' }}</td>
+                        <td>
+                            {% if p.default_category %}
+                            <span class="badge" style="background-color: {{ p.default_category.color_code }};">
+                                <i class="bi {{ p.default_category.icon_class }} me-1"></i>{{ p.default_category.name }}
+                            </span>
+                            {% else %}—{% endif %}
+                        </td>
+                        <td class="small">{{ p.created_by.display_name if p.created_by else 'System' }}</td>
+                        <td class="small">{{ p.created_at.strftime('%Y-%m-%d %H:%M') if p.created_at else '—' }}</td>
+                        <td>
+                            {% if p.is_active %}
+                            <span class="badge bg-success">Active</span>
+                            {% else %}
+                            <span class="badge bg-danger">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <div class="d-inline-flex gap-1">
+                                <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#editPayeeModal-{{ p.id }}" title="Edit">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <form method="POST" action="{{ url_for('master_data.toggle_payee', payee_id=p.id) }}" class="m-0">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="next" value="{{ request.full_path }}">
+                                    <button type="submit" class="btn btn-sm {% if p.is_active %}btn-outline-warning{% else %}btn-outline-success{% endif %}" title="{% if p.is_active %}Deactivate{% else %}Activate{% endif %}">
+                                        <i class="bi {% if p.is_active %}bi-slash-circle{% else %}bi-check-circle{% endif %}"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="8" class="text-center py-4 opacity-75">No payees match the current filters.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Add Payee Modal -->
+<div class="modal fade" id="addPayeeModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-panel border-secondary">
+            <form method="POST" action="{{ url_for('master_data.save_payee') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="next" value="{{ request.full_path }}">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title">Add New Payee</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small">Name</label>
+                        <input type="text" class="form-control" name="name" required maxlength="120">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">Partner Type</label>
+                        <select class="form-select" name="category_type">
+                            {% for pt in payee_types %}<option value="{{ pt }}">{{ pt }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">Linked Store</label>
+                        <select class="form-select" name="store_id">
+                            <option value="">— None —</option>
+                            {% for st in stores %}<option value="{{ st.id }}">{{ st.name }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small">Default Finance Category</label>
+                        <select class="form-select" name="default_category_id">
+                            <option value="">— None —</option>
+                            {% for fc in fin_categories %}<option value="{{ fc.id }}">{{ fc.name }} ({{ fc.type }})</option>{% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-info text-dark fw-bold">Create Payee</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Payee Modals -->
+{% for p in payees %}
+<div class="modal fade" id="editPayeeModal-{{ p.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-panel border-secondary">
+            <form method="POST" action="{{ url_for('master_data.save_payee') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="payee_id" value="{{ p.id }}">
+                <input type="hidden" name="next" value="{{ request.full_path }}">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title">Edit Payee: {{ p.name }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small">Name</label>
+                        <input type="text" class="form-control" name="name" value="{{ p.name }}" required maxlength="120">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">Partner Type</label>
+                        <select class="form-select" name="category_type">
+                            {% for pt in payee_types %}
+                            <option value="{{ pt }}" {% if p.category_type == pt %}selected{% endif %}>{{ pt }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">Linked Store</label>
+                        <select class="form-select" name="store_id">
+                            <option value="">— None —</option>
+                            {% for st in stores %}
+                            <option value="{{ st.id }}" {% if p.store_id == st.id %}selected{% endif %}>{{ st.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small">Default Finance Category</label>
+                        <select class="form-select" name="default_category_id">
+                            <option value="">— None —</option>
+                            {% for fc in fin_categories %}
+                            <option value="{{ fc.id }}" {% if p.default_category_id == fc.id %}selected{% endif %}>{{ fc.name }} ({{ fc.type }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-info text-dark fw-bold">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}

@@ -30,6 +30,12 @@ class TaskProject(db.Model):
     icon_class = db.Column(db.String(64), nullable=False, default="bi-kanban")
     owner_id = db.Column(db.Integer, db.ForeignKey("core_users.id", ondelete="SET NULL"), nullable=True)
     due_date = db.Column(db.Date, nullable=True, index=True)
+    is_active = db.Column(db.Boolean, nullable=False, default=True)
+    created_by_id = db.Column(
+        db.Integer,
+        db.ForeignKey("core_users.id", ondelete="SET NULL", use_alter=True),
+        nullable=True,
+    )
     created_at = db.Column(
         db.DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc),
@@ -37,6 +43,7 @@ class TaskProject(db.Model):
     )
 
     owner = db.relationship("User", foreign_keys=[owner_id])
+    created_by = db.relationship("User", foreign_keys=[created_by_id])
     tasks = db.relationship("TaskItem", back_populates="project", cascade="all, delete-orphan")
     tags = db.relationship("GlobalTag", secondary=project_tags, lazy="subquery", backref=db.backref("projects", lazy=True))
 

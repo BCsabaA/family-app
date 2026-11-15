@@ -31,6 +31,18 @@ class Currency(db.Model):
     name = db.Column(db.String(64), nullable=False)
     symbol = db.Column(db.String(8), nullable=False)
     is_active = db.Column(db.Boolean, nullable=False, default=True)
+    created_by_id = db.Column(
+        db.Integer,
+        db.ForeignKey("core_users.id", ondelete="SET NULL", use_alter=True),
+        nullable=True,
+    )
+    created_at = db.Column(
+        db.DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+
+    created_by = db.relationship("User", foreign_keys=[created_by_id])
 
     def __repr__(self) -> str:
         return f"<Currency {self.code} ({self.symbol})>"
@@ -50,8 +62,19 @@ class Country(db.Model):
     )
     flag_emoji = db.Column(db.String(16), nullable=True)
     is_active = db.Column(db.Boolean, nullable=False, default=True)
+    created_by_id = db.Column(
+        db.Integer,
+        db.ForeignKey("core_users.id", ondelete="SET NULL", use_alter=True),
+        nullable=True,
+    )
+    created_at = db.Column(
+        db.DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
 
     default_currency = db.relationship("Currency")
+    created_by = db.relationship("User", foreign_keys=[created_by_id])
 
     def __repr__(self) -> str:
         return f"<Country {self.code} ({self.name})>"
@@ -63,7 +86,7 @@ class Store(db.Model):
     __tablename__ = "core_stores"
 
     id = db.Column(db.Integer, primary_key=True)
-    code = db.Column(db.String(32), unique=True, nullable=False, index=True)  # e.g. 'AUCHAN-RO', 'AUCHAN-HU'
+    code = db.Column(db.String(32), unique=True, nullable=False, index=True)
     name = db.Column(db.String(120), nullable=False)
     country_code = db.Column(
         db.String(2),
@@ -81,6 +104,11 @@ class Store(db.Model):
     color_code = db.Column(db.String(32), nullable=False, default="#0d6efd")
     icon_class = db.Column(db.String(64), nullable=False, default="bi-shop")
     is_active = db.Column(db.Boolean, nullable=False, default=True)
+    created_by_id = db.Column(
+        db.Integer,
+        db.ForeignKey("core_users.id", ondelete="SET NULL", use_alter=True),
+        nullable=True,
+    )
     created_at = db.Column(
         db.DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc),
@@ -89,6 +117,8 @@ class Store(db.Model):
 
     country = db.relationship("Country")
     currency = db.relationship("Currency")
+    created_by = db.relationship("User", foreign_keys=[created_by_id])
+
     store_categories = db.relationship(
         "StoreCategory",
         back_populates="store",

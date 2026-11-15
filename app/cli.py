@@ -82,6 +82,16 @@ DEFAULT_CORE_APPS = [
         "icon_color": "#ffc107",
         "default_sort_order": 70,
     },
+    {
+        "slug": "master_data",
+        "name": "Master Data Hub",
+        "description": "Centralized maintenance, filtering, and lifecycle control for all master data",
+        "app_type": "internal",
+        "target_url": "/master-data",
+        "icon_class": "bi-database-fill-gear",
+        "icon_color": "#0dcaf0",
+        "default_sort_order": 80,
+    },
 ]
 
 
@@ -106,6 +116,39 @@ def ensure_schema_upgrades() -> None:
                     text("ALTER TABLE core_users ADD COLUMN default_wallet_id INTEGER REFERENCES fin_wallets(id) ON DELETE SET NULL")
                 )
                 db.session.commit()
+
+        # v7.1.0 Master Data Audit & Lifecycle columns
+        master_tables = [
+            "fin_categories",
+            "fin_wallets",
+            "fin_payees",
+            "inv_locations",
+            "inv_bins",
+            "inv_categories",
+            "inv_units",
+            "inv_items",
+            "core_currencies",
+            "core_countries",
+            "core_stores",
+            "task_projects",
+            "core_tags",
+        ]
+        for tbl in master_tables:
+            if tbl in tables:
+                cols = {col["name"] for col in inspector.get_columns(tbl)}
+                if "is_active" not in cols:
+                    db.session.execute(
+                        text(f"ALTER TABLE {tbl} ADD COLUMN is_active BOOLEAN NOT NULL DEFAULT TRUE")
+                    )
+                if "created_by_id" not in cols:
+                    db.session.execute(
+                        text(f"ALTER TABLE {tbl} ADD COLUMN created_by_id INTEGER REFERENCES core_users(id) ON DELETE SET NULL")
+                    )
+                if "created_at" not in cols:
+                    db.session.execute(
+                        text(f"ALTER TABLE {tbl} ADD COLUMN created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP")
+                    )
+        db.session.commit()
     except Exception:
         db.session.rollback()
 

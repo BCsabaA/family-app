@@ -47,7 +47,9 @@ def create_app(config_name: str | None = None) -> Flask:
     from app.blueprints.shopping import shopping_bp
     from app.blueprints.finance import finance_bp
     from app.blueprints.notes import notes_bp
+    from app.blueprints.master_data import master_data_bp
 
+    app.register_blueprint(master_data_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(desktop_bp)
     app.register_blueprint(admin_bp, url_prefix="/admin")

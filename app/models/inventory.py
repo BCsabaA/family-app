@@ -15,8 +15,19 @@ class InventoryLocation(db.Model):
     icon_class = db.Column(db.String(64), nullable=False, default="bi-house-door")
     sort_order = db.Column(db.Integer, nullable=False, default=100)
     is_active = db.Column(db.Boolean, nullable=False, default=True)
+    created_by_id = db.Column(
+        db.Integer,
+        db.ForeignKey("core_users.id", ondelete="SET NULL", use_alter=True),
+        nullable=True,
+    )
+    created_at = db.Column(
+        db.DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
 
     bins = db.relationship("InventoryBin", back_populates="location", cascade="all, delete-orphan")
+    created_by = db.relationship("User", foreign_keys=[created_by_id])
 
     def __repr__(self) -> str:
         return f"<InventoryLocation {self.code} ({self.name})>"
@@ -41,9 +52,20 @@ class InventoryBin(db.Model):
     description = db.Column(db.String(255), nullable=True)
     sort_order = db.Column(db.Integer, nullable=False, default=100)
     is_active = db.Column(db.Boolean, nullable=False, default=True)
+    created_by_id = db.Column(
+        db.Integer,
+        db.ForeignKey("core_users.id", ondelete="SET NULL", use_alter=True),
+        nullable=True,
+    )
+    created_at = db.Column(
+        db.DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
 
     location = db.relationship("InventoryLocation", back_populates="bins")
     batches = db.relationship("InventoryBatch", back_populates="bin")
+    created_by = db.relationship("User", foreign_keys=[created_by_id])
 
     def __repr__(self) -> str:
         return f"<InventoryBin {self.name} (location_id={self.location_id})>"
@@ -58,8 +80,20 @@ class InventoryCategory(db.Model):
     name = db.Column(db.String(100), unique=True, nullable=False)
     color_code = db.Column(db.String(32), nullable=False, default="#0d6efd")
     sort_order = db.Column(db.Integer, nullable=False, default=100)
+    is_active = db.Column(db.Boolean, nullable=False, default=True)
+    created_by_id = db.Column(
+        db.Integer,
+        db.ForeignKey("core_users.id", ondelete="SET NULL", use_alter=True),
+        nullable=True,
+    )
+    created_at = db.Column(
+        db.DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
 
     items = db.relationship("InventoryItem", back_populates="category")
+    created_by = db.relationship("User", foreign_keys=[created_by_id])
 
     def __repr__(self) -> str:
         return f"<InventoryCategory {self.name}>"
@@ -74,8 +108,20 @@ class InventoryUnit(db.Model):
     code = db.Column(db.String(16), unique=True, nullable=False, index=True)
     name = db.Column(db.String(64), nullable=False)
     allow_decimals = db.Column(db.Boolean, nullable=False, default=False)
+    is_active = db.Column(db.Boolean, nullable=False, default=True)
+    created_by_id = db.Column(
+        db.Integer,
+        db.ForeignKey("core_users.id", ondelete="SET NULL", use_alter=True),
+        nullable=True,
+    )
+    created_at = db.Column(
+        db.DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
 
     items = db.relationship("InventoryItem", back_populates="unit")
+    created_by = db.relationship("User", foreign_keys=[created_by_id])
 
     def __repr__(self) -> str:
         return f"<InventoryUnit {self.code}>"
@@ -107,8 +153,13 @@ class InventoryItem(db.Model):
     )
     min_quantity = db.Column(db.Numeric(10, 2), nullable=False, default=0.00)
     notes = db.Column(db.String(500), nullable=True)
-    is_stocked = db.Column(db.Boolean, nullable=False, default=True, index=True)  # True = Inventory + Shopping, False = Shopping only    
+    is_stocked = db.Column(db.Boolean, nullable=False, default=True, index=True)
     is_active = db.Column(db.Boolean, nullable=False, default=True)
+    created_by_id = db.Column(
+        db.Integer,
+        db.ForeignKey("core_users.id", ondelete="SET NULL", use_alter=True),
+        nullable=True,
+    )
     created_at = db.Column(
         db.DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc),
@@ -118,10 +169,12 @@ class InventoryItem(db.Model):
     category = db.relationship("InventoryCategory", back_populates="items")
     unit = db.relationship("InventoryUnit", back_populates="items")
     default_bin = db.relationship("InventoryBin", foreign_keys=[default_bin_id])
+    created_by = db.relationship("User", foreign_keys=[created_by_id])
     batches = db.relationship("InventoryBatch", back_populates="item", cascade="all, delete-orphan")
 
     def __repr__(self) -> str:
         return f"<InventoryItem {self.name} (sku={self.sku})>"
+
 
 
 class InventoryBatch(db.Model):

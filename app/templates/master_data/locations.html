@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+{% block title %}Storage Locations Master Data — family-app{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="glass-panel rounded-4 p-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <a href="{{ url_for('master_data.index') }}" class="btn btn-sm btn-outline-light"><i class="bi bi-arrow-left"></i> Hub</a>
+            <div>
+                <h1 class="h4 fw-bold mb-0"><i class="bi bi-house-door text-success me-2"></i>Storage Locations Master Data</h1>
+                <p class="small opacity-75 mb-0">Filter, edit, or deactivate physical storage rooms and areas</p>
+            </div>
+        </div>
+        <button type="button" class="btn btn-success text-dark fw-bold px-3" data-bs-toggle="modal" data-bs-target="#addLocationModal">
+            <i class="bi bi-plus-lg me-1"></i> Add Storage Location
+        </button>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="glass-panel rounded-4 p-3 mb-4">
+        <form method="GET" action="{{ url_for('master_data.locations_list') }}" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small mb-1 opacity-75">Code / Name / Description</label>
+                <input type="text" class="form-control form-control-sm" name="q" value="{{ request.args.get('q', '') }}" placeholder="Search location...">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1 opacity-75">Status</label>
+                <select class="form-select form-select-sm" name="status">
+                    <option value="all" {% if request.args.get('status', 'all') == 'all' %}selected{% endif %}>All</option>
+                    <option value="active" {% if request.args.get('status') == 'active' %}selected{% endif %}>Active Only</option>
+                    <option value="inactive" {% if request.args.get('status') == 'inactive' %}selected{% endif %}>Inactive Only</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1 opacity-75">Created By</label>
+                <select class="form-select form-select-sm" name="created_by_id">
+                    <option value="">Any Creator</option>
+                    <option value="system" {% if request.args.get('created_by_id') == 'system' %}selected{% endif %}>System / Seeded</option>
+                    {% for u in users %}
+                    <option value="{{ u.id }}" {% if request.args.get('created_by_id') == (u.id ~ '') %}selected{% endif %}>{{ u.display_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1 opacity-75">Created From</label>
+                <input type="date" class="form-control form-control-sm" name="created_from" value="{{ request.args.get('created_from', '') }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1 opacity-75">Created To</label>
+                <input type="date" class="form-control form-control-sm" name="created_to" value="{{ request.args.get('created_to', '') }}">
+            </div>
+            <div class="col-md-1 d-flex gap-1">
+                <button type="submit" class="btn btn-sm btn-success text-dark fw-bold w-100"><i class="bi bi-funnel-fill"></i></button>
+                <a href="{{ url_for('master_data.locations_list') }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-x-lg"></i></a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Table -->
+    <div class="glass-panel rounded-4 p-3">
+        <div class="table-responsive">
+            <table class="table table-dark table-hover align-middle mb-0">
+                <thead>
+                    <tr class="small text-uppercase opacity-75">
+                        <th>Code</th>
+                        <th>Name</th>
+                        <th>Description</th>
+                        <th>Bins</th>
+                        <th>Sort Order</th>
+                        <th>Created By</th>
+                        <th>Created At</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for loc in locations %}
+                    <tr class="{% if not loc.is_active %}opacity-50{% endif %}">
+                        <td><code>{{ loc.code }}</code></td>
+                        <td class="fw-bold"><i class="bi {{ loc.icon_class }} text-info me-2"></i>{{ loc.name }}</td>
+                        <td class="small">{{ loc.description or '—' }}</td>
+                        <td><span class="badge bg-secondary">{{ loc.bins|length }}</span></td>
+                        <td>{{ loc.sort_order }}</td>
+                        <td class="small">{{ loc.created_by.display_name if loc.created_by else 'System' }}</td>
+                        <td class="small">{{ loc.created_at.strftime('%Y-%m-%d %H:%M') if loc.created_at else '—' }}</td>
+                        <td>
+                            {% if loc.is_active %}<span class="badge bg-success">Active</span>{% else %}<span class="badge bg-danger">Inactive</span>{% endif %}
+                        </td>
+                        <td class="text-end">
+                            <div class="d-inline-flex gap-1">
+                                <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#editLocationModal-{{ loc.id }}">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <form method="POST" action="{{ url_for('master_data.toggle_location', location_id=loc.id) }}" class="m-0">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="next" value="{{ request.full_path }}">
+                                    <button type="submit" class="btn btn-sm {% if loc.is_active %}btn-outline-warning{% else %}btn-outline-success{% endif %}">
+                                        <i class="bi {% if loc.is_active %}bi-slash-circle{% else %}bi-check-circle{% endif %}"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="9" class="text-center py-4 opacity-75">No storage locations match the current filters.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Add Location Modal -->
+<div class="modal fade" id="addLocationModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-panel border-secondary">
+            <form method="POST" action="{{ url_for('master_data.save_location') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="next" value="{{ request.full_path }}">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title">Add Storage Location</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-2 mb-3">
+                        <div class="col-4">
+                            <label class="form-label small">Code</label>
+                            <input type="text" class="form-control" name="code" required maxlength="32" placeholder="PANTRY">
+                        </div>
+                        <div class="col-8">
+                            <label class="form-label small">Name</label>
+                            <input type="text" class="form-control" name="name" required maxlength="100" placeholder="Kitchen Pantry">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">Description</label>
+                        <input type="text" class="form-control" name="description" maxlength="255">
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-8">
+                            <label class="form-label small">Icon</label>
+                            <input type="hidden" name="icon_class" id="addLocIconInput" value="bi-house-door">
+                            <div class="dropdown">
+                                <button class="btn btn-outline-secondary text-light w-100 d-flex align-items-center justify-content-between dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                    <span id="addLocIconPreview"><i class="bi bi-house-door me-2 text-info"></i><code>bi-house-door</code></span>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-dark w-100 shadow-lg" style="max-height: 220px; overflow-y: auto;">
+                                    {% for ic, il in popular_icons %}
+                                    <li>
+                                        <button type="button" class="dropdown-item d-flex align-items-center gap-2" onclick="selectMasterIcon('addLocIconInput', 'addLocIconPreview', '{{ ic }}', '{{ il }}')">
+                                            <i class="bi {{ ic }} text-info"></i><span>{{ il }}</span>
+                                        </button>
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small">Sort Order</label>
+                            <input type="number" class="form-control" name="sort_order" value="100">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-success text-dark fw-bold">Create Location</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Location Modals -->
+{% for loc in locations %}
+<div class="modal fade" id="editLocationModal-{{ loc.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-panel border-secondary">
+            <form method="POST" action="{{ url_for('master_data.save_location') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="location_id" value="{{ loc.id }}">
+                <input type="hidden" name="next" value="{{ request.full_path }}">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title">Edit Location: {{ loc.name }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-2 mb-3">
+                        <div class="col-4">
+                            <label class="form-label small">Code</label>
+                            <input type="text" class="form-control" name="code" value="{{ loc.code }}" required maxlength="32">
+                        </div>
+                        <div class="col-8">
+                            <label class="form-label small">Name</label>
+                            <input type="text" class="form-control" name="name" value="{{ loc.name }}" required maxlength="100">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">Description</label>
+                        <input type="text" class="form-control" name="description" value="{{ loc.description or '' }}" maxlength="255">
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-8">
+                            <label class="form-label small">Icon</label>
+                            <input type="hidden" name="icon_class" id="editLocIconInput-{{ loc.id }}" value="{{ loc.icon_class }}">
+                            <div class="dropdown">
+                                <button class="btn btn-outline-secondary text-light w-100 d-flex align-items-center justify-content-between dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                    <span id="editLocIconPreview-{{ loc.id }}"><i class="bi {{ loc.icon_class }} me-2 text-info"></i><code>{{ loc.icon_class }}</code></span>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-dark w-100 shadow-lg" style="max-height: 220px; overflow-y: auto;">
+                                    {% for ic, il in popular_icons %}
+                                    <li>
+                                        <button type="button" class="dropdown-item d-flex align-items-center gap-2" onclick="selectMasterIcon('editLocIconInput-{{ loc.id }}', 'editLocIconPreview-{{ loc.id }}', '{{ ic }}', '{{ il }}')">
+                                            <i class="bi {{ ic }} text-info"></i><span>{{ il }}</span>
+                                        </button>
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small">Sort Order</label>
+                            <input type="number" class="form-control" name="sort_order" value="{{ loc.sort_order }}">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-success text-dark fw-bold">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% include "master_data/_helpers.html" %}
+{% endblock %}

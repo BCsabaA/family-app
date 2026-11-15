@@ -1,0 +1,17 @@
+<script>
+function selectMasterIcon(inputId, previewId, iconClass, iconLabel) {
+    const inputEl = document.getElementById(inputId);
+    const previewEl = document.getElementById(previewId);
+    if (inputEl) inputEl.value = iconClass;
+    if (previewEl) {
+        previewEl.innerHTML = `<i class="bi ${iconClass} me-2 text-info"></i>${iconLabel} (<code>${iconClass}</code>)`;
+    }
+}
+
+function randomizeMasterColor(inputId) {
+    const inputEl = document.getElementById(inputId);
+    if (!inputEl) return;
+    const randomInt = Math.floor(Math.random() * 16777216);
+    inputEl.value = '#' + randomInt.toString(16).padStart(6, '0');
+}
+</script>

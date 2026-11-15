@@ -6,6 +6,19 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [7.2.0] - 2026-11-15
+### Added
+- Added centralized Master Data management pages for Catalog Items (`/master-data/items`), Inventory Categories (`/master-data/inventory-categories`), Storage Locations (`/master-data/locations`), Storage Bins (`/master-data/bins`), and Units of Measure (`/master-data/units`).
+- Added multi-parameter and audit (`created_by`, `created_at` date range) filtering, modal editing, and safe activation/deactivation toggles across all 5 inventory master data entities.
+- Added integration test suite (`tests/test_master_data_inventory.py`).
+
+## [7.1.0] - 2026-11-15
+### Added
+- Standardized lifecycle (`is_active`) and audit metadata (`created_at`, `created_by_id`) across all 12 master data models (`app/models/finance.py`, `app/models/inventory.py`, `app/models/shopping.py`, `app/models/task.py`, `app/models/tag.py`) with automatic non-destructive schema upgrades in `app/cli.py`.
+- Added 'Master Data' navigation link to the global Start menu below 'My Preferences' (`app/templates/base.html`).
+- Added centralized Master Data Hub (`/master-data`) and full list/filter/edit/deactivate pages for Payees (`/master-data/payees`), Wallets (`/master-data/wallets`), and Finance Categories (`/master-data/finance-categories`) with multi-attribute and audit (`created_by`, `created_at` date range) filtering.
+- Added integration test suite (`tests/test_master_data_finance.py`).
+
 ## [7.0.0] - 2026-11-14
 ### Added
 - Integrated 'Quick Note' card and fullscreen Markdown Editor launcher into the Desktop Quick Command Center (`app/templates/desktop/index.html`, `app/blueprints/desktop/routes.py`), sharing the exact same `_editor_modal.html` component as `/notes`.

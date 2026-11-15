@@ -1,0 +1,305 @@
+{% extends "base.html" %}
+{% block title %}Wallets Master Data — family-app{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="glass-panel rounded-4 p-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <a href="{{ url_for('master_data.index') }}" class="btn btn-sm btn-outline-light"><i class="bi bi-arrow-left"></i> Hub</a>
+            <div>
+                <h1 class="h4 fw-bold mb-0"><i class="bi bi-wallet2 text-success me-2"></i>Wallets / Pockets Master Data</h1>
+                <p class="small opacity-75 mb-0">Manage family wallets, currencies, owners, and budget inclusion flags</p>
+            </div>
+        </div>
+        <button type="button" class="btn btn-success text-dark fw-bold px-3" data-bs-toggle="modal" data-bs-target="#addWalletModal">
+            <i class="bi bi-plus-lg me-1"></i> Add New Wallet
+        </button>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="glass-panel rounded-4 p-3 mb-4">
+        <form method="GET" action="{{ url_for('master_data.wallets_list') }}" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small mb-1 opacity-75">Name</label>
+                <input type="text" class="form-control form-control-sm" name="q" value="{{ request.args.get('q', '') }}" placeholder="Search wallet name...">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1 opacity-75">Owner</label>
+                <select class="form-select form-select-sm" name="owner_id">
+                    <option value="">All Owners</option>
+                    {% for u in users %}
+                    <option value="{{ u.id }}" {% if request.args.get('owner_id')|int == u.id %}selected{% endif %}>{{ u.display_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1 opacity-75">Currency</label>
+                <select class="form-select form-select-sm" name="currency_code">
+                    <option value="">All Currencies</option>
+                    {% for c in currencies %}
+                    <option value="{{ c.code }}" {% if request.args.get('currency_code') == c.code %}selected{% endif %}>{{ c.code }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1 opacity-75">In Budget?</label>
+                <select class="form-select form-select-sm" name="is_budget_included">
+                    <option value="all">All</option>
+                    <option value="yes" {% if request.args.get('is_budget_included') == 'yes' %}selected{% endif %}>Yes</option>
+                    <option value="no" {% if request.args.get('is_budget_included') == 'no' %}selected{% endif %}>No</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small mb-1 opacity-75">Status</label>
+                <select class="form-select form-select-sm" name="status">
+                    <option value="all" {% if request.args.get('status', 'all') == 'all' %}selected{% endif %}>All (Active &amp; Inactive)</option>
+                    <option value="active" {% if request.args.get('status') == 'active' %}selected{% endif %}>Active Only</option>
+                    <option value="inactive" {% if request.args.get('status') == 'inactive' %}selected{% endif %}>Inactive Only</option>
+                </select>
+            </div>
+
+            <!-- Audit Filters -->
+            <div class="col-md-3">
+                <label class="form-label small mb-1 opacity-75">Created By</label>
+                <select class="form-select form-select-sm" name="created_by_id">
+                    <option value="">Any Creator</option>
+                    <option value="system" {% if request.args.get('created_by_id') == 'system' %}selected{% endif %}>System / Seeded</option>
+                    {% for u in users %}
+                    <option value="{{ u.id }}" {% if request.args.get('created_by_id') == (u.id ~ '') %}selected{% endif %}>{{ u.display_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small mb-1 opacity-75">Created From</label>
+                <input type="date" class="form-control form-control-sm" name="created_from" value="{{ request.args.get('created_from', '') }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small mb-1 opacity-75">Created To</label>
+                <input type="date" class="form-control form-control-sm" name="created_to" value="{{ request.args.get('created_to', '') }}">
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-success text-dark fw-bold flex-grow-1"><i class="bi bi-funnel-fill me-1"></i>Filter</button>
+                <a href="{{ url_for('master_data.wallets_list') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Wallets Table -->
+    <div class="glass-panel rounded-4 p-3">
+        <div class="table-responsive">
+            <table class="table table-dark table-hover align-middle mb-0">
+                <thead>
+                    <tr class="small text-uppercase opacity-75">
+                        <th>Wallet</th>
+                        <th>Owner</th>
+                        <th>Currency</th>
+                        <th>Initial Balance</th>
+                        <th>In Budget</th>
+                        <th>Created By</th>
+                        <th>Created At</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for w in wallets %}
+                    <tr class="{% if not w.is_active %}opacity-50{% endif %}">
+                        <td>
+                            <span class="badge me-2" style="background-color: {{ w.color_code }};"><i class="bi {{ w.icon_class }}"></i></span>
+                            <span class="fw-bold">{{ w.name }}</span>
+                        </td>
+                        <td>{{ w.owner.display_name if w.owner else 'Shared / Family' }}</td>
+                        <td><code>{{ w.currency_code }}</code></td>
+                        <td>{{ w.initial_balance }} {{ w.currency_code }}</td>
+                        <td>
+                            {% if w.is_budget_included %}
+                            <span class="badge bg-info text-dark">Yes</span>
+                            {% else %}
+                            <span class="badge bg-secondary">No</span>
+                            {% endif %}
+                        </td>
+                        <td class="small">{{ w.created_by.display_name if w.created_by else 'System' }}</td>
+                        <td class="small">{{ w.created_at.strftime('%Y-%m-%d %H:%M') if w.created_at else '—' }}</td>
+                        <td>
+                            {% if w.is_active %}<span class="badge bg-success">Active</span>{% else %}<span class="badge bg-danger">Inactive</span>{% endif %}
+                        </td>
+                        <td class="text-end">
+                            <div class="d-inline-flex gap-1">
+                                <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#editWalletModal-{{ w.id }}">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <form method="POST" action="{{ url_for('master_data.toggle_wallet', wallet_id=w.id) }}" class="m-0">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="next" value="{{ request.full_path }}">
+                                    <button type="submit" class="btn btn-sm {% if w.is_active %}btn-outline-warning{% else %}btn-outline-success{% endif %}">
+                                        <i class="bi {% if w.is_active %}bi-slash-circle{% else %}bi-check-circle{% endif %}"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="9" class="text-center py-4 opacity-75">No wallets match the current filters.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Add Wallet Modal -->
+<div class="modal fade" id="addWalletModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-panel border-secondary">
+            <form method="POST" action="{{ url_for('master_data.save_wallet') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="next" value="{{ request.full_path }}">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title">Add New Wallet</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small">Wallet Name</label>
+                        <input type="text" class="form-control" name="name" required maxlength="100">
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small">Owner</label>
+                            <select class="form-select" name="owner_id">
+                                <option value="">— Shared —</option>
+                                {% for u in users %}<option value="{{ u.id }}">{{ u.display_name }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small">Currency</label>
+                            <select class="form-select" name="currency_code">
+                                {% for c in currencies %}<option value="{{ c.code }}">{{ c.code }}</option>{% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">Initial Balance</label>
+                        <input type="number" step="0.01" class="form-control" name="initial_balance" value="0.00">
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-8">
+                            <label class="form-label small">Icon</label>
+                            <input type="hidden" name="icon_class" id="addWalletIconInput" value="bi-wallet2">
+                            <div class="dropdown">
+                                <button class="btn btn-outline-secondary text-light w-100 d-flex align-items-center justify-content-between dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                    <span id="addWalletIconPreview"><i class="bi bi-wallet2 me-2 text-info"></i><code>bi-wallet2</code></span>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-dark w-100 shadow-lg" style="max-height: 220px; overflow-y: auto;">
+                                    {% for ic, il in popular_icons %}
+                                    <li>
+                                        <button type="button" class="dropdown-item d-flex align-items-center gap-2" onclick="selectMasterIcon('addWalletIconInput', 'addWalletIconPreview', '{{ ic }}', '{{ il }}')">
+                                            <i class="bi {{ ic }} text-info"></i><span>{{ il }}</span>
+                                        </button>
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small">Color</label>
+                            <div class="input-group">
+                                <input type="color" class="form-control form-control-color" id="addWalletColorInput" name="color_code" value="#198754">
+                                <button type="button" class="btn btn-outline-secondary" onclick="randomizeMasterColor('addWalletColorInput')"><i class="bi bi-shuffle"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" name="is_budget_included" value="1" id="addWalletBudgetSwitch" checked>
+                        <label class="form-check-label small" for="addWalletBudgetSwitch">Include in Monthly Budget</label>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-success text-dark fw-bold">Create Wallet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Wallet Modals -->
+{% for w in wallets %}
+<div class="modal fade" id="editWalletModal-{{ w.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-panel border-secondary">
+            <form method="POST" action="{{ url_for('master_data.save_wallet') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="wallet_id" value="{{ w.id }}">
+                <input type="hidden" name="next" value="{{ request.full_path }}">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title">Edit Wallet: {{ w.name }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small">Wallet Name</label>
+                        <input type="text" class="form-control" name="name" value="{{ w.name }}" required maxlength="100">
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small">Owner</label>
+                            <select class="form-select" name="owner_id">
+                                <option value="">— Shared —</option>
+                                {% for u in users %}<option value="{{ u.id }}" {% if w.owner_id == u.id %}selected{% endif %}>{{ u.display_name }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small">Currency</label>
+                            <select class="form-select" name="currency_code">
+                                {% for c in currencies %}<option value="{{ c.code }}" {% if w.currency_code == c.code %}selected{% endif %}>{{ c.code }}</option>{% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">Initial Balance</label>
+                        <input type="number" step="0.01" class="form-control" name="initial_balance" value="{{ w.initial_balance }}">
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-8">
+                            <label class="form-label small">Icon</label>
+                            <input type="hidden" name="icon_class" id="editWalletIconInput-{{ w.id }}" value="{{ w.icon_class }}">
+                            <div class="dropdown">
+                                <button class="btn btn-outline-secondary text-light w-100 d-flex align-items-center justify-content-between dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                    <span id="editWalletIconPreview-{{ w.id }}"><i class="bi {{ w.icon_class }} me-2 text-info"></i><code>{{ w.icon_class }}</code></span>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-dark w-100 shadow-lg" style="max-height: 220px; overflow-y: auto;">
+                                    {% for ic, il in popular_icons %}
+                                    <li>
+                                        <button type="button" class="dropdown-item d-flex align-items-center gap-2" onclick="selectMasterIcon('editWalletIconInput-{{ w.id }}', 'editWalletIconPreview-{{ w.id }}', '{{ ic }}', '{{ il }}')">
+                                            <i class="bi {{ ic }} text-info"></i><span>{{ il }}</span>
+                                        </button>
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small">Color</label>
+                            <div class="input-group">
+                                <input type="color" class="form-control form-control-color" id="editWalletColorInput-{{ w.id }}" name="color_code" value="{{ w.color_code }}">
+                                <button type="button" class="btn btn-outline-secondary" onclick="randomizeMasterColor('editWalletColorInput-{{ w.id }}')"><i class="bi bi-shuffle"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" name="is_budget_included" value="1" id="editWalletBudgetSwitch-{{ w.id }}" {% if w.is_budget_included %}checked{% endif %}>
+                        <label class="form-check-label small" for="editWalletBudgetSwitch-{{ w.id }}">Include in Monthly Budget</label>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-success text-dark fw-bold">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% include "master_data/_helpers.html" %}
+{% endblock %}

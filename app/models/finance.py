@@ -20,8 +20,19 @@ class FinanceCategory(db.Model):
     icon_class = db.Column(db.String(64), nullable=False, default="bi-tag-fill")
     sort_order = db.Column(db.Integer, nullable=False, default=100)
     is_active = db.Column(db.Boolean, nullable=False, default=True)
+    created_by_id = db.Column(
+        db.Integer,
+        db.ForeignKey("core_users.id", ondelete="SET NULL", use_alter=True),
+        nullable=True,
+    )
+    created_at = db.Column(
+        db.DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
 
     inv_category = db.relationship("InventoryCategory")
+    created_by = db.relationship("User", foreign_keys=[created_by_id])
 
     def __repr__(self) -> str:
         return f"<FinanceCategory {self.name} ({self.type})>"
@@ -49,8 +60,19 @@ class Wallet(db.Model):
     icon_class = db.Column(db.String(64), nullable=False, default="bi-wallet2")
     is_budget_included = db.Column(db.Boolean, nullable=False, default=True)
     is_active = db.Column(db.Boolean, nullable=False, default=True)
+    created_by_id = db.Column(
+        db.Integer,
+        db.ForeignKey("core_users.id", ondelete="SET NULL", use_alter=True),
+        nullable=True,
+    )
+    created_at = db.Column(
+        db.DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
 
     owner = db.relationship("User", foreign_keys=[owner_id])
+    created_by = db.relationship("User", foreign_keys=[created_by_id])
     currency = db.relationship("Currency")
 
     def __repr__(self) -> str:
@@ -76,9 +98,20 @@ class Payee(db.Model):
         nullable=True,
     )
     is_active = db.Column(db.Boolean, nullable=False, default=True)
+    created_by_id = db.Column(
+        db.Integer,
+        db.ForeignKey("core_users.id", ondelete="SET NULL", use_alter=True),
+        nullable=True,
+    )
+    created_at = db.Column(
+        db.DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
 
     store = db.relationship("Store")
     default_category = db.relationship("FinanceCategory")
+    created_by = db.relationship("User", foreign_keys=[created_by_id])
 
     def __repr__(self) -> str:
         return f"<Payee {self.name} ({self.category_type})>"
