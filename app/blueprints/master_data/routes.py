@@ -20,9 +20,10 @@ from app.models.inventory import (
 )
 from app.models.shopping import Country, Currency, Store
 from app.models.tag import GlobalTag
-from app.models.task import TaskProject
 from app.models.user import User
-from app.services.task_service import resolve_tags
+from app.models.task import TaskProject
+PROJECT_STATUSES = ["PLANNED", "ACTIVE", "ON_HOLD", "COMPLETED", "ARCHIVED"]
+from app.services.task_service import resolve_tags, slugify_tag
 
 
 PAYEE_TYPES = ["MERCHANT", "EMPLOYER", "FINANCIAL", "UTILITY", "OTHER"]
@@ -1374,3 +1375,274 @@ def toggle_currency(currency_code: str):
     state = "activated" if currency.is_active else "deactivated"
     flash(f"Currency '{currency.code}' {state}.", "info")
     return _redirect_back("master_data.currencies_list")
+    
+# =====================================================================
+# 12. PROJECTS MASTER DATA (/master-data/projects)
+# =====================================================================
+@master_data_bp.route("/projects", methods=["GET"])
+@require_permission("tasks", "READ")
+def projects_list():
+    """List and filter all Projects across all attributes + due_date + tags + audit fields."""
+    q = request.args.get("q", "").strip()
+    project_status = request.args.get("project_status", "").strip().upper()
+    owner_id = request.args.get("owner_id", type=int)
+    tag_slug = request.args.get("tag", "").strip().lower()
+    due_from = request.args.get("due_from", "").strip()
+    due_to = request.args.get("due_to", "").strip()
+
+    stmt = db.select(TaskProject)
+    if q:
+        like_q = f"%{q}%"
+        stmt = stmt.filter(
+            db.or_(
+                TaskProject.code.ilike(like_q),
+                TaskProject.name.ilike(like_q),
+                TaskProject.description.ilike(like_q),
+            )
+        )
+    if project_status in PROJECT_STATUSES:
+        stmt = stmt.filter(TaskProject.status == project_status)
+    if owner_id:
+        stmt = stmt.filter(TaskProject.owner_id == owner_id)
+    if tag_slug:
+        stmt = stmt.join(TaskProject.tags).filter(GlobalTag.slug == tag_slug)
+    if due_from:
+        try:
+            stmt = stmt.filter(
+                TaskProject.due_date >= datetime.strptime(due_from, "%Y-%m-%d").date()
+            )
+        except ValueError:
+            pass
+    if due_to:
+        try:
+            stmt = stmt.filter(
+                TaskProject.due_date <= datetime.strptime(due_to, "%Y-%m-%d").date()
+            )
+        except ValueError:
+            pass
+
+    stmt = _apply_common_audit_filters(stmt, TaskProject)
+    projects = db.session.scalars(
+        stmt.order_by(TaskProject.is_active.desc(), TaskProject.code.asc())
+    ).unique().all()
+
+    users = db.session.scalars(db.select(User).order_by(User.display_name.asc())).all()
+    all_tags = db.session.scalars(db.select(GlobalTag).order_by(GlobalTag.name.asc())).all()
+
+    return render_template(
+        "master_data/projects.html",
+        projects=projects,
+        users=users,
+        all_tags=all_tags,
+        project_statuses=PROJECT_STATUSES,
+        popular_icons=POPULAR_ICONS,
+    )
+
+
+@master_data_bp.route("/projects/save", methods=["POST"])
+@require_permission("tasks", "WRITE")
+def save_project():
+    """Create or update a TaskProject master data record."""
+    project_id = request.form.get("project_id", type=int)
+    code = request.form.get("code", "").strip().upper()
+    name = request.form.get("name", "").strip()
+    description = request.form.get("description", "").strip() or None
+    status = request.form.get("status", "ACTIVE").strip().upper()
+    owner_id = request.form.get("owner_id", type=int) or None
+    raw_due = request.form.get("due_date", "").strip()
+    color_code = request.form.get("color_code", "#0d6efd").strip()
+    icon_class = request.form.get("icon_class", "bi-kanban").strip()
+    tag_ids = [int(tid) for tid in request.form.getlist("tag_ids") if tid.isdigit()]
+    inline_tags = request.form.get("inline_tags", "").strip()
+
+    if not code or not name:
+        flash("Project code and name are required.", "danger")
+        return _redirect_back("master_data.projects_list")
+
+    if status not in PROJECT_STATUSES:
+        status = "ACTIVE"
+
+    due_date = None
+    if raw_due:
+        try:
+            due_date = datetime.strptime(raw_due, "%Y-%m-%d").date()
+        except ValueError:
+            pass
+
+    dup = db.session.scalar(
+        db.select(TaskProject).filter(
+            db.or_(
+                func.lower(TaskProject.code) == code.lower(),
+                func.lower(TaskProject.name) == name.lower(),
+            )
+        )
+    )
+    if dup and dup.id != project_id:
+        flash(f"Project code '{code}' or name '{name}' already exists.", "danger")
+        return _redirect_back("master_data.projects_list")
+
+    if project_id:
+        proj = db.session.get(TaskProject, project_id)
+        if not proj:
+            flash("Project not found.", "danger")
+            return _redirect_back("master_data.projects_list")
+        proj.code = code[:16]
+        proj.name = name[:120]
+        proj.description = description[:500] if description else None
+        proj.status = status
+        proj.owner_id = owner_id
+        proj.due_date = due_date
+        proj.color_code = color_code
+        proj.icon_class = icon_class
+        proj.is_active = status != "ARCHIVED"
+        proj.tags = resolve_tags(tag_ids=tag_ids, inline_tag_names=inline_tags)
+        flash(f"Project '{proj.code}' updated.", "success")
+    else:
+        proj = TaskProject(
+            code=code[:16],
+            name=name[:120],
+            description=description[:500] if description else None,
+            status=status,
+            owner_id=owner_id,
+            due_date=due_date,
+            color_code=color_code,
+            icon_class=icon_class,
+            is_active=(status != "ARCHIVED"),
+            created_by_id=current_user.id,
+        )
+        proj.tags = resolve_tags(tag_ids=tag_ids, inline_tag_names=inline_tags)
+        db.session.add(proj)
+        flash(f"Project '{proj.code}' created.", "success")
+
+    db.session.commit()
+    return _redirect_back("master_data.projects_list")
+
+
+@master_data_bp.route("/projects/<int:project_id>/toggle", methods=["POST"])
+@require_permission("tasks", "WRITE")
+def toggle_project(project_id: int):
+    """Activate or deactivate (archive) a Project."""
+    proj = db.session.get(TaskProject, project_id)
+    if not proj:
+        flash("Project not found.", "danger")
+        return _redirect_back("master_data.projects_list")
+
+    proj.is_active = not proj.is_active
+    if not proj.is_active:
+        proj.status = "ARCHIVED"
+    elif proj.status == "ARCHIVED":
+        proj.status = "ACTIVE"
+
+    db.session.commit()
+    state = "activated" if proj.is_active else "deactivated"
+    flash(f"Project '{proj.code}' {state}.", "info")
+    return _redirect_back("master_data.projects_list")
+
+
+# =====================================================================
+# 13. GLOBAL TAGS MASTER DATA (/master-data/tags)
+# =====================================================================
+@master_data_bp.route("/tags", methods=["GET"])
+@require_permission("tasks", "READ")
+def tags_list():
+    """List and filter all Global Tags across all attributes + audit fields."""
+    q = request.args.get("q", "").strip()
+
+    stmt = db.select(GlobalTag)
+    if q:
+        like_q = f"%{q}%"
+        stmt = stmt.filter(
+            db.or_(
+                GlobalTag.name.ilike(like_q),
+                GlobalTag.slug.ilike(like_q),
+                GlobalTag.description.ilike(like_q),
+            )
+        )
+
+    stmt = _apply_common_audit_filters(stmt, GlobalTag)
+    tags = db.session.scalars(
+        stmt.order_by(GlobalTag.is_active.desc(), GlobalTag.name.asc())
+    ).all()
+
+    users = db.session.scalars(db.select(User).order_by(User.display_name.asc())).all()
+    return render_template(
+        "master_data/tags.html",
+        tags=tags,
+        users=users,
+        popular_icons=POPULAR_ICONS,
+    )
+
+
+@master_data_bp.route("/tags/save", methods=["POST"])
+@require_permission("tasks", "WRITE")
+def save_tag():
+    """Create or update a GlobalTag master data record."""
+    tag_id = request.form.get("tag_id", type=int)
+    name = request.form.get("name", "").strip().lstrip("#").strip()
+    description = request.form.get("description", "").strip() or None
+    color_code = request.form.get("color_code", "#0dcaf0").strip()
+    icon_class = request.form.get("icon_class", "bi-tag-fill").strip()
+
+    if not name:
+        flash("Tag name is required.", "danger")
+        return _redirect_back("master_data.tags_list")
+
+    slug = slugify_tag(name)
+    if not slug:
+        flash("Tag name must contain alphanumeric characters.", "danger")
+        return _redirect_back("master_data.tags_list")
+
+    dup = db.session.scalar(
+        db.select(GlobalTag).filter(
+            db.or_(
+                func.lower(GlobalTag.name) == name.lower(),
+                GlobalTag.slug == slug,
+            )
+        )
+    )
+    if dup and dup.id != tag_id:
+        flash(f"Tag '#{name}' (slug '{slug}') already exists.", "danger")
+        return _redirect_back("master_data.tags_list")
+
+    if tag_id:
+        tag = db.session.get(GlobalTag, tag_id)
+        if not tag:
+            flash("Tag not found.", "danger")
+            return _redirect_back("master_data.tags_list")
+        tag.name = name[:64]
+        tag.slug = slug[:64]
+        tag.description = description[:255] if description else None
+        tag.color_code = color_code
+        tag.icon_class = icon_class
+        flash(f"Tag '#{tag.name}' updated.", "success")
+    else:
+        tag = GlobalTag(
+            name=name[:64],
+            slug=slug[:64],
+            description=description[:255] if description else None,
+            color_code=color_code,
+            icon_class=icon_class,
+            is_active=True,
+            created_by_id=current_user.id,
+        )
+        db.session.add(tag)
+        flash(f"Tag '#{tag.name}' created.", "success")
+
+    db.session.commit()
+    return _redirect_back("master_data.tags_list")
+
+
+@master_data_bp.route("/tags/<int:tag_id>/toggle", methods=["POST"])
+@require_permission("tasks", "WRITE")
+def toggle_tag(tag_id: int):
+    """Activate or deactivate a GlobalTag."""
+    tag = db.session.get(GlobalTag, tag_id)
+    if not tag:
+        flash("Tag not found.", "danger")
+        return _redirect_back("master_data.tags_list")
+
+    tag.is_active = not tag.is_active
+    db.session.commit()
+    state = "activated" if tag.is_active else "deactivated"
+    flash(f"Tag '#{tag.name}' {state}.", "info")
+    return _redirect_back("master_data.tags_list")

@@ -6,6 +6,13 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [7.4.0] - 2026-11-15
+### Added
+- Completed the Centralized Master Data Hub (`/master-data`) with dedicated management pages for Projects (`/master-data/projects`) and Global Tags (`/master-data/tags`).
+- Added multi-parameter filtering (lifecycle status, owner, due date range, global tag, active status, `created_by`, and `created_at` date range), modal editing, and safe lifecycle deactivation across Projects and Global Tags.
+- Wired automatic `created_by_id` attribution into `task_service.py` for inline tag and project creation.
+- Added integration test suite (`tests/test_master_data_projects_tags.py`).
+
 ## [7.3.0] - 2026-11-15
 ### Added
 - Added centralized Master Data management pages for Stores (`/master-data/stores`), Countries (`/master-data/countries`), and Currencies (`/master-data/currencies`).

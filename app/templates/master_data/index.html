@@ -207,28 +207,40 @@
         </div>
     </div>
 
-    <!-- SECTION 4: Projects & Global Tags (v7.4.0) -->
+    <!-- SECTION 4: Projects & Global Tags Master Data (v7.4.0) -->
     <h2 class="h6 text-uppercase fw-bold text-light opacity-75 mb-3"><i class="bi bi-kanban me-2"></i>4. Cross-Functional Master Data</h2>
     <div class="row g-3">
         <div class="col-md-6">
-            <div class="glass-panel rounded-4 p-3 border border-secondary d-flex justify-content-between align-items-center">
+            <div class="glass-panel rounded-4 p-4 h-100 d-flex flex-column justify-content-between border border-secondary">
                 <div>
-                    <div class="fw-bold small">Projects</div>
-                    <div class="small opacity-75">{{ counts.projects.active }} / {{ counts.projects.total }} active</div>
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <h3 class="h6 fw-bold mb-0"><i class="bi bi-kanban text-info me-2"></i>Projects</h3>
+                        <span class="badge bg-success bg-opacity-25 text-success border border-success">{{ counts.projects.active }} / {{ counts.projects.total }} active</span>
+                    </div>
+                    <p class="small opacity-75 mb-3">Cross-module projects shared across Tasks and Notes with status lifecycle, owners, due dates, and tags.</p>
                 </div>
-                <a href="{{ url_for('tasks.index') }}" class="btn btn-sm btn-outline-secondary">Projects &rarr;</a>
+                <div class="d-flex align-items-center justify-content-end">
+                    <a href="{{ url_for('master_data.projects_list') }}" class="btn btn-sm btn-info text-dark fw-bold">Manage List &rarr;</a>
+                </div>
             </div>
         </div>
+
         <div class="col-md-6">
-            <div class="glass-panel rounded-4 p-3 border border-secondary d-flex justify-content-between align-items-center">
+            <div class="glass-panel rounded-4 p-4 h-100 d-flex flex-column justify-content-between border border-secondary">
                 <div>
-                    <div class="fw-bold small">Global Tags</div>
-                    <div class="small opacity-75">{{ counts.tags.active }} / {{ counts.tags.total }} active</div>
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <h3 class="h6 fw-bold mb-0"><i class="bi bi-tags-fill text-warning me-2"></i>Global Tags</h3>
+                        <span class="badge bg-success bg-opacity-25 text-success border border-success">{{ counts.tags.active }} / {{ counts.tags.total }} active</span>
+                    </div>
+                    <p class="small opacity-75 mb-3">Platform-wide accented tags (<code>#ajándék</code>, <code>#autó</code>) shared across Tasks, Projects, Notes, Stores, and Shopping Lists.</p>
                 </div>
-                <a href="{{ url_for('tasks.index') }}" class="btn btn-sm btn-outline-secondary">Tags &rarr;</a>
+                <div class="d-flex align-items-center justify-content-end">
+                    <a href="{{ url_for('master_data.tags_list') }}" class="btn btn-sm btn-warning text-dark fw-bold">Manage List &rarr;</a>
+                </div>
             </div>
         </div>
     </div>
+
     
 <!-- Quick Add Payee Modal -->
 <div class="modal fade" id="quickAddPayeeModal" tabindex="-1" aria-hidden="true">

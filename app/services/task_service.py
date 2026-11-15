@@ -63,7 +63,7 @@ def get_or_create_global_tag(
         color_code=(color_code or "#0dcaf0").strip()[:32],
         icon_class=(icon_class or "bi-tag-fill").strip()[:64],
         description=description.strip()[:255] if description else None,
-        is_active=True,
+        is_active=True, created_by_id=_get_current_user_id(),
     )
     db.session.add(tag)
     if commit:
@@ -156,7 +156,7 @@ def create_project(
         color_code=(color_code or "#0d6efd").strip()[:32],
         icon_class=(icon_class or "bi-kanban").strip()[:64],
         owner_id=owner_id if owner_id is not None else _get_current_user_id(),
-        due_date=due_date,
+        due_date=due_date, is_active=True, created_by_id=_get_current_user_id(),
     )
     project.tags = resolve_tags(tag_ids=tag_ids, inline_tag_names=inline_tag_names)
     db.session.add(project)
