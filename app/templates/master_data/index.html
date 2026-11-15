@@ -158,19 +158,59 @@
     </div>
 
 
-    <!-- SECTION 3: Shopping, Geo, Projects & Tags Overview (v7.3.0 - v7.4.0) -->
-    <h2 class="h6 text-uppercase fw-bold text-info mb-3"><i class="bi bi-globe2 me-2"></i>3. Shopping, Geo, Projects &amp; Global Tags</h2>
-    <div class="row g-3">
+<!-- SECTION 3: Shopping & Geo Master Data (v7.3.0) -->
+    <h2 class="h6 text-uppercase fw-bold text-info mb-3"><i class="bi bi-globe2 me-2"></i>3. Shopping &amp; Geo Master Data</h2>
+    <div class="row g-3 mb-4">
         <div class="col-md-4">
-            <div class="glass-panel rounded-4 p-3 border border-secondary d-flex justify-content-between align-items-center">
+            <div class="glass-panel rounded-4 p-4 h-100 d-flex flex-column justify-content-between border border-secondary">
                 <div>
-                    <div class="fw-bold small">Stores ({{ counts.stores.active }}/{{ counts.stores.total }})</div>
-                    <div class="small opacity-75">{{ counts.countries.active }} countries, {{ counts.currencies.active }} currencies</div>
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <h3 class="h6 fw-bold mb-0"><i class="bi bi-shop text-info me-2"></i>Stores</h3>
+                        <span class="badge bg-success bg-opacity-25 text-success border border-success">{{ counts.stores.active }} / {{ counts.stores.total }} active</span>
+                    </div>
+                    <p class="small opacity-75 mb-3">Physical &amp; online stores with country, currency, tags, and automatic Finance Payee synchronization.</p>
                 </div>
-                <a href="{{ url_for('shopping.index') }}" class="btn btn-sm btn-outline-secondary">Shopping &rarr;</a>
+                <div class="d-flex align-items-center justify-content-end">
+                    <a href="{{ url_for('master_data.stores_list') }}" class="btn btn-sm btn-info text-dark fw-bold">Manage List &rarr;</a>
+                </div>
             </div>
         </div>
+
         <div class="col-md-4">
+            <div class="glass-panel rounded-4 p-4 h-100 d-flex flex-column justify-content-between border border-secondary">
+                <div>
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <h3 class="h6 fw-bold mb-0"><i class="bi bi-flag text-warning me-2"></i>Countries</h3>
+                        <span class="badge bg-success bg-opacity-25 text-success border border-success">{{ counts.countries.active }} / {{ counts.countries.total }} active</span>
+                    </div>
+                    <p class="small opacity-75 mb-3">ISO 3166-1 alpha-2 country codes, flag emojis, and default currency mappings.</p>
+                </div>
+                <div class="d-flex align-items-center justify-content-end">
+                    <a href="{{ url_for('master_data.countries_list') }}" class="btn btn-sm btn-warning text-dark fw-bold">Manage List &rarr;</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="glass-panel rounded-4 p-4 h-100 d-flex flex-column justify-content-between border border-secondary">
+                <div>
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <h3 class="h6 fw-bold mb-0"><i class="bi bi-currency-exchange text-success me-2"></i>Currencies</h3>
+                        <span class="badge bg-success bg-opacity-25 text-success border border-success">{{ counts.currencies.active }} / {{ counts.currencies.total }} active</span>
+                    </div>
+                    <p class="small opacity-75 mb-3">ISO 4217 currency codes and symbols used across Wallets, Stores, and Price History.</p>
+                </div>
+                <div class="d-flex align-items-center justify-content-end">
+                    <a href="{{ url_for('master_data.currencies_list') }}" class="btn btn-sm btn-success text-dark fw-bold">Manage List &rarr;</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SECTION 4: Projects & Global Tags (v7.4.0) -->
+    <h2 class="h6 text-uppercase fw-bold text-light opacity-75 mb-3"><i class="bi bi-kanban me-2"></i>4. Cross-Functional Master Data</h2>
+    <div class="row g-3">
+        <div class="col-md-6">
             <div class="glass-panel rounded-4 p-3 border border-secondary d-flex justify-content-between align-items-center">
                 <div>
                     <div class="fw-bold small">Projects</div>
@@ -179,7 +219,7 @@
                 <a href="{{ url_for('tasks.index') }}" class="btn btn-sm btn-outline-secondary">Projects &rarr;</a>
             </div>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-6">
             <div class="glass-panel rounded-4 p-3 border border-secondary d-flex justify-content-between align-items-center">
                 <div>
                     <div class="fw-bold small">Global Tags</div>
@@ -189,8 +229,7 @@
             </div>
         </div>
     </div>
-</div>
-
+    
 <!-- Quick Add Payee Modal -->
 <div class="modal fade" id="quickAddPayeeModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">

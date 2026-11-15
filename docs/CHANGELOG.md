@@ -6,6 +6,11 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [7.3.0] - 2026-11-15
+### Added
+- Added centralized Master Data management pages for Stores (`/master-data/stores`), Countries (`/master-data/countries`), and Currencies (`/master-data/currencies`).
+- Added multi-parameter filtering (country, currency, global tag, status, `created_by`, `created_at` date range), modal editing, automatic Store-to-Payee synchronization, and safe deactivation across all Shopping & Geo master data entities.
+- Added integration test suite (`tests/test_master_data_shopping_geo.py`).
 ## [7.2.0] - 2026-11-15
 ### Added
 - Added centralized Master Data management pages for Catalog Items (`/master-data/items`), Inventory Categories (`/master-data/inventory-categories`), Storage Locations (`/master-data/locations`), Storage Bins (`/master-data/bins`), and Units of Measure (`/master-data/units`).

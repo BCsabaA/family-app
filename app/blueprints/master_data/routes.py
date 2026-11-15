@@ -22,6 +22,8 @@ from app.models.shopping import Country, Currency, Store
 from app.models.tag import GlobalTag
 from app.models.task import TaskProject
 from app.models.user import User
+from app.services.task_service import resolve_tags
+
 
 PAYEE_TYPES = ["MERCHANT", "EMPLOYER", "FINANCIAL", "UTILITY", "OTHER"]
 FINANCE_CATEGORY_TYPES = ["EXPENSE", "INCOME", "SAVING"]
@@ -1043,3 +1045,332 @@ def toggle_unit(unit_id: int):
     state = "activated" if unit.is_active else "deactivated"
     flash(f"Unit '{unit.code}' {state}.", "info")
     return _redirect_back("master_data.units_list")
+
+# =====================================================================
+# 9. STORES MASTER DATA (/master-data/stores)
+# =====================================================================
+@master_data_bp.route("/stores", methods=["GET"])
+@require_permission("shopping", "READ")
+def stores_list():
+    """List and filter all Stores across all attributes + tags + audit fields."""
+    q = request.args.get("q", "").strip()
+    country_code = request.args.get("country_code", "").strip().upper()
+    currency_code = request.args.get("currency_code", "").strip().upper()
+    tag_slug = request.args.get("tag", "").strip().lower()
+
+    stmt = db.select(Store)
+    if q:
+        like_q = f"%{q}%"
+        stmt = stmt.filter(
+            db.or_(
+                Store.code.ilike(like_q),
+                Store.name.ilike(like_q),
+                Store.city_or_address.ilike(like_q),
+            )
+        )
+    if country_code:
+        stmt = stmt.filter(Store.country_code == country_code)
+    if currency_code:
+        stmt = stmt.filter(Store.currency_code == currency_code)
+    if tag_slug:
+        stmt = stmt.join(Store.tags).filter(GlobalTag.slug == tag_slug)
+
+    stmt = _apply_common_audit_filters(stmt, Store)
+    stores = db.session.scalars(
+        stmt.order_by(Store.is_active.desc(), Store.code.asc())
+    ).unique().all()
+
+    countries = db.session.scalars(db.select(Country).order_by(Country.code.asc())).all()
+    currencies = db.session.scalars(db.select(Currency).order_by(Currency.code.asc())).all()
+    all_tags = db.session.scalars(db.select(GlobalTag).order_by(GlobalTag.name.asc())).all()
+    users = db.session.scalars(db.select(User).order_by(User.display_name.asc())).all()
+
+    return render_template(
+        "master_data/stores.html",
+        stores=stores,
+        countries=countries,
+        currencies=currencies,
+        all_tags=all_tags,
+        users=users,
+        popular_icons=POPULAR_ICONS,
+    )
+
+
+@master_data_bp.route("/stores/save", methods=["POST"])
+@require_permission("shopping", "WRITE")
+def save_store():
+    """Create or update a Store master data record and sync its linked Payee."""
+    store_id = request.form.get("store_id", type=int)
+    code = request.form.get("code", "").strip().upper()
+    name = request.form.get("name", "").strip()
+    country_code = request.form.get("country_code", "HU").strip().upper()
+    currency_code = request.form.get("currency_code", "HUF").strip().upper()
+    city_or_address = request.form.get("city_or_address", "").strip() or None
+    color_code = request.form.get("color_code", "#0d6efd").strip()
+    icon_class = request.form.get("icon_class", "bi-shop").strip()
+    tag_ids = [int(tid) for tid in request.form.getlist("tag_ids") if tid.isdigit()]
+    inline_tags = request.form.get("inline_tags", "").strip()
+
+    if not code or not name:
+        flash("Store code and name are required.", "danger")
+        return _redirect_back("master_data.stores_list")
+
+    dup = db.session.scalar(
+        db.select(Store).filter(func.lower(Store.code) == code.lower())
+    )
+    if dup and dup.id != store_id:
+        flash(f"Store code '{code}' already exists.", "danger")
+        return _redirect_back("master_data.stores_list")
+
+    if store_id:
+        store = db.session.get(Store, store_id)
+        if not store:
+            flash("Store not found.", "danger")
+            return _redirect_back("master_data.stores_list")
+        store.code = code[:32]
+        store.name = name[:120]
+        store.country_code = country_code
+        store.currency_code = currency_code
+        store.city_or_address = city_or_address[:255] if city_or_address else None
+        store.color_code = color_code
+        store.icon_class = icon_class
+        store.tags = resolve_tags(tag_ids=tag_ids, inline_tag_names=inline_tags)
+        flash(f"Store '{store.name}' updated.", "success")
+    else:
+        store = Store(
+            code=code[:32],
+            name=name[:120],
+            country_code=country_code,
+            currency_code=currency_code,
+            city_or_address=city_or_address[:255] if city_or_address else None,
+            color_code=color_code,
+            icon_class=icon_class,
+            is_active=True,
+            created_by_id=current_user.id,
+        )
+        store.tags = resolve_tags(tag_ids=tag_ids, inline_tag_names=inline_tags)
+        db.session.add(store)
+        db.session.flush()
+        flash(f"Store '{store.name}' created.", "success")
+
+    # Sync linked Payee record for seamless Finance integration
+    linked_payee = db.session.scalar(db.select(Payee).filter_by(store_id=store.id))
+    if not linked_payee:
+        by_name = db.session.scalar(
+            db.select(Payee).filter(func.lower(Payee.name) == store.name.lower())
+        )
+        if by_name:
+            by_name.store_id = store.id
+        else:
+            db.session.add(
+                Payee(
+                    name=store.name[:120],
+                    category_type="MERCHANT",
+                    store_id=store.id,
+                    is_active=store.is_active,
+                    created_by_id=current_user.id,
+                )
+            )
+
+    db.session.commit()
+    return _redirect_back("master_data.stores_list")
+
+
+@master_data_bp.route("/stores/<int:store_id>/toggle", methods=["POST"])
+@require_permission("shopping", "WRITE")
+def toggle_store(store_id: int):
+    """Activate or deactivate a Store."""
+    store = db.session.get(Store, store_id)
+    if not store:
+        flash("Store not found.", "danger")
+        return _redirect_back("master_data.stores_list")
+
+    store.is_active = not store.is_active
+    db.session.commit()
+    state = "activated" if store.is_active else "deactivated"
+    flash(f"Store '{store.name}' {state}.", "info")
+    return _redirect_back("master_data.stores_list")
+
+
+# =====================================================================
+# 10. COUNTRIES MASTER DATA (/master-data/countries)
+# =====================================================================
+@master_data_bp.route("/countries", methods=["GET"])
+@require_permission("shopping", "READ")
+def countries_list():
+    """List and filter all Countries across all attributes + audit fields."""
+    q = request.args.get("q", "").strip()
+    default_currency_code = request.args.get("default_currency_code", "").strip().upper()
+
+    stmt = db.select(Country)
+    if q:
+        like_q = f"%{q}%"
+        stmt = stmt.filter(
+            db.or_(
+                Country.code.ilike(like_q),
+                Country.name.ilike(like_q),
+            )
+        )
+    if default_currency_code:
+        stmt = stmt.filter(Country.default_currency_code == default_currency_code)
+
+    stmt = _apply_common_audit_filters(stmt, Country)
+    countries = db.session.scalars(
+        stmt.order_by(Country.is_active.desc(), Country.code.asc())
+    ).all()
+
+    currencies = db.session.scalars(db.select(Currency).order_by(Currency.code.asc())).all()
+    users = db.session.scalars(db.select(User).order_by(User.display_name.asc())).all()
+
+    return render_template(
+        "master_data/countries.html",
+        countries=countries,
+        currencies=currencies,
+        users=users,
+    )
+
+
+@master_data_bp.route("/countries/save", methods=["POST"])
+@require_permission("shopping", "WRITE")
+def save_country():
+    """Create or update a Country master data record."""
+    original_code = request.form.get("original_code", "").strip().upper()
+    code = request.form.get("code", "").strip().upper()
+    name = request.form.get("name", "").strip()
+    default_currency_code = request.form.get("default_currency_code", "").strip().upper() or None
+    flag_emoji = request.form.get("flag_emoji", "").strip() or None
+
+    if not code or len(code) != 2 or not name:
+        flash("2-letter ISO country code and country name are required.", "danger")
+        return _redirect_back("master_data.countries_list")
+
+    if original_code:
+        country = db.session.get(Country, original_code)
+        if not country:
+            flash("Country not found.", "danger")
+            return _redirect_back("master_data.countries_list")
+        country.name = name[:100]
+        country.default_currency_code = default_currency_code
+        country.flag_emoji = flag_emoji[:16] if flag_emoji else None
+        flash(f"Country '{country.name}' ({country.code}) updated.", "success")
+    else:
+        if db.session.get(Country, code):
+            flash(f"Country code '{code}' already exists.", "danger")
+            return _redirect_back("master_data.countries_list")
+        country = Country(
+            code=code,
+            name=name[:100],
+            default_currency_code=default_currency_code,
+            flag_emoji=flag_emoji[:16] if flag_emoji else None,
+            is_active=True,
+            created_by_id=current_user.id,
+        )
+        db.session.add(country)
+        flash(f"Country '{country.name}' ({country.code}) created.", "success")
+
+    db.session.commit()
+    return _redirect_back("master_data.countries_list")
+
+
+@master_data_bp.route("/countries/<string:country_code>/toggle", methods=["POST"])
+@require_permission("shopping", "WRITE")
+def toggle_country(country_code: str):
+    """Activate or deactivate a Country."""
+    country = db.session.get(Country, country_code.upper())
+    if not country:
+        flash("Country not found.", "danger")
+        return _redirect_back("master_data.countries_list")
+
+    country.is_active = not country.is_active
+    db.session.commit()
+    state = "activated" if country.is_active else "deactivated"
+    flash(f"Country '{country.code}' {state}.", "info")
+    return _redirect_back("master_data.countries_list")
+
+
+# =====================================================================
+# 11. CURRENCIES MASTER DATA (/master-data/currencies)
+# =====================================================================
+@master_data_bp.route("/currencies", methods=["GET"])
+@require_permission("shopping", "READ")
+def currencies_list():
+    """List and filter all Currencies across all attributes + audit fields."""
+    q = request.args.get("q", "").strip()
+
+    stmt = db.select(Currency)
+    if q:
+        like_q = f"%{q}%"
+        stmt = stmt.filter(
+            db.or_(
+                Currency.code.ilike(like_q),
+                Currency.name.ilike(like_q),
+                Currency.symbol.ilike(like_q),
+            )
+        )
+
+    stmt = _apply_common_audit_filters(stmt, Currency)
+    currencies = db.session.scalars(
+        stmt.order_by(Currency.is_active.desc(), Currency.code.asc())
+    ).all()
+
+    users = db.session.scalars(db.select(User).order_by(User.display_name.asc())).all()
+    return render_template(
+        "master_data/currencies.html",
+        currencies=currencies,
+        users=users,
+    )
+
+
+@master_data_bp.route("/currencies/save", methods=["POST"])
+@require_permission("shopping", "WRITE")
+def save_currency():
+    """Create or update a Currency master data record."""
+    original_code = request.form.get("original_code", "").strip().upper()
+    code = request.form.get("code", "").strip().upper()
+    name = request.form.get("name", "").strip()
+    symbol = request.form.get("symbol", "").strip()
+
+    if not code or len(code) != 3 or not name or not symbol:
+        flash("3-letter ISO currency code, name, and symbol are required.", "danger")
+        return _redirect_back("master_data.currencies_list")
+
+    if original_code:
+        currency = db.session.get(Currency, original_code)
+        if not currency:
+            flash("Currency not found.", "danger")
+            return _redirect_back("master_data.currencies_list")
+        currency.name = name[:64]
+        currency.symbol = symbol[:8]
+        flash(f"Currency '{currency.code}' updated.", "success")
+    else:
+        if db.session.get(Currency, code):
+            flash(f"Currency code '{code}' already exists.", "danger")
+            return _redirect_back("master_data.currencies_list")
+        currency = Currency(
+            code=code,
+            name=name[:64],
+            symbol=symbol[:8],
+            is_active=True,
+            created_by_id=current_user.id,
+        )
+        db.session.add(currency)
+        flash(f"Currency '{currency.code}' created.", "success")
+
+    db.session.commit()
+    return _redirect_back("master_data.currencies_list")
+
+
+@master_data_bp.route("/currencies/<string:currency_code>/toggle", methods=["POST"])
+@require_permission("shopping", "WRITE")
+def toggle_currency(currency_code: str):
+    """Activate or deactivate a Currency."""
+    currency = db.session.get(Currency, currency_code.upper())
+    if not currency:
+        flash("Currency not found.", "danger")
+        return _redirect_back("master_data.currencies_list")
+
+    currency.is_active = not currency.is_active
+    db.session.commit()
+    state = "activated" if currency.is_active else "deactivated"
+    flash(f"Currency '{currency.code}' {state}.", "info")
+    return _redirect_back("master_data.currencies_list")

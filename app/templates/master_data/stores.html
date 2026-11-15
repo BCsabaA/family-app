@@ -1,0 +1,325 @@
+{% extends "base.html" %}
+{% block title %}Stores Master Data — family-app{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="glass-panel rounded-4 p-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <a href="{{ url_for('master_data.index') }}" class="btn btn-sm btn-outline-light"><i class="bi bi-arrow-left"></i> Hub</a>
+            <div>
+                <h1 class="h4 fw-bold mb-0"><i class="bi bi-shop text-info me-2"></i>Stores Master Data</h1>
+                <p class="small opacity-75 mb-0">Filter, edit, or deactivate stores across countries, currencies, and global tags</p>
+            </div>
+        </div>
+        <button type="button" class="btn btn-info text-dark fw-bold px-3" data-bs-toggle="modal" data-bs-target="#addStoreModal">
+            <i class="bi bi-plus-lg me-1"></i> Add Store
+        </button>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="glass-panel rounded-4 p-3 mb-4">
+        <form method="GET" action="{{ url_for('master_data.stores_list') }}" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small mb-1 opacity-75">Code / Name / City</label>
+                <input type="text" class="form-control form-control-sm" name="q" value="{{ request.args.get('q', '') }}" placeholder="Search store...">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1 opacity-75">Country</label>
+                <select class="form-select form-select-sm" name="country_code">
+                    <option value="">All Countries</option>
+                    {% for cn in countries %}
+                    <option value="{{ cn.code }}" {% if request.args.get('country_code') == cn.code %}selected{% endif %}>{{ cn.flag_emoji or '' }} {{ cn.code }} — {{ cn.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1 opacity-75">Currency</label>
+                <select class="form-select form-select-sm" name="currency_code">
+                    <option value="">All Currencies</option>
+                    {% for cur in currencies %}
+                    <option value="{{ cur.code }}" {% if request.args.get('currency_code') == cur.code %}selected{% endif %}>{{ cur.code }} ({{ cur.symbol }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1 opacity-75">Tag</label>
+                <select class="form-select form-select-sm" name="tag">
+                    <option value="">All Tags</option>
+                    {% for t in all_tags %}
+                    <option value="{{ t.slug }}" {% if request.args.get('tag') == t.slug %}selected{% endif %}>#{{ t.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small mb-1 opacity-75">Status</label>
+                <select class="form-select form-select-sm" name="status">
+                    <option value="all" {% if request.args.get('status', 'all') == 'all' %}selected{% endif %}>All</option>
+                    <option value="active" {% if request.args.get('status') == 'active' %}selected{% endif %}>Active Only</option>
+                    <option value="inactive" {% if request.args.get('status') == 'inactive' %}selected{% endif %}>Inactive Only</option>
+                </select>
+            </div>
+
+            <!-- Row 2: Audit Filters -->
+            <div class="col-md-3">
+                <label class="form-label small mb-1 opacity-75">Created By</label>
+                <select class="form-select form-select-sm" name="created_by_id">
+                    <option value="">Any Creator</option>
+                    <option value="system" {% if request.args.get('created_by_id') == 'system' %}selected{% endif %}>System / Seeded</option>
+                    {% for u in users %}
+                    <option value="{{ u.id }}" {% if request.args.get('created_by_id') == (u.id ~ '') %}selected{% endif %}>{{ u.display_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small mb-1 opacity-75">Created From</label>
+                <input type="date" class="form-control form-control-sm" name="created_from" value="{{ request.args.get('created_from', '') }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small mb-1 opacity-75">Created To</label>
+                <input type="date" class="form-control form-control-sm" name="created_to" value="{{ request.args.get('created_to', '') }}">
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-info text-dark fw-bold flex-grow-1"><i class="bi bi-funnel-fill me-1"></i>Filter</button>
+                <a href="{{ url_for('master_data.stores_list') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Table -->
+    <div class="glass-panel rounded-4 p-3">
+        <div class="table-responsive">
+            <table class="table table-dark table-hover align-middle mb-0">
+                <thead>
+                    <tr class="small text-uppercase opacity-75">
+                        <th>Code</th>
+                        <th>Store</th>
+                        <th>Country</th>
+                        <th>Currency</th>
+                        <th>City / Address</th>
+                        <th>Tags</th>
+                        <th>Created By</th>
+                        <th>Created At</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for st in stores %}
+                    <tr class="{% if not st.is_active %}opacity-50{% endif %}">
+                        <td><code>{{ st.code }}</code></td>
+                        <td>
+                            <span class="badge me-2" style="background-color: {{ st.color_code }};"><i class="bi {{ st.icon_class }}"></i></span>
+                            <span class="fw-bold">{{ st.name }}</span>
+                        </td>
+                        <td>{{ st.country.flag_emoji if st.country else '' }} <code>{{ st.country_code }}</code></td>
+                        <td><code>{{ st.currency_code }}</code></td>
+                        <td class="small">{{ st.city_or_address or '—' }}</td>
+                        <td>
+                            {% for t in st.tags %}
+                            <span class="badge rounded-pill" style="background-color: {{ t.color_code }};">#{{ t.name }}</span>
+                            {% else %}—{% endfor %}
+                        </td>
+                        <td class="small">{{ st.created_by.display_name if st.created_by else 'System' }}</td>
+                        <td class="small">{{ st.created_at.strftime('%Y-%m-%d %H:%M') if st.created_at else '—' }}</td>
+                        <td>
+                            {% if st.is_active %}<span class="badge bg-success">Active</span>{% else %}<span class="badge bg-danger">Inactive</span>{% endif %}
+                        </td>
+                        <td class="text-end">
+                            <div class="d-inline-flex gap-1">
+                                <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#editStoreModal-{{ st.id }}">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <form method="POST" action="{{ url_for('master_data.toggle_store', store_id=st.id) }}" class="m-0">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="next" value="{{ request.full_path }}">
+                                    <button type="submit" class="btn btn-sm {% if st.is_active %}btn-outline-warning{% else %}btn-outline-success{% endif %}">
+                                        <i class="bi {% if st.is_active %}bi-slash-circle{% else %}bi-check-circle{% endif %}"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="10" class="text-center py-4 opacity-75">No stores match the current filters.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Add Store Modal -->
+<div class="modal fade" id="addStoreModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-panel border-secondary">
+            <form method="POST" action="{{ url_for('master_data.save_store') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="next" value="{{ request.full_path }}">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title">Add Store</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-2 mb-3">
+                        <div class="col-4">
+                            <label class="form-label small">Code</label>
+                            <input type="text" class="form-control" name="code" required maxlength="32" placeholder="LIDL-HU">
+                        </div>
+                        <div class="col-8">
+                            <label class="form-label small">Store Name</label>
+                            <input type="text" class="form-control" name="name" required maxlength="120" placeholder="Lidl">
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small">Country</label>
+                            <select class="form-select" name="country_code" required>
+                                {% for cn in countries %}<option value="{{ cn.code }}">{{ cn.code }} — {{ cn.name }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small">Currency</label>
+                            <select class="form-select" name="currency_code" required>
+                                {% for cur in currencies %}<option value="{{ cur.code }}">{{ cur.code }} ({{ cur.symbol }})</option>{% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">City / Address</label>
+                        <input type="text" class="form-control" name="city_or_address" maxlength="255">
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-8">
+                            <label class="form-label small">Icon</label>
+                            <input type="hidden" name="icon_class" id="addStoreIconInput" value="bi-cart4">
+                            <div class="dropdown">
+                                <button class="btn btn-outline-secondary text-light w-100 d-flex align-items-center justify-content-between dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                    <span id="addStoreIconPreview"><i class="bi bi-cart4 me-2 text-info"></i><code>bi-cart4</code></span>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-dark w-100 shadow-lg" style="max-height: 220px; overflow-y: auto;">
+                                    {% for ic, il in popular_icons %}
+                                    <li>
+                                        <button type="button" class="dropdown-item d-flex align-items-center gap-2" onclick="selectMasterIcon('addStoreIconInput', 'addStoreIconPreview', '{{ ic }}', '{{ il }}')">
+                                            <i class="bi {{ ic }} text-info"></i><span>{{ il }}</span>
+                                        </button>
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small">Color</label>
+                            <div class="input-group">
+                                <input type="color" class="form-control form-control-color" id="addStoreColorInput" name="color_code" value="#0d6efd">
+                                <button type="button" class="btn btn-outline-secondary" onclick="randomizeMasterColor('addStoreColorInput')"><i class="bi bi-shuffle"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small">Inline Tags (comma separated)</label>
+                        <input type="text" class="form-control form-control-sm" name="inline_tags" placeholder="diszkont, élelmiszer">
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-info text-dark fw-bold">Create Store</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Store Modals -->
+{% for st in stores %}
+<div class="modal fade" id="editStoreModal-{{ st.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-panel border-secondary">
+            <form method="POST" action="{{ url_for('master_data.save_store') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="store_id" value="{{ st.id }}">
+                <input type="hidden" name="next" value="{{ request.full_path }}">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title">Edit Store: {{ st.name }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-2 mb-3">
+                        <div class="col-4">
+                            <label class="form-label small">Code</label>
+                            <input type="text" class="form-control" name="code" value="{{ st.code }}" required maxlength="32">
+                        </div>
+                        <div class="col-8">
+                            <label class="form-label small">Store Name</label>
+                            <input type="text" class="form-control" name="name" value="{{ st.name }}" required maxlength="120">
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small">Country</label>
+                            <select class="form-select" name="country_code" required>
+                                {% for cn in countries %}<option value="{{ cn.code }}" {% if st.country_code == cn.code %}selected{% endif %}>{{ cn.code }} — {{ cn.name }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small">Currency</label>
+                            <select class="form-select" name="currency_code" required>
+                                {% for cur in currencies %}<option value="{{ cur.code }}" {% if st.currency_code == cur.code %}selected{% endif %}>{{ cur.code }} ({{ cur.symbol }})</option>{% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">City / Address</label>
+                        <input type="text" class="form-control" name="city_or_address" value="{{ st.city_or_address or '' }}" maxlength="255">
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-8">
+                            <label class="form-label small">Icon</label>
+                            <input type="hidden" name="icon_class" id="editStoreIconInput-{{ st.id }}" value="{{ st.icon_class }}">
+                            <div class="dropdown">
+                                <button class="btn btn-outline-secondary text-light w-100 d-flex align-items-center justify-content-between dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                    <span id="editStoreIconPreview-{{ st.id }}"><i class="bi {{ st.icon_class }} me-2 text-info"></i><code>{{ st.icon_class }}</code></span>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-dark w-100 shadow-lg" style="max-height: 220px; overflow-y: auto;">
+                                    {% for ic, il in popular_icons %}
+                                    <li>
+                                        <button type="button" class="dropdown-item d-flex align-items-center gap-2" onclick="selectMasterIcon('editStoreIconInput-{{ st.id }}', 'editStoreIconPreview-{{ st.id }}', '{{ ic }}', '{{ il }}')">
+                                            <i class="bi {{ ic }} text-info"></i><span>{{ il }}</span>
+                                        </button>
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small">Color</label>
+                            <div class="input-group">
+                                <input type="color" class="form-control form-control-color" id="editStoreColorInput-{{ st.id }}" name="color_code" value="{{ st.color_code }}">
+                                <button type="button" class="btn btn-outline-secondary" onclick="randomizeMasterColor('editStoreColorInput-{{ st.id }}')"><i class="bi bi-shuffle"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small d-block">Attached Global Tags</label>
+                        {% set st_tag_ids = st.tags | map(attribute='id') | list %}
+                        <div class="d-flex flex-wrap gap-2 mb-2">
+                            {% for t in all_tags %}
+                            <div class="form-check form-check-inline m-0">
+                                <input class="form-check-input" type="checkbox" name="tag_ids" value="{{ t.id }}" id="editStoreTag-{{ st.id }}-{{ t.id }}" {% if t.id in st_tag_ids %}checked{% endif %}>
+                                <label class="form-check-label small badge rounded-pill" style="background-color: {{ t.color_code }};" for="editStoreTag-{{ st.id }}-{{ t.id }}">#{{ t.name }}</label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        <input type="text" class="form-control form-control-sm" name="inline_tags" placeholder="+ new tags (comma separated)">
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-info text-dark fw-bold">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% include "master_data/_helpers.html" %}
+{% endblock %}
