@@ -60,40 +60,145 @@ def create_app(config_name: str | None = None) -> Flask:
     app.register_blueprint(finance_bp, url_prefix="/finance")
     app.register_blueprint(notes_bp)
 
-    # Inject accessible apps into all templates for the global bottom taskbar
+    # Inject accessible apps and active app sublinks into all templates for the global bottom taskbar
     @app.context_processor
     def inject_taskbar_apps():
         from flask_login import current_user
         from app.models.application import Application
         from app.models.permission import ACCESS_NONE, Permission
+        from app.blueprints.desktop.routes import AVAILABLE_THEMES, POPULAR_ICONS
 
         if not current_user.is_authenticated:
-            return {"taskbar_apps": []}
+            return {
+                "taskbar_apps": [],
+                "active_app_nav": None,
+                "available_themes": {},
+                "popular_icons": [],
+            }
 
         if getattr(current_user, "is_admin", False):
-            apps = db.session.scalars(
+            accessible = db.session.scalars(
                 db.select(Application)
                 .filter_by(is_active=True)
                 .order_by(Application.default_sort_order.asc(), Application.name.asc())
             ).all()
-            return {"taskbar_apps": apps}
-
-        user_perms = {
-            p.app_id: p.access_level
-            for p in db.session.scalars(
-                db.select(Permission).filter_by(user_id=current_user.id)
-            ).all()
-        }
-        all_apps = db.session.scalars(
-            db.select(Application)
+        else:
+            user_perms = {
+                p.app_id: p.access_level
+                for p in db.session.scalars(
+                    db.select(Permission).filter_by(user_id=current_user.id)
+                ).all()
+            }
+            all_apps = db.session.scalars(
+                db.select(Application)
                 .filter_by(is_active=True)
                 .order_by(Application.default_sort_order.asc(), Application.name.asc())
-        ).all()
-        accessible = [
-            a for a in all_apps
-            if user_perms.get(a.id, ACCESS_NONE) != ACCESS_NONE
-        ]
-        return {"taskbar_apps": accessible}
+            ).all()
+            accessible = [
+                a for a in all_apps
+                if user_perms.get(a.id, ACCESS_NONE) != ACCESS_NONE
+            ]
+
+        path = request.path or "/"
+        active_app_nav = None
+        app_submenus = {
+            "/finance": {
+                "name": "Family Finance",
+                "icon": "bi-wallet2",
+                "color": "#198754",
+                "links": [
+                    ("Budgets & Wallets", url_for("finance.index"), "bi-wallet2"),
+                    ("Transactions & Splits", url_for("finance.transactions_list"), "bi-receipt"),
+                ],
+            },
+            "/inventory": {
+                "name": "Home Inventory",
+                "icon": "bi-box-seam-fill",
+                "color": "#fd7e14",
+                "links": [
+                    ("Master Data", url_for("inventory.index"), "bi-box-seam"),
+                    ("Stock Dashboard", url_for("inventory.stock_dashboard"), "bi-stack"),
+                    ("Transaction History", url_for("inventory.transaction_history"), "bi-clock-history"),
+                ],
+            },
+            "/shopping": {
+                "name": "Shopping & Prices",
+                "icon": "bi-cart4",
+                "color": "#ffc107",
+                "links": [
+                    ("Shopping Lists (In-Store)", url_for("shopping.lists_workspace"), "bi-cart-check"),
+                    ("Stores & Aisle Routing", url_for("shopping.index"), "bi-shop"),
+                    ("Unified Item Catalog", url_for("shopping.catalog"), "bi-collection"),
+                ],
+            },
+            "/tasks": {
+                "name": "Projects & Tasks",
+                "icon": "bi-kanban-fill",
+                "color": "#20c997",
+                "links": [
+                    ("Kanban Board", url_for("tasks.kanban_board"), "bi-kanban"),
+                    ("Task Workspace", url_for("tasks.task_list"), "bi-list-check"),
+                    ("Projects & Tags", url_for("tasks.index"), "bi-folder2-open"),
+                ],
+            },
+            "/notes": {
+                "name": "Family Notes",
+                "icon": "bi-journal-richtext",
+                "color": "#ffc107",
+                "links": [
+                    ("All Notes", url_for("notes.index"), "bi-journal-text"),
+                ],
+            },
+            "/master-data": {
+                "name": "Master Data Hub",
+                "icon": "bi-database-fill-gear",
+                "color": "#0dcaf0",
+                "links": [
+                    ("Master Data Hub", url_for("master_data.index"), "bi-grid-1x2-fill"),
+                    ("Payees / Partners", url_for("master_data.payees_list"), "bi-person-badge"),
+                    ("Wallets / Pockets", url_for("master_data.wallets_list"), "bi-wallet2"),
+                    ("Finance Categories", url_for("master_data.finance_categories_list"), "bi-tags-fill"),
+                    ("Catalog Items", url_for("master_data.items_list"), "bi-box-seam"),
+                    ("Inventory Categories", url_for("master_data.inventory_categories_list"), "bi-collection"),
+                    ("Storage Locations", url_for("master_data.locations_list"), "bi-house-door"),
+                    ("Storage Bins", url_for("master_data.bins_list"), "bi-inboxes"),
+                    ("Units of Measure", url_for("master_data.units_list"), "bi-rulers"),
+                    ("Stores", url_for("master_data.stores_list"), "bi-shop"),
+                    ("Countries", url_for("master_data.countries_list"), "bi-flag"),
+                    ("Currencies", url_for("master_data.currencies_list"), "bi-currency-exchange"),
+                    ("Projects", url_for("master_data.projects_list"), "bi-kanban"),
+                    ("Global Tags", url_for("master_data.tags_list"), "bi-tags"),
+                ],
+            },
+            "/admin": {
+                "name": "Admin & Settings",
+                "icon": "bi-sliders",
+                "color": "#0d6efd",
+                "links": [
+                    ("Users & RBAC Matrix", url_for("admin.index"), "bi-people-fill"),
+                ],
+            },
+            "/docs": {
+                "name": "Documentation",
+                "icon": "bi-book-half",
+                "color": "#198754",
+                "links": [
+                    ("Documentation Hub", url_for("docs.index"), "bi-journal-code"),
+                ],
+            },
+        }
+
+        for prefix, nav_data in app_submenus.items():
+            if path == prefix or path.startswith(prefix + "/"):
+                active_app_nav = nav_data
+                break
+
+        return {
+            "taskbar_apps": accessible,
+            "active_app_nav": active_app_nav,
+            "available_themes": AVAILABLE_THEMES,
+            "popular_icons": POPULAR_ICONS,
+        }
 
     # Register custom CLI commands
     from app.cli import register_cli
@@ -135,4 +240,3 @@ def create_app(config_name: str | None = None) -> Flask:
         return redirect(request.referrer or url_for("desktop.index"))
 
     return app
-

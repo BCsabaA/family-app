@@ -6,6 +6,11 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [7.5.1] - 2026-11-16
+### Fixed
+- Fixed endpoint names in `inject_taskbar_apps()` context processor (`inventory.stock_dashboard`, `inventory.transaction_history`, `tasks.kanban_board`, `tasks.task_list`, `shopping.catalog`) resolving `BuildError` across template renders (`app/__init__.py`).
+- Removed legacy top subpage navigation boxes (`app/templates/*/_nav.html`) in favor of the taskbar active-app dropup menu.
+
 ## [7.5.0] - 2026-11-16
 ### Added
 - Streamlined desktop workspace by removing top header cards from `desktop/index.html` and integrating version badge (`v7.5.0`), Theme Settings, and Bookmark Management directly into the taskbar Start menu (`app/templates/base.html`).
