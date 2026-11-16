@@ -1654,7 +1654,7 @@ def toggle_tag(tag_id: int):
 @master_data_bp.route("/quick-create", methods=["POST"])
 @login_required
 def quick_create_entity():
-    """Inline JSON quick-creation endpoint for the reusable Searchable Select '+' button (v7.6.0)."""
+    """Inline JSON quick-creation endpoint for the reusable Searchable Select '+' button (v7.6.0 - v7.7.0)."""
     import re
     data = request.get_json(silent=True) or request.form
     entity_type = (data.get("entity_type") or "").strip().lower()
@@ -1748,6 +1748,111 @@ def quick_create_entity():
             db.session.add(payee)
             db.session.commit()
             return jsonify({"status": "ok", "id": payee.id, "label": payee.name}), 200
+
+        elif entity_type == "finance_category":
+            existing = db.session.scalar(
+                db.select(FinanceCategory).filter(func.lower(FinanceCategory.name) == raw_name.lower())
+            )
+            if existing:
+                return jsonify({"status": "ok", "id": existing.id, "label": f"{existing.name} ({existing.type})"}), 200
+
+            fcat = FinanceCategory(
+                name=raw_name[:100],
+                type="EXPENSE",
+                color_code="#0dcaf0",
+                sort_order=100,
+                is_active=True,
+                created_by_id=current_user.id,
+            )
+            db.session.add(fcat)
+            db.session.commit()
+            return jsonify({"status": "ok", "id": fcat.id, "label": f"{fcat.name} ({fcat.type})"}), 200
+
+        elif entity_type == "inventory_category":
+            existing = db.session.scalar(
+                db.select(InventoryCategory).filter(func.lower(InventoryCategory.name) == raw_name.lower())
+            )
+            if existing:
+                return jsonify({"status": "ok", "id": existing.id, "label": existing.name}), 200
+
+            icat = InventoryCategory(
+                name=raw_name[:100],
+                color_code="#fd7e14",
+                sort_order=100,
+                is_active=True,
+                created_by_id=current_user.id,
+            )
+            db.session.add(icat)
+            db.session.commit()
+            return jsonify({"status": "ok", "id": icat.id, "label": icat.name}), 200
+
+        elif entity_type == "store":
+            existing = db.session.scalar(
+                db.select(Store).filter(func.lower(Store.name) == raw_name.lower())
+            )
+            if existing:
+                return jsonify({"status": "ok", "id": existing.id, "label": f"[{existing.code}] {existing.name}"}), 200
+
+            alnum = re.sub(r"[^A-Za-z0-9]", "", raw_name).upper()
+            base_code = (alnum[:8] or "STORE")
+            code = base_code
+            suffix = 1
+            while db.session.scalar(db.select(Store).filter(func.lower(Store.code) == code.lower())):
+                code = f"{base_code[:6]}{suffix}"
+                suffix += 1
+
+            default_curr = db.session.get(Currency, "HUF")
+            if not default_curr:
+                db.session.add(Currency(code="HUF", name="Hungarian Forint", symbol="Ft", is_active=True))
+                db.session.flush()
+            default_cn = db.session.get(Country, "HU")
+            if not default_cn:
+                db.session.add(Country(code="HU", name="Hungary", default_currency_code="HUF", is_active=True))
+                db.session.flush()
+
+            store = Store(
+                code=code[:32],
+                name=raw_name[:120],
+                country_code="HU",
+                currency_code="HUF",
+                is_active=True,
+                created_by_id=current_user.id,
+            )
+            db.session.add(store)
+            db.session.flush()
+            db.session.add(
+                Payee(
+                    name=store.name,
+                    category_type="MERCHANT",
+                    store_id=store.id,
+                    is_active=True,
+                    created_by_id=current_user.id,
+                )
+            )
+            db.session.commit()
+            return jsonify({"status": "ok", "id": store.id, "label": f"[{store.code}] {store.name}"}), 200
+
+        elif entity_type == "tag":
+            slug = slugify_tag(raw_name)
+            existing = db.session.scalar(
+                db.select(GlobalTag).filter(
+                    db.or_(func.lower(GlobalTag.name) == raw_name.lower(), GlobalTag.slug == slug)
+                )
+            )
+            if existing:
+                return jsonify({"status": "ok", "id": existing.id, "label": f"#{existing.name}"}), 200
+
+            tag = GlobalTag(
+                name=raw_name[:64],
+                slug=(slug or "tag")[:64],
+                color_code="#0dcaf0",
+                icon_class="bi-tag-fill",
+                is_active=True,
+                created_by_id=current_user.id,
+            )
+            db.session.add(tag)
+            db.session.commit()
+            return jsonify({"status": "ok", "id": tag.id, "label": f"#{tag.name}"}), 200
 
         return jsonify({"status": "error", "error": f"Unsupported entity_type: {entity_type}"}), 400
     except Exception as exc:

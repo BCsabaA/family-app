@@ -1,4 +1,5 @@
 <!-- Shared Fullscreen Markdown Note Editor Modal (v6.3.0) -->
+{% from "components/_searchable_select.html" import render_searchable_select, render_searchable_select_scripts %}
 <div class="modal fade" id="noteEditorModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-fullscreen">
         <div class="modal-content glass-panel border-0">
@@ -34,12 +35,25 @@
                 <div class="px-4 py-2 bg-dark bg-opacity-50 border-bottom border-secondary d-flex flex-wrap align-items-center gap-3">
                     <div class="d-flex align-items-center gap-2">
                         <label class="small opacity-75 mb-0" for="noteEditorProject"><i class="bi bi-kanban text-info me-1"></i>Project:</label>
-                        <select class="form-select form-select-sm bg-dark text-light border-secondary" name="project_id" id="noteEditorProject" style="width: auto;">
-                            <option value="0">— No Project —</option>
-                            {% for p in projects %}
-                            <option value="{{ p.id }}" {% if current_user.default_project_id == p.id %}selected{% endif %}>{{ p.code }} — {{ p.name }}</option>
-                            {% endfor %}
-                        </select>
+                     <div class="col-md-4">
+                         <label class="form-label small fw-semibold mb-1">Project (Search or + Create)</label>
+                         {% set note_proj_opts = [] %}
+                         {% for p in projects %}
+                             {% set _ = note_proj_opts.append({'id': p.id, 'label': '[' ~ p.code ~ '] ' ~ p.name}) %}
+                         {% endfor %}
+                         {% set def_note_proj_label = ('[' ~ current_user.default_project.code ~ '] ' ~ current_user.default_project.name) if current_user.default_project else '' %}
+                         {{ render_searchable_select(
+                             'note_modal_project',
+                             'project_id',
+                             note_proj_opts,
+                             selected_id=current_user.default_project_id,
+                             selected_label=def_note_proj_label,
+                             placeholder='Project (type or + add)...',
+                             entity_type='project',
+                             allow_empty=True
+                         ) }}
+                     </div>
+
                     </div>
 
                     <div class="d-flex align-items-center gap-2 flex-wrap">
@@ -375,3 +389,4 @@ document.addEventListener('keydown', function (e) {
 
 
 </script>
+{{ render_searchable_select_scripts() }}

@@ -6,6 +6,13 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [7.7.0] - 2026-11-16
+### Added
+- Added Evening Review & Pending Inbox workspace (`/inbox`) in `app/blueprints/desktop/routes.py` and `app/templates/desktop/inbox.html` to review, categorize, and approve pending quick expenses, assign Inbox tasks to projects, and organize unassigned Markdown notes.
+- Added live pending review counter badge to the Desktop Quick Command Center and Start menu shortcut.
+- Expanded the reusable Searchable Select inline `+` quick-creation API (`POST /master-data/quick-create`) to support `finance_category`, `inventory_category`, `store`, `payee`, and `tag` entities.
+- Added integration test suite (`tests/test_v770_inbox_review_and_searchable_select_p2.py`).
+
 ## [7.6.0] - 2026-11-16
 ### Added
 - Set Kanban Board (`/tasks/board`) as the default launcher target for the Task Manager application (`app/cli.py`).

@@ -1,26 +1,26 @@
-"""Desktop interface routes (icons, personal bookmarks, theme personalization)."""
+"""Desktop interface routes (icons, personal bookmarks, theme personalization, and Evening Inbox Review)."""
+from datetime import date, datetime
+from decimal import Decimal
 from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 from app.blueprints.desktop import desktop_bp
-from app.extensions import db
 from app.decorators import get_user_access_level
+from app.extensions import db
 from app.models.application import Application
 from app.models.bookmark import UserBookmark
-from app.models.permission import ACCESS_READ, ACCESS_WRITE, Permission, ACCESS_NONE
+from app.models.finance import FinanceCategory, Payee, Transaction, TransactionSplit, Wallet
+from app.models.note import Note
+from app.models.permission import ACCESS_NONE, ACCESS_READ, ACCESS_WRITE, Permission
+from app.models.shopping import ShoppingList
 from app.models.tag import GlobalTag
-from app.models.task import TaskProject
-from datetime import date
+from app.models.task import TaskItem, TaskProject
+TASK_PRIORITIES = ("LOW", "MEDIUM", "HIGH", "CRITICAL")
+from app.models.user import User
 from app.services.finance_service import (
-    get_net_worth_by_currency,
     get_budget_performance,
+    get_net_worth_by_currency,
     get_or_create_monthly_budget,
 )
-from app.models.finance import Transaction
-from app.models.finance import Wallet
-from app.models.shopping import ShoppingList
-
-
-
 
 AVAILABLE_THEMES = {
     "default-dark": "Midnight Slate (Default)",
@@ -37,7 +37,7 @@ POPULAR_ICONS = [
     ("bi-house-heart-fill", "Home / Family"),
     ("bi-tools", "Tools / DIY / Repair"),
     ("bi-car-front-fill", "Car / Vehicle"),
-    ("bi-Lightning-charge-fill", "Urgent / Energy"),
+    ("bi-lightning-charge-fill", "Urgent / Energy"),
     ("bi-calendar-event", "Calendar / Event"),
     ("bi-heart-pulse-fill", "Health / Medical"),
     ("bi-mortarboard-fill", "Education / Kids"),
@@ -66,6 +66,41 @@ def _normalize_url(raw_url: str) -> str:
     if url.startswith(("/", "http://", "https://")):
         return url
     return f"https://{url}"
+
+
+def _get_pending_review_counts() -> dict[str, int]:
+    """Return counts of pending transactions, inbox tasks, and unassigned notes."""
+    pending_txns = (
+        db.session.scalar(
+            db.select(db.func.count(Transaction.id)).filter(
+                Transaction.is_pending_review.is_(True)
+            )
+        )
+        or 0
+    )
+    inbox_tasks = (
+        db.session.scalar(
+            db.select(db.func.count(TaskItem.id)).filter(
+                TaskItem.project_id.is_(None),
+                TaskItem.status != "DONE",
+            )
+        )
+        or 0
+    )
+    unassigned_notes = (
+        db.session.scalar(
+            db.select(db.func.count(Note.id)).filter(
+                Note.project_id.is_(None),
+            )
+        )
+        or 0
+    )
+    return {
+        "transactions": pending_txns,
+        "tasks": inbox_tasks,
+        "notes": unassigned_notes,
+        "total": pending_txns + inbox_tasks + unassigned_notes,
+    }
 
 
 @desktop_bp.route("/", methods=["GET"])
@@ -100,6 +135,8 @@ def index():
         .order_by(UserBookmark.sort_order.asc(), UserBookmark.name.asc())
     ).all()
 
+    pending_counts = _get_pending_review_counts()
+
     # Prepare finance widget summary if user has access
     finance_summary = None
     can_view_finance = (
@@ -117,16 +154,12 @@ def index():
         total_actual = sum(p["actual"] for p in perf)
         budget_pct = int(round((total_actual / total_planned) * 100)) if total_planned > 0 else 0
 
-        pending_txns = db.session.scalar(
-            db.select(db.func.count(Transaction.id)).filter_by(is_pending_review=True)
-        ) or 0
-
         finance_summary = {
             "net_worth": net_worth,
             "total_planned": total_planned,
             "total_actual": total_actual,
             "budget_pct": budget_pct,
-            "pending_txns": pending_txns,
+            "pending_txns": pending_counts["transactions"],
             "current_ym": current_ym,
         }
 
@@ -154,12 +187,194 @@ def index():
         available_themes=AVAILABLE_THEMES,
         popular_icons=POPULAR_ICONS,
         finance_summary=finance_summary,
+        pending_counts=pending_counts,
         can_write_notes=can_write_notes,
         projects=projects,
         all_tags=all_tags,
         wallets=wallets,
         shopping_lists=shopping_lists,
     )
+
+
+# =====================================================================
+# EVENING SUMMARY & APPROVAL WORKSPACE (/inbox — v7.7.0)
+# =====================================================================
+@desktop_bp.route("/inbox", methods=["GET"])
+@login_required
+def inbox_review():
+    """Render the Evening Summary & Pending Review workspace across Finance, Tasks, and Notes."""
+    pending_txns = db.session.scalars(
+        db.select(Transaction)
+        .filter(Transaction.is_pending_review.is_(True))
+        .order_by(Transaction.transaction_date.desc(), Transaction.id.desc())
+    ).all()
+
+    inbox_tasks = db.session.scalars(
+        db.select(TaskItem)
+        .filter(TaskItem.project_id.is_(None), TaskItem.status != "DONE")
+        .order_by(TaskItem.created_at.desc(), TaskItem.id.desc())
+    ).all()
+
+    unassigned_notes = db.session.scalars(
+        db.select(Note)
+        .filter(Note.project_id.is_(None))
+        .order_by(Note.updated_at.desc(), Note.id.desc())
+    ).all()
+
+    wallets = db.session.scalars(
+        db.select(Wallet).filter_by(is_active=True).order_by(Wallet.name.asc())
+    ).all()
+    payees = db.session.scalars(
+        db.select(Payee).filter_by(is_active=True).order_by(Payee.name.asc())
+    ).all()
+    fin_categories = db.session.scalars(
+        db.select(FinanceCategory).filter_by(is_active=True).order_by(FinanceCategory.name.asc())
+    ).all()
+    projects = db.session.scalars(
+        db.select(TaskProject).filter_by(is_active=True).order_by(TaskProject.code.asc())
+    ).all()
+    all_tags = db.session.scalars(
+        db.select(GlobalTag).filter_by(is_active=True).order_by(GlobalTag.name.asc())
+    ).all()
+    users = db.session.scalars(
+        db.select(User).filter_by(is_active=True).order_by(User.display_name.asc())
+    ).all()
+
+    return render_template(
+        "desktop/inbox.html",
+        pending_txns=pending_txns,
+        inbox_tasks=inbox_tasks,
+        unassigned_notes=unassigned_notes,
+        wallets=wallets,
+        payees=payees,
+        fin_categories=fin_categories,
+        projects=projects,
+        all_tags=all_tags,
+        users=users,
+        priorities=TASK_PRIORITIES,
+        can_write_notes=True,
+    )
+
+
+@desktop_bp.route("/inbox/transactions/<int:txn_id>/approve", methods=["POST"])
+@login_required
+def approve_inbox_transaction(txn_id: int):
+    """Finalize and approve a pending transaction (assigning wallet, payee, category, amount, description)."""
+    txn = db.session.get(Transaction, txn_id)
+    if txn is None:
+        abort(404)
+
+    wallet_id = request.form.get("source_wallet_id", type=int)
+    payee_id = request.form.get("payee_id", type=int) or None
+    category_id = request.form.get("category_id", type=int) or None
+    raw_amount = request.form.get("total_amount", "").strip()
+    description = request.form.get("description", request.form.get("notes", "")).strip() or None
+
+    if wallet_id:
+        txn.source_wallet_id = wallet_id
+    txn.payee_id = payee_id
+    if description is not None:
+        txn.description = description[:255]
+
+    if raw_amount:
+        try:
+            new_total = Decimal(raw_amount)
+            if new_total > Decimal("0.00"):
+                txn.total_amount = new_total
+                if len(txn.splits) == 1:
+                    txn.splits[0].amount = new_total
+        except Exception:
+            pass
+
+    if category_id:
+        if txn.splits:
+            for sp in txn.splits:
+                if sp.category_id is None or len(txn.splits) == 1:
+                    sp.category_id = category_id
+        else:
+            db.session.add(
+                TransactionSplit(
+                    transaction_id=txn.id,
+                    category_id=category_id,
+                    amount=txn.total_amount,
+                    description=txn.description,
+                )
+            )
+
+    txn.is_pending_review = False
+    db.session.commit()
+    flash(f"Transaction #{txn.id} ({txn.total_amount}) finalized and approved.", "success")
+    return redirect(url_for("desktop.inbox_review"))
+
+
+
+@desktop_bp.route("/inbox/transactions/approve-all", methods=["POST"])
+@login_required
+def approve_all_inbox_transactions():
+    """Bulk-approve all currently pending transactions."""
+    pending_list = db.session.scalars(
+        db.select(Transaction).filter(Transaction.is_pending_review.is_(True))
+    ).all()
+    count = len(pending_list)
+    for txn in pending_list:
+        txn.is_pending_review = False
+    db.session.commit()
+    flash(f"Approved {count} pending transaction(s).", "success")
+    return redirect(url_for("desktop.inbox_review"))
+
+
+@desktop_bp.route("/inbox/tasks/<int:task_id>/assign", methods=["POST"])
+@login_required
+def assign_inbox_task(task_id: int):
+    """Assign an Inbox task to a project, priority, assignee, or due date from the Evening Review."""
+    task = db.session.get(TaskItem, task_id)
+    if task is None:
+        abort(404)
+
+    project_id = request.form.get("project_id", type=int) or None
+    priority = request.form.get("priority", "").strip().upper()
+    assignee_id = request.form.get("assignee_id", type=int) or None
+    raw_due = request.form.get("due_date", "").strip()
+
+    task.project_id = project_id
+    if priority in TASK_PRIORITIES:
+        task.priority = priority
+    task.assignee_id = assignee_id
+    if raw_due:
+        try:
+            task.due_date = datetime.strptime(raw_due, "%Y-%m-%d").date()
+        except ValueError:
+            pass
+
+    db.session.commit()
+    flash(f"Task '{task.title}' organized.", "success")
+    return redirect(url_for("desktop.inbox_review"))
+
+
+@desktop_bp.route("/inbox/notes/<int:note_id>/assign", methods=["POST"])
+@login_required
+def assign_inbox_note(note_id: int):
+    """Assign an unassigned note to a project and sync its Markdown frontmatter."""
+    from app.services.note_service import read_note_body, update_note
+
+    note = db.session.get(Note, note_id)
+    if note is None:
+        abort(404)
+
+    project_id = request.form.get("project_id", type=int) or None
+    if project_id:
+        tag_ids = [t.id for t in note.tags]
+        update_note(
+            note_id=note.id,
+            title=note.title,
+            content=read_note_body(note),
+            project_id=project_id,
+            is_pinned=note.is_pinned,
+            tag_ids=tag_ids,
+        )
+        flash(f"Note '{note.title}' assigned to project.", "success")
+    return redirect(url_for("desktop.inbox_review"))
+
 
 @desktop_bp.route("/bookmarks/add", methods=["POST"])
 @login_required

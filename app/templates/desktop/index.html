@@ -27,12 +27,20 @@
 
 <!-- Quick Command Center (Mobile-First Capture Hub with Searchable Select + Inline Create) -->
 <div class="glass-panel rounded-4 p-4 mb-4 shadow">
-    <div class="d-flex align-items-center justify-content-between mb-3">
-        <h2 class="h5 fw-bold mb-0">
-            <i class="bi bi-lightning-charge-fill text-warning me-2"></i>Quick Command Center
-        </h2>
-        <span class="small opacity-75">Capture with defaults or type to switch / <code>+</code> create</span>
-    </div>
+ <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+     <h2 class="h5 fw-bold mb-0">
+         <i class="bi bi-lightning-charge-fill text-warning me-2"></i>Quick Command Center
+     </h2>
+     <div class="d-flex align-items-center gap-2">
+         <a href="{{ url_for('desktop.inbox_review') }}" class="btn btn-sm {% if pending_counts and pending_counts.total > 0 %}btn-warning text-dark fw-bold{% else %}btn-outline-light{% endif %} px-3 rounded-pill">
+             <i class="bi bi-inbox-fill me-1"></i> Evening Review / Inbox
+             {% if pending_counts and pending_counts.total > 0 %}
+             <span class="badge bg-dark text-warning ms-1 rounded-pill">{{ pending_counts.total }}</span>
+             {% endif %}
+         </a>
+     </div>
+ </div>
+
 
     <!-- Grid of 4 Thumb-Friendly Action Cards & Mini Forms -->
     <div class="row g-3">
