@@ -16,6 +16,9 @@ from app.services.finance_service import (
     get_or_create_monthly_budget,
 )
 from app.models.finance import Transaction
+from app.models.finance import Wallet
+from app.models.shopping import ShoppingList
+
 
 
 
@@ -132,10 +135,16 @@ def index():
         or get_user_access_level(current_user, "notes") >= ACCESS_WRITE
     )
     projects = db.session.scalars(
-        db.select(TaskProject).order_by(TaskProject.code.asc())
+        db.select(TaskProject).filter_by(is_active=True).order_by(TaskProject.code.asc())
     ).all()
     all_tags = db.session.scalars(
-        db.select(GlobalTag).order_by(GlobalTag.name.asc())
+        db.select(GlobalTag).filter_by(is_active=True).order_by(GlobalTag.name.asc())
+    ).all()
+    wallets = db.session.scalars(
+        db.select(Wallet).filter_by(is_active=True).order_by(Wallet.name.asc())
+    ).all()
+    shopping_lists = db.session.scalars(
+        db.select(ShoppingList).filter_by(status="ACTIVE").order_by(ShoppingList.name.asc())
     ).all()
 
     return render_template(
@@ -148,6 +157,8 @@ def index():
         can_write_notes=can_write_notes,
         projects=projects,
         all_tags=all_tags,
+        wallets=wallets,
+        shopping_lists=shopping_lists,
     )
 
 @desktop_bp.route("/bookmarks/add", methods=["POST"])

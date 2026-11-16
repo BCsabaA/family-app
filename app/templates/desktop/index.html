@@ -1,17 +1,37 @@
 {% extends "base.html" %}
+{% from "components/_searchable_select.html" import render_searchable_select, render_searchable_select_scripts %}
 
 {% block title %}Desktop — family-app{% endblock %}
 
 {% block content %}
 <main class="flex-grow-1 container-fluid p-4">
 
-<!-- Quick Command Center (Mobile-First Capture Hub) -->
+{% set project_opts = [] %}
+{% for p in projects %}
+    {% set _ = project_opts.append({'id': p.id, 'label': '[' ~ p.code ~ '] ' ~ p.name}) %}
+{% endfor %}
+
+{% set wallet_opts = [] %}
+{% for w in wallets %}
+    {% set _ = wallet_opts.append({'id': w.id, 'label': w.name ~ ' (' ~ w.currency_code ~ ')'}) %}
+{% endfor %}
+
+{% set slist_opts = [] %}
+{% for sl in shopping_lists %}
+    {% set _ = slist_opts.append({'id': sl.id, 'label': sl.name}) %}
+{% endfor %}
+
+{% set def_proj_label = ('[' ~ current_user.default_project.code ~ '] ' ~ current_user.default_project.name) if current_user.default_project else '' %}
+{% set def_wallet_label = (current_user.default_wallet.name ~ ' (' ~ current_user.default_wallet.currency_code ~ ')') if current_user.default_wallet else '' %}
+{% set def_slist_label = current_user.default_shopping_list.name if current_user.default_shopping_list else '' %}
+
+<!-- Quick Command Center (Mobile-First Capture Hub with Searchable Select + Inline Create) -->
 <div class="glass-panel rounded-4 p-4 mb-4 shadow">
     <div class="d-flex align-items-center justify-content-between mb-3">
         <h2 class="h5 fw-bold mb-0">
             <i class="bi bi-lightning-charge-fill text-warning me-2"></i>Quick Command Center
         </h2>
-        <span class="small opacity-75">Capture now, refine later</span>
+        <span class="small opacity-75">Capture with defaults or type to switch / <code>+</code> create</span>
     </div>
 
     <!-- Grid of 4 Thumb-Friendly Action Cards & Mini Forms -->
@@ -20,88 +40,128 @@
         <!-- 1. Quick Task -->
         <div class="col-md-6 col-lg-3">
             <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary h-100 d-flex flex-column justify-content-between">
-                <div>
-                    <h3 class="h6 fw-bold text-info mb-2"><i class="bi bi-check2-square me-1"></i> Quick Task</h3>
-                    <form method="POST" action="{{ url_for('tasks.quick_add_task') }}">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <input type="hidden" name="next" value="{{ url_for('desktop.index') }}">
-                        <div class="input-group input-group-sm mb-2">
-                            <input type="text" class="form-control" name="title" placeholder="Task title..." required maxlength="200">
-                            <button type="submit" class="btn btn-info text-dark fw-bold"><i class="bi bi-plus-lg"></i></button>
-                        </div>
-                    </form>
-                </div>
-                <div class="small opacity-75">Project: <code>{{ current_user.default_project.code if current_user.default_project else 'None' }}</code></div>
+                <form method="POST" action="{{ url_for('tasks.quick_add_task') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="next" value="{{ url_for('desktop.index') }}">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <h3 class="h6 fw-bold text-info mb-0"><i class="bi bi-check2-square me-1"></i> Quick Task</h3>
+                        <a href="{{ url_for('tasks.kanban_board') }}" class="btn btn-sm btn-outline-info py-0 px-2 small">Board &rarr;</a>
+                    </div>
+                    <div class="input-group input-group-sm mb-2">
+                        <input type="text" class="form-control" name="title" placeholder="Task title..." required maxlength="200">
+                        <button type="submit" class="btn btn-info text-dark fw-bold"><i class="bi bi-plus-lg"></i></button>
+                    </div>
+                    <label class="form-label small opacity-75 mb-1" style="font-size: 0.72rem;">Project:</label>
+                    {{ render_searchable_select(
+                        'qcc_task_project',
+                        'project_id',
+                        project_opts,
+                        selected_id=current_user.default_project_id,
+                        selected_label=def_proj_label,
+                        placeholder='Project (type or + add)...',
+                        entity_type='project',
+                        allow_empty=True
+                    ) }}
+                </form>
             </div>
         </div>
 
         <!-- 2. Quick Expense / Transaction -->
         <div class="col-md-6 col-lg-3">
             <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary h-100 d-flex flex-column justify-content-between">
-                <div>
-                    <h3 class="h6 fw-bold text-success mb-2"><i class="bi bi-wallet2 me-1"></i> Quick Expense</h3>
-                    <form method="POST" action="{{ url_for('finance.quick_add_transaction') }}">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <input type="hidden" name="next" value="{{ url_for('desktop.index') }}">
-                        <div class="input-group input-group-sm mb-2">
-                            <input type="number" step="0.01" min="0.01" class="form-control" name="total_amount" placeholder="Amount..." required>
-                            <button type="submit" class="btn btn-success text-dark fw-bold"><i class="bi bi-plus-lg"></i></button>
-                        </div>
-                    </form>
-                </div>
-                <div class="small opacity-75">Wallet: <code>{{ current_user.default_wallet.name if current_user.default_wallet else 'None' }}</code></div>
+                <form method="POST" action="{{ url_for('finance.quick_add_transaction') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="next" value="{{ url_for('desktop.index') }}">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <h3 class="h6 fw-bold text-success mb-0"><i class="bi bi-wallet2 me-1"></i> Quick Expense</h3>
+                        <a href="{{ url_for('finance.transactions_list') }}" class="btn btn-sm btn-outline-success py-0 px-2 small">Txns &rarr;</a>
+                    </div>
+                    <div class="input-group input-group-sm mb-2">
+                        <input type="number" step="0.01" min="0.01" class="form-control" name="total_amount" placeholder="Amount..." required>
+                        <button type="submit" class="btn btn-success text-dark fw-bold"><i class="bi bi-plus-lg"></i></button>
+                    </div>
+                    <label class="form-label small opacity-75 mb-1" style="font-size: 0.72rem;">Wallet:</label>
+                    {{ render_searchable_select(
+                        'qcc_expense_wallet',
+                        'source_wallet_id',
+                        wallet_opts,
+                        selected_id=current_user.default_wallet_id,
+                        selected_label=def_wallet_label,
+                        placeholder='Wallet (type or + add)...',
+                        entity_type='wallet',
+                        allow_empty=True
+                    ) }}
+                </form>
             </div>
         </div>
 
         <!-- 3. Quick Shopping Item -->
         <div class="col-md-6 col-lg-3">
             <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary h-100 d-flex flex-column justify-content-between">
-                <div>
-                    <h3 class="h6 fw-bold text-warning mb-2"><i class="bi bi-cart-plus me-1"></i> Quick Shopping</h3>
-                    <form method="POST" action="{{ url_for('shopping.quick_add_shopping_item') }}">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <input type="hidden" name="next" value="{{ url_for('desktop.index') }}">
-                        <div class="input-group input-group-sm mb-2">
-                            <input type="text" class="form-control" name="item_name" placeholder="Item name..." required>
-                            <button type="submit" class="btn btn-warning text-dark fw-bold"><i class="bi bi-plus-lg"></i></button>
-                        </div>
-                    </form>
-                </div>
-                <div class="d-flex justify-content-between align-items-center">
-                    <span class="small opacity-75">List: <code>{{ current_user.default_shopping_list.name if current_user.default_shopping_list else 'None' }}</code></span>
-                    <a href="{{ url_for('shopping.lists_workspace') }}" class="btn btn-sm btn-outline-warning py-0 px-2 small">Open &rarr;</a>
-                </div>
+                <form method="POST" action="{{ url_for('shopping.quick_add_shopping_item') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="next" value="{{ url_for('desktop.index') }}">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <h3 class="h6 fw-bold text-warning mb-0"><i class="bi bi-cart-plus me-1"></i> Quick Shopping</h3>
+                        <a href="{{ url_for('shopping.lists_workspace') }}" class="btn btn-sm btn-outline-warning py-0 px-2 small">Open &rarr;</a>
+                    </div>
+                    <div class="input-group input-group-sm mb-2">
+                        <input type="text" class="form-control" name="item_name" placeholder="Item name..." required>
+                        <button type="submit" class="btn btn-warning text-dark fw-bold"><i class="bi bi-plus-lg"></i></button>
+                    </div>
+                    <label class="form-label small opacity-75 mb-1" style="font-size: 0.72rem;">Shopping List:</label>
+                    {{ render_searchable_select(
+                        'qcc_shopping_list',
+                        'list_id',
+                        slist_opts,
+                        selected_id=current_user.default_shopping_list_id,
+                        selected_label=def_slist_label,
+                        placeholder='List (type or + add)...',
+                        entity_type='shopping_list',
+                        allow_empty=True
+                    ) }}
+                </form>
             </div>
         </div>
 
         <!-- 4. Quick Note (Fullscreen Markdown Editor Launcher) -->
         <div class="col-md-6 col-lg-3">
             <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary h-100 d-flex flex-column justify-content-between">
-                <div>
+                <form method="POST" action="{{ url_for('notes.save_note') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="next" value="{{ url_for('desktop.index') }}">
                     <div class="d-flex align-items-center justify-content-between mb-2">
                         <h3 class="h6 fw-bold text-warning mb-0"><i class="bi bi-journal-richtext me-1"></i> Quick Note</h3>
-                        <button type="button" class="btn btn-sm btn-warning text-dark fw-bold py-0 px-2" onclick="openNewNoteModal()" title="Open Fullscreen Markdown Editor">
-                            <i class="bi bi-arrows-fullscreen me-1"></i> Editor
-                        </button>
-                    </div>
-                    <form method="POST" action="{{ url_for('notes.save_note') }}">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <input type="hidden" name="next" value="{{ url_for('desktop.index') }}">
-                        <div class="input-group input-group-sm mb-2">
-                            <input type="text" class="form-control" name="title" placeholder="Quick note title..." required maxlength="200">
-                            <button type="submit" class="btn btn-outline-warning fw-bold" title="Quick Save Note"><i class="bi bi-plus-lg"></i></button>
+                        <div class="d-flex gap-1">
+                            <button type="button" class="btn btn-sm btn-warning text-dark fw-bold py-0 px-2" onclick="openNewNoteModal()" title="Open Fullscreen Markdown Editor">
+                                <i class="bi bi-arrows-fullscreen me-1"></i> Editor
+                            </button>
+                            <a href="{{ url_for('notes.index') }}" class="btn btn-sm btn-outline-info py-0 px-2 small">All &rarr;</a>
                         </div>
-                    </form>
-                </div>
-                <div class="d-flex justify-content-between align-items-center">
-                    <span class="small opacity-75">Project: <code>{{ current_user.default_project.code if current_user.default_project else 'None' }}</code></span>
-                    <a href="{{ url_for('notes.index') }}" class="btn btn-sm btn-outline-info py-0 px-2 small">All Notes &rarr;</a>
-                </div>
+                    </div>
+                    <div class="input-group input-group-sm mb-2">
+                        <input type="text" class="form-control" name="title" placeholder="Quick note title..." required maxlength="200">
+                        <button type="submit" class="btn btn-outline-warning fw-bold" title="Quick Save Note"><i class="bi bi-plus-lg"></i></button>
+                    </div>
+                    <label class="form-label small opacity-75 mb-1" style="font-size: 0.72rem;">Project:</label>
+                    {{ render_searchable_select(
+                        'qcc_note_project',
+                        'project_id',
+                        project_opts,
+                        selected_id=current_user.default_project_id,
+                        selected_label=def_proj_label,
+                        placeholder='Project (type or + add)...',
+                        entity_type='project',
+                        allow_empty=True
+                    ) }}
+                </form>
             </div>
         </div>
 
     </div>
 </div>
+{{ render_searchable_select_scripts() }}
+
 
 
 

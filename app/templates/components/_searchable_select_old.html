@@ -1,0 +1,46 @@
+<!-- Reusable Client-Side Filter for Large <select> Dropdowns (v3.4.0) -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const searchInputs = document.querySelectorAll("[data-searchable-select]");
+    searchInputs.forEach(function (input) {
+        const targetId = input.getAttribute("data-searchable-select");
+        const selectEl = document.getElementById(targetId);
+        if (!selectEl) return;
+
+        // Cache original options
+        const originalOptions = Array.from(selectEl.options).map(function (opt) {
+            return {
+                value: opt.value,
+                text: opt.text,
+                searchText: (opt.getAttribute("data-search") || opt.text).toLowerCase(),
+                isPlaceholder: opt.value === ""
+            };
+        });
+
+        input.addEventListener("input", function () {
+            const query = input.value.trim().toLowerCase();
+            const currentVal = selectEl.value;
+            selectEl.innerHTML = "";
+
+            let firstMatchValue = null;
+            originalOptions.forEach(function (item) {
+                if (item.isPlaceholder || !query || item.searchText.includes(query)) {
+                    const newOpt = document.createElement("option");
+                    newOpt.value = item.value;
+                    newOpt.text = item.text;
+                    selectEl.appendChild(newOpt);
+                    if (!item.isPlaceholder && firstMatchValue === null) {
+                        firstMatchValue = item.value;
+                    }
+                }
+            });
+
+            if (query && firstMatchValue !== null) {
+                selectEl.value = firstMatchValue;
+            } else if (Array.from(selectEl.options).some(o => o.value === currentVal)) {
+                selectEl.value = currentVal;
+            }
+        });
+    });
+});
+</script>

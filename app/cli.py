@@ -47,7 +47,7 @@ DEFAULT_CORE_APPS = [
         "name": "Task Manager",
         "description": "Projects, global tags, and recurring family tasks",
         "app_type": "internal",
-        "target_url": "/tasks",
+        "target_url": "/tasks/board",
         "icon_class": "bi-check2-square",
         "icon_color": "#20c997",
         "default_sort_order": 40,
@@ -148,6 +148,11 @@ def ensure_schema_upgrades() -> None:
                     db.session.execute(
                         text(f"ALTER TABLE {tbl} ADD COLUMN created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP")
                     )
+        if "core_applications" in tables:
+            db.session.execute(
+                text("UPDATE core_applications SET target_url = '/tasks/board' WHERE slug = 'tasks' AND target_url = '/tasks'")
+            )
+
         db.session.commit()
     except Exception:
         db.session.rollback()

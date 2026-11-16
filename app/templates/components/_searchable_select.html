@@ -1,46 +1,238 @@
-<!-- Reusable Client-Side Filter for Large <select> Dropdowns (v3.4.0) -->
+{#
+  Reusable Searchable Select Component with Contains Filtering & Inline '+' Quick Creation (v7.6.0)
+  Parameters:
+    - widget_id: Unique HTML ID prefix for this instance (e.g. 'qcc_task_project')
+    - field_name: Form input name submitted to server (e.g. 'project_id')
+    - options: List of dicts [{'id': 1, 'label': 'HOME — Home Improvement'}, ...]
+    - selected_id: Initial selected ID (e.g. current_user.default_project_id)
+    - selected_label: Initial display text when selected_id is set
+    - placeholder: Input placeholder when empty (e.g. 'Project (type to filter or + create)...')
+    - entity_type: Target model key for quick creation ('project', 'wallet', 'shopping_list', 'payee', 'tag')
+    - allow_empty: Whether clearing the input submits empty value ''
+#}
+{% macro render_searchable_select(widget_id, field_name, options, selected_id=None, selected_label='', placeholder='Select or type...', entity_type='', allow_empty=True) %}
+<div class="searchable-select-widget position-relative" id="{{ widget_id }}_container" data-entity-type="{{ entity_type }}" data-allow-empty="{{ '1' if allow_empty else '0' }}">
+    <input type="hidden" name="{{ field_name }}" id="{{ widget_id }}_hidden" value="{{ selected_id if selected_id is not none else '' }}">
+    <div class="input-group input-group-sm">
+        <span class="input-group-text bg-dark text-secondary border-secondary px-2">
+            <i class="bi bi-search" style="font-size: 0.72rem;"></i>
+        </span>
+        <input type="text"
+               class="form-control form-control-sm bg-dark text-light border-secondary searchable-select-input"
+               id="{{ widget_id }}_input"
+               value="{{ selected_label }}"
+               placeholder="{{ placeholder }}"
+               autocomplete="off"
+               onfocus="openSearchableDropdown('{{ widget_id }}')"
+               oninput="filterSearchableDropdown('{{ widget_id }}')">
+        {% if allow_empty %}
+        <button type="button"
+                class="btn btn-outline-secondary px-2 searchable-select-clear {% if not selected_id %}d-none{% endif %}"
+                id="{{ widget_id }}_clear"
+                onclick="clearSearchableSelect('{{ widget_id }}')"
+                title="Clear selection">
+            <i class="bi bi-x-lg" style="font-size: 0.7rem;"></i>
+        </button>
+        {% endif %}
+        {% if entity_type %}
+        <button type="button"
+                class="btn btn-success text-dark fw-bold px-2 d-none searchable-select-add-btn"
+                id="{{ widget_id }}_add_btn"
+                onclick="quickCreateSearchableEntity('{{ widget_id }}', '{{ entity_type }}')"
+                title="Quick create new record from typed text">
+            <i class="bi bi-plus-lg"></i>
+        </button>
+        {% endif %}
+    </div>
+
+    <ul class="dropdown-menu dropdown-menu-dark w-100 shadow-lg border-secondary py-1 mt-1 searchable-select-menu"
+        id="{{ widget_id }}_menu"
+        style="max-height: 210px; overflow-y: auto; z-index: 1055;">
+        {% if allow_empty %}
+        <li class="searchable-select-empty-opt">
+            <button type="button" class="dropdown-item small opacity-75 py-1 px-2" onclick="chooseSearchableOption('{{ widget_id }}', '', '')">
+                — None / Default —
+            </button>
+        </li>
+        {% endif %}
+        {% for opt in options %}
+        <li class="searchable-select-option" data-id="{{ opt.id }}" data-label="{{ opt.label }}">
+            <button type="button"
+                    class="dropdown-item small py-1 px-2 d-flex align-items-center justify-content-between {% if selected_id is not none and (selected_id ~ '') == (opt.id ~ '') %}active{% endif %}"
+                    onclick="chooseSearchableOption('{{ widget_id }}', '{{ opt.id }}', this.parentElement.getAttribute('data-label'))">
+                <span class="text-truncate">{{ opt.label }}</span>
+            </button>
+        </li>
+        {% endfor %}
+        <li class="px-2 py-1 small text-warning d-none" id="{{ widget_id }}_no_match">
+            No match — click <strong>+</strong> to create
+        </li>
+    </ul>
+</div>
+{% endmacro %}
+
+{% macro render_searchable_select_scripts() %}
 <script>
-document.addEventListener("DOMContentLoaded", function () {
-    const searchInputs = document.querySelectorAll("[data-searchable-select]");
-    searchInputs.forEach(function (input) {
-        const targetId = input.getAttribute("data-searchable-select");
-        const selectEl = document.getElementById(targetId);
-        if (!selectEl) return;
+if (!window.__searchableSelectInitialized) {
+    window.__searchableSelectInitialized = true;
 
-        // Cache original options
-        const originalOptions = Array.from(selectEl.options).map(function (opt) {
-            return {
-                value: opt.value,
-                text: opt.text,
-                searchText: (opt.getAttribute("data-search") || opt.text).toLowerCase(),
-                isPlaceholder: opt.value === ""
-            };
+    window.openSearchableDropdown = function(widgetId) {
+        document.querySelectorAll('.searchable-select-menu.show').forEach(function(m) {
+            if (m.id !== widgetId + '_menu') m.classList.remove('show');
         });
+        const menu = document.getElementById(widgetId + '_menu');
+        if (menu) {
+            menu.classList.add('show');
+            filterSearchableDropdown(widgetId, true);
+        }
+    };
 
-        input.addEventListener("input", function () {
-            const query = input.value.trim().toLowerCase();
-            const currentVal = selectEl.value;
-            selectEl.innerHTML = "";
+    window.filterSearchableDropdown = function(widgetId, keepSelectionOnOpen) {
+        const input = document.getElementById(widgetId + '_input');
+        const hidden = document.getElementById(widgetId + '_hidden');
+        const menu = document.getElementById(widgetId + '_menu');
+        const addBtn = document.getElementById(widgetId + '_add_btn');
+        const clearBtn = document.getElementById(widgetId + '_clear');
+        const noMatch = document.getElementById(widgetId + '_no_match');
+        if (!input || !menu) return;
 
-            let firstMatchValue = null;
-            originalOptions.forEach(function (item) {
-                if (item.isPlaceholder || !query || item.searchText.includes(query)) {
-                    const newOpt = document.createElement("option");
-                    newOpt.value = item.value;
-                    newOpt.text = item.text;
-                    selectEl.appendChild(newOpt);
-                    if (!item.isPlaceholder && firstMatchValue === null) {
-                        firstMatchValue = item.value;
-                    }
+        menu.classList.add('show');
+        const query = input.value.trim().toLowerCase();
+        const items = menu.querySelectorAll('.searchable-select-option');
+        let matchCount = 0;
+        let exactMatchId = null;
+        let exactMatchLabel = null;
+
+        items.forEach(function(li) {
+            const label = (li.getAttribute('data-label') || '').toLowerCase();
+            // If opening with an already-selected value, show all items so user can switch easily
+            if (!query || keepSelectionOnOpen || label.includes(query)) {
+                li.classList.remove('d-none');
+                matchCount++;
+                if (label === query) {
+                    exactMatchId = li.getAttribute('data-id');
+                    exactMatchLabel = li.getAttribute('data-label');
                 }
-            });
-
-            if (query && firstMatchValue !== null) {
-                selectEl.value = firstMatchValue;
-            } else if (Array.from(selectEl.options).some(o => o.value === currentVal)) {
-                selectEl.value = currentVal;
+            } else {
+                li.classList.add('d-none');
             }
         });
+
+        if (!keepSelectionOnOpen) {
+            if (exactMatchId !== null) {
+                hidden.value = exactMatchId;
+            } else if (!query) {
+                hidden.value = '';
+            }
+        }
+
+        if (clearBtn) {
+            if (input.value.trim() !== '' || hidden.value !== '') {
+                clearBtn.classList.remove('d-none');
+            } else {
+                clearBtn.classList.add('d-none');
+            }
+        }
+
+        if (query && matchCount === 0) {
+            if (noMatch) noMatch.classList.remove('d-none');
+            if (addBtn) addBtn.classList.remove('d-none');
+        } else {
+            if (noMatch) noMatch.classList.add('d-none');
+            if (addBtn) addBtn.classList.add('d-none');
+        }
+    };
+
+    window.chooseSearchableOption = function(widgetId, idVal, labelVal) {
+        const input = document.getElementById(widgetId + '_input');
+        const hidden = document.getElementById(widgetId + '_hidden');
+        const menu = document.getElementById(widgetId + '_menu');
+        const addBtn = document.getElementById(widgetId + '_add_btn');
+        const clearBtn = document.getElementById(widgetId + '_clear');
+
+        if (hidden) hidden.value = idVal;
+        if (input) input.value = labelVal;
+        if (menu) menu.classList.remove('show');
+        if (addBtn) addBtn.classList.add('d-none');
+        if (clearBtn) {
+            if (idVal || labelVal) clearBtn.classList.remove('d-none');
+            else clearBtn.classList.add('d-none');
+        }
+    };
+
+    window.clearSearchableSelect = function(widgetId) {
+        chooseSearchableOption(widgetId, '', '');
+        const input = document.getElementById(widgetId + '_input');
+        if (input) {
+            input.focus();
+            openSearchableDropdown(widgetId);
+        }
+    };
+
+    window.quickCreateSearchableEntity = function(widgetId, entityType) {
+        const input = document.getElementById(widgetId + '_input');
+        const menu = document.getElementById(widgetId + '_menu');
+        const addBtn = document.getElementById(widgetId + '_add_btn');
+        if (!input || !input.value.trim()) return;
+
+        const rawName = input.value.trim();
+        const csrfInput = document.querySelector('input[name="csrf_token"]');
+        const csrfToken = csrfInput ? csrfInput.value : '';
+
+        fetch('/master-data/quick-create', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify({
+                entity_type: entityType,
+                name: rawName
+            })
+        })
+        .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
+        .then(function(res) {
+            if (res.ok && res.data && res.data.status === 'ok') {
+                const newId = String(res.data.id);
+                const newLabel = res.data.label;
+
+                // Append the new option to all matching entity_type widgets on the page
+                document.querySelectorAll('.searchable-select-widget[data-entity-type="' + entityType + '"]').forEach(function(w) {
+                    const ul = w.querySelector('.searchable-select-menu');
+                    const wId = w.id.replace('_container', '');
+                    if (ul) {
+                        const li = document.createElement('li');
+                        li.className = 'searchable-select-option';
+                        li.setAttribute('data-id', newId);
+                        li.setAttribute('data-label', newLabel);
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'dropdown-item small py-1 px-2 d-flex align-items-center justify-content-between';
+                        btn.innerHTML = '<span class="text-truncate"></span>';
+                        btn.querySelector('span').textContent = newLabel;
+                        btn.onclick = function() {
+                            chooseSearchableOption(wId, newId, newLabel);
+                        };
+                        li.appendChild(btn);
+                        ul.appendChild(li);
+                    }
+                });
+
+                chooseSearchableOption(widgetId, newId, newLabel);
+                if (addBtn) addBtn.classList.add('d-none');
+            }
+        })
+        .catch(function(err) { console.error('Quick create failed:', err); });
+    };
+
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('.searchable-select-widget')) {
+            document.querySelectorAll('.searchable-select-menu.show').forEach(function(m) {
+                m.classList.remove('show');
+            });
+        }
     });
-});
+}
 </script>
+{% endmacro %}

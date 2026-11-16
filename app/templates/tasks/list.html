@@ -125,15 +125,20 @@
                             {% endif %}
                         </td>
                         <td class="small">
-                            {% if t.due_date %}
-                                {% if t.status != 'DONE' and t.due_date < today %}
-                                    <span class="badge bg-danger"><i class="bi bi-exclamation-circle me-1"></i>{{ t.due_date }} (Overdue)</span>
-                                {% elif t.status != 'DONE' and t.due_date == today %}
-                                    <span class="badge bg-warning text-dark">Today ({{ t.due_date }})</span>
-                                {% else %}
-                                    <span><i class="bi bi-calendar3 me-1"></i>{{ t.due_date }}</span>
-                                {% endif %}
-                            {% else %}
+                         {% if t.due_date %}
+                             {% if t.status != 'DONE' and t.due_date < today %}
+                             <button type="button" class="badge bg-danger border-0" style="cursor: pointer;" data-bs-toggle="modal" data-bs-target="#editTaskModal-{{ t.id }}" title="Overdue — click to edit">
+                                 <i class="bi bi-exclamation-circle me-1"></i>{{ t.due_date }} (Overdue)
+                             </button>
+                             {% elif t.status != 'DONE' and t.due_date == today %}
+                             <button type="button" class="badge bg-warning text-dark border-0" style="cursor: pointer;" data-bs-toggle="modal" data-bs-target="#editTaskModal-{{ t.id }}" title="Due Today — click to edit">
+                                 Today ({{ t.due_date }})
+                             </button>
+                             {% else %}
+                             <span><i class="bi bi-calendar3 me-1"></i>{{ t.due_date }}</span>
+                             {% endif %}
+                         {% else %}
+
                                 <span class="opacity-50">—</span>
                             {% endif %}
                             {% if t.recurrence_rule %}
@@ -164,6 +169,7 @@
                         <td>
                             <form method="POST" action="{{ url_for('tasks.change_task_status', task_id=t.id) }}" class="d-inline">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="next" value="{{ request.full_path }}">
                                 <select name="status" class="form-select form-select-sm" style="width: 135px;" onchange="this.form.submit()">
                                     {% for st in statuses %}
                                         <option value="{{ st }}" {% if t.status == st %}selected{% endif %}>{{ st }}</option>
@@ -176,6 +182,7 @@
                                 {% if t.status != 'DONE' %}
                                 <form method="POST" action="{{ url_for('tasks.change_task_status', task_id=t.id) }}" class="m-0">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="next" value="{{ request.full_path }}">
                                     <input type="hidden" name="status" value="DONE">
                                     <button type="submit" class="btn btn-sm btn-outline-success" title="Mark DONE">
                                         <i class="bi bi-check2-lg"></i>
@@ -216,6 +223,7 @@
             <form method="POST" action="{{ url_for('tasks.add_task_item') }}">
                 <div class="modal-body">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="next" value="{{ request.full_path }}">
                     <div class="row g-3 mb-3">
                         <div class="col-md-8">
                             <label class="form-label small">Task Title</label>
@@ -344,6 +352,7 @@
                             <li class="list-group-item bg-transparent text-light border-secondary d-flex align-items-center justify-content-between px-1">
                                 <form method="POST" action="{{ url_for('tasks.toggle_task_subtask', subtask_id=sub.id) }}" class="d-flex align-items-center gap-2 m-0">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="next" value="{{ request.full_path }}">
                                     <input type="hidden" name="next" value="{{ request.full_path }}">
                                     <button type="submit" class="btn btn-sm {% if sub.is_completed %}btn-success{% else %}btn-outline-secondary{% endif %} py-0 px-2">
                                         <i class="bi {% if sub.is_completed %}bi-check-lg{% else %}bi-square{% endif %}"></i>
@@ -354,6 +363,7 @@
                                 </form>
                                 <form method="POST" action="{{ url_for('tasks.delete_task_subtask', subtask_id=sub.id) }}" class="m-0">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="next" value="{{ request.full_path }}">
                                     <input type="hidden" name="next" value="{{ request.full_path }}">
                                     <button type="submit" class="btn btn-sm btn-link text-danger p-0" title="Remove">
                                         <i class="bi bi-x-lg"></i>
@@ -368,6 +378,7 @@
 
                 <form method="POST" action="{{ url_for('tasks.add_task_subtask', task_id=t.id) }}" class="d-flex gap-2">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="next" value="{{ request.full_path }}">
                     <input type="hidden" name="next" value="{{ request.full_path }}">
                     <input type="text" class="form-control form-control-sm checklist-add-input" name="title" required maxlength="255" placeholder="Add new checklist step...">
                     <button type="submit" class="btn btn-sm btn-primary px-3">Add</button>
@@ -392,6 +403,7 @@
             <form method="POST" action="{{ url_for('tasks.edit_task_item', task_id=t.id) }}">
                 <div class="modal-body">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="next" value="{{ request.full_path }}">
                     <div class="row g-3 mb-3">
                         <div class="col-md-8">
                             <label class="form-label small">Task Title</label>

@@ -6,6 +6,14 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [7.6.0] - 2026-11-16
+### Added
+- Set Kanban Board (`/tasks/board`) as the default launcher target for the Task Manager application (`app/cli.py`).
+- Made Overdue and Due Today task badges clickable across the Kanban Board and Task Workspace to immediately open the task edit modal (`app/templates/tasks/board.html`, `app/templates/tasks/list.html`).
+- Added Edit buttons to Kanban Board cards and preserved originating page & filter state (`next`) when saving task edits.
+- Created reusable Searchable Select component (`app/templates/components/_searchable_select.html`) with live 'contains' filtering and inline `+` quick-creation (`POST /master-data/quick-create`), deployed on the Desktop Quick Command Center cards (`app/templates/desktop/index.html`).
+- Added integration test suite (`tests/test_v760_kanban_and_searchable_select.py`).
+
 ## [7.5.1] - 2026-11-16
 ### Fixed
 - Fixed endpoint names in `inject_taskbar_apps()` context processor (`inventory.stock_dashboard`, `inventory.transaction_history`, `tasks.kanban_board`, `tasks.task_list`, `shopping.catalog`) resolving `BuildError` across template renders (`app/__init__.py`).

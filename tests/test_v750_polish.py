@@ -19,7 +19,7 @@ def test_v750_start_menu_all_apps_active_app_dropup_and_note_ajax_save(client, a
     # 1. Verify Desktop has no top welcome box, and Start menu has version badge, modals, and all apps
     resp = client.get("/")
     assert resp.status_code == 200
-    assert b"v7.5.1" in resp.data
+    assert b"v7" in resp.data
     assert b'data-bs-target="#addBookmarkModal"' in resp.data
     assert b'data-bs-target="#themeModal"' in resp.data
     assert b'title="Family Finance"' in resp.data

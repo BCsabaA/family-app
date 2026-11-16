@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime, time, timezone
 from decimal import Decimal
-from flask import flash, redirect, render_template, request, url_for
+from flask import flash, redirect, render_template, request, url_for, jsonify
 from flask_login import current_user, login_required
 from sqlalchemy import func
 from app.blueprints.desktop.routes import POPULAR_ICONS
@@ -18,7 +18,7 @@ from app.models.inventory import (
     InventoryLocation,
     InventoryUnit,
 )
-from app.models.shopping import Country, Currency, Store
+from app.models.shopping import Country, Currency, Store, ShoppingList
 from app.models.tag import GlobalTag
 from app.models.user import User
 from app.models.task import TaskProject
@@ -1646,3 +1646,110 @@ def toggle_tag(tag_id: int):
     state = "activated" if tag.is_active else "deactivated"
     flash(f"Tag '#{tag.name}' {state}.", "info")
     return _redirect_back("master_data.tags_list")
+
+
+# =====================================================================
+# 14. INLINE SEARCHABLE SELECT QUICK-CREATE API (/master-data/quick-create)
+# =====================================================================
+@master_data_bp.route("/quick-create", methods=["POST"])
+@login_required
+def quick_create_entity():
+    """Inline JSON quick-creation endpoint for the reusable Searchable Select '+' button (v7.6.0)."""
+    import re
+    data = request.get_json(silent=True) or request.form
+    entity_type = (data.get("entity_type") or "").strip().lower()
+    raw_name = (data.get("name") or "").strip()
+
+    if not entity_type or not raw_name:
+        return jsonify({"status": "error", "error": "Entity type and name are required."}), 400
+
+    try:
+        if entity_type == "project":
+            existing = db.session.scalar(
+                db.select(TaskProject).filter(func.lower(TaskProject.name) == raw_name.lower())
+            )
+            if existing:
+                return jsonify({"status": "ok", "id": existing.id, "label": f"[{existing.code}] {existing.name}"}), 200
+
+            alnum = re.sub(r"[^A-Za-z0-9]", "", raw_name).upper()
+            base_code = (alnum[:6] or "PROJ")
+            code = base_code
+            suffix = 1
+            while db.session.scalar(db.select(TaskProject).filter(func.lower(TaskProject.code) == code.lower())):
+                code = f"{base_code[:4]}{suffix}"
+                suffix += 1
+
+            proj = TaskProject(
+                code=code[:16],
+                name=raw_name[:120],
+                status="ACTIVE",
+                owner_id=current_user.id,
+                is_active=True,
+                created_by_id=current_user.id,
+            )
+            db.session.add(proj)
+            db.session.commit()
+            return jsonify({"status": "ok", "id": proj.id, "label": f"[{proj.code}] {proj.name}"}), 200
+
+        elif entity_type == "wallet":
+            existing = db.session.scalar(
+                db.select(Wallet).filter(func.lower(Wallet.name) == raw_name.lower())
+            )
+            if existing:
+                return jsonify({"status": "ok", "id": existing.id, "label": f"{existing.name} ({existing.currency_code})"}), 200
+
+            default_curr = db.session.get(Currency, "HUF") or db.session.scalar(db.select(Currency))
+            curr_code = default_curr.code if default_curr else "HUF"
+            if not default_curr:
+                db.session.add(Currency(code="HUF", name="Hungarian Forint", symbol="Ft", is_active=True))
+                db.session.flush()
+
+            wallet = Wallet(
+                name=raw_name[:100],
+                owner_id=current_user.id,
+                currency_code=curr_code,
+                initial_balance=Decimal("0.00"),
+                is_budget_included=True,
+                is_active=True,
+                created_by_id=current_user.id,
+            )
+            db.session.add(wallet)
+            db.session.commit()
+            return jsonify({"status": "ok", "id": wallet.id, "label": f"{wallet.name} ({wallet.currency_code})"}), 200
+
+        elif entity_type == "shopping_list":
+            existing = db.session.scalar(
+                db.select(ShoppingList).filter(func.lower(ShoppingList.name) == raw_name.lower())
+            )
+            if existing:
+                return jsonify({"status": "ok", "id": existing.id, "label": existing.name}), 200
+
+            slist = ShoppingList(
+                name=raw_name[:120],
+                status="ACTIVE",
+            )
+            db.session.add(slist)
+            db.session.commit()
+            return jsonify({"status": "ok", "id": slist.id, "label": slist.name}), 200
+
+        elif entity_type == "payee":
+            existing = db.session.scalar(
+                db.select(Payee).filter(func.lower(Payee.name) == raw_name.lower())
+            )
+            if existing:
+                return jsonify({"status": "ok", "id": existing.id, "label": existing.name}), 200
+
+            payee = Payee(
+                name=raw_name[:120],
+                category_type="MERCHANT",
+                is_active=True,
+                created_by_id=current_user.id,
+            )
+            db.session.add(payee)
+            db.session.commit()
+            return jsonify({"status": "ok", "id": payee.id, "label": payee.name}), 200
+
+        return jsonify({"status": "error", "error": f"Unsupported entity_type: {entity_type}"}), 400
+    except Exception as exc:
+        db.session.rollback()
+        return jsonify({"status": "error", "error": str(exc)}), 400
