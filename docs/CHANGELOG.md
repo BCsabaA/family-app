@@ -6,6 +6,12 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [7.5.0] - 2026-11-16
+### Added
+- Streamlined desktop workspace by removing top header cards from `desktop/index.html` and integrating version badge (`v7.5.0`), Theme Settings, and Bookmark Management directly into the taskbar Start menu (`app/templates/base.html`).
+- Upgraded fullscreen Markdown Note editor `Ctrl+S` / Save action to perform background AJAX saves without closing the modal (`app/templates/notes/_editor_modal.html`).
+- Added integration test suite (`tests/test_v750_polish.py`).
+
 ## [7.4.0] - 2026-11-15
 ### Added
 - Completed the Centralized Master Data Hub (`/master-data`) with dedicated management pages for Projects (`/master-data/projects`) and Global Tags (`/master-data/tags`).

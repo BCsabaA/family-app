@@ -305,14 +305,61 @@ function openEditNoteModal(noteId) {
         });
 }
 
+function saveNoteInBackground() {
+    const form = document.getElementById('noteEditorForm');
+    if (!form || !form.reportValidity()) return;
+
+    const formData = new FormData(form);
+    fetch(form.action, {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest'
+        }
+    })
+    .then(r => r.json().then(data => ({ ok: r.ok, data })))
+    .then(({ ok, data }) => {
+        if (ok && data.status === 'ok') {
+            if (data.id) {
+                document.getElementById('noteEditorId').value = data.id;
+            }
+            const dlBtn = document.getElementById('noteEditorDownloadBtn');
+            if (dlBtn && data.download_url) {
+                dlBtn.href = data.download_url;
+                dlBtn.classList.remove('d-none');
+            }
+            const inlineInput = document.getElementById('noteEditorInlineTags');
+            if (inlineInput) inlineInput.value = '';
+
+            const saveBtn = form.querySelector('button[type="submit"]');
+            if (saveBtn) {
+                const originalHTML = saveBtn.innerHTML;
+                saveBtn.innerHTML = '<i class="bi bi-check-lg me-1"></i> Saved!';
+                saveBtn.classList.remove('btn-warning');
+                saveBtn.classList.add('btn-success');
+                setTimeout(() => {
+                    saveBtn.innerHTML = originalHTML;
+                    saveBtn.classList.remove('btn-success');
+                    saveBtn.classList.add('btn-warning');
+                }, 1800);
+            }
+        }
+    })
+    .catch(err => console.error('Save failed:', err));
+}
+
+document.getElementById('noteEditorForm')?.addEventListener('submit', function (e) {
+    e.preventDefault();
+    saveNoteInBackground();
+});
+
 document.addEventListener('keydown', function (e) {
     const modalEl = document.getElementById('noteEditorModal');
     if (!modalEl || !modalEl.classList.contains('show')) return;
 
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         e.preventDefault();
-        const form = document.getElementById('noteEditorForm');
-        if (form && form.reportValidity()) form.submit();
+        saveNoteInBackground();
     } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
         if (document.activeElement && document.activeElement.id === 'noteEditorContent') {
             e.preventDefault();
@@ -325,4 +372,6 @@ document.addEventListener('keydown', function (e) {
         }
     }
 });
+
+
 </script>

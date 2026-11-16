@@ -137,73 +137,82 @@
         <div class="d-flex align-items-center justify-content-between">
             <!-- Left Side: Start Button with 2-Column Split Dropup Menu -->
             <div class="d-flex align-items-center gap-2">
-                <div class="dropup">
-                    <button class="btn btn-sm btn-primary d-flex align-items-center gap-2 px-3 py-1 rounded-pill fw-semibold shadow-sm" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                        <i class="bi bi-grid-fill"></i>
-                        <span>Start</span>
-                    </button>
-                    <!-- Compact Two-column Start Menu Panel -->
-                    <div class="dropdown-menu dropdown-menu-dark shadow-lg border-secondary p-3 mb-2" style="min-width: 290px; max-width: 330px; border-radius: 1rem;">
-                        <div class="row g-0 align-items-stretch">
-                            <!-- Left Column: User, System Navigation & Actions -->
-                            <div class="col-auto pe-3 d-flex flex-column justify-content-between" style="min-width: 150px;">
-                                <div>
-                                    <div class="d-flex align-items-center gap-2 pb-2 mb-2 border-bottom border-secondary">
-                                        <div class="rounded-circle bg-primary bg-opacity-25 text-primary d-flex align-items-center justify-content-center" style="width: 34px; height: 34px;">
-                                            <i class="bi bi-person-fill fs-5"></i>
-                                        </div>
-                                        <div class="text-truncate" style="max-width: 105px;">
-                                            <div class="fw-bold text-light small text-truncate">{{ current_user.display_name }}</div>
-                                            <small class="opacity-75 text-truncate d-block" style="font-size: 0.75rem;">@{{ current_user.username }}</small>
-                                        </div>
-                                    </div>
-                                    <ul class="list-unstyled mb-0 d-flex flex-column gap-1">
-                                        <li>
-                                            <a class="dropdown-item py-1 px-2 rounded-2 d-flex align-items-center gap-2 small" href="{{ url_for('desktop.index') }}">
-                                                <i class="bi bi-window-desktop text-primary"></i> Desktop
-                                            </a>
-                                        </li>
-                                        <li>
-                                            <a class="dropdown-item py-1 px-2 rounded-2 d-flex align-items-center gap-2 small" href="{{ url_for('auth.user_settings') }}">
-                                                <i class="bi bi-sliders text-success"></i> My Preferences
-                                            </a>
-                                        </li>
-                                        <li>
-                                            <a class="dropdown-item py-1 px-2 rounded-2 d-flex align-items-center gap-2 small" href="{{ url_for('master_data.index') }}">
-                                                <i class="bi bi-database-fill-gear text-info"></i> Master Data
-                                            </a>
-                                        </li>
-                                        {% if current_user.is_admin %}
-                                        <li>
-                                            <a class="dropdown-item py-1 px-2 rounded-2 d-flex align-items-center gap-2 small" href="{{ url_for('admin.index') }}">
-                                                <i class="bi bi-shield-lock-fill text-warning"></i> Admin Settings
-                                            </a>
-                                        </li>
-                                        {% endif %}
-                                        <li>
-                                            <a class="dropdown-item py-1 px-2 rounded-2 d-flex align-items-center gap-2 small" href="{{ url_for('docs.index') }}">
-                                                <i class="bi bi-book-half text-info"></i> Documentation
-                                            </a>
-                                        </li>
-                                    </ul>
-                                </div>
-                                <div class="pt-2 mt-2 border-top border-secondary">
-                                <!--
-                                    <a class="dropdown-item py-1 px-2 rounded-2 d-flex align-items-center gap-2 text-danger small" href="{{ url_for('auth.logout') }}">
-                                        <i class="bi bi-box-arrow-right"></i> Logout
-                                    </a>
-                                -->
-                        <form method="POST" action="{{ url_for('auth.logout') }}" class="m-0">
-                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <button type="submit" class="btn btn-sm btn-danger d-flex align-items-center gap-1">
-                                <i class="bi bi-power"></i> Sign Out
-                            </button>
-                        </form>
-                                
-                                </div>
-                            </div>
+                  <div class="dropup">
+      <button class="btn btn-sm btn-primary d-flex align-items-center gap-2 px-3 py-1 rounded-pill fw-semibold shadow-sm" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+          <i class="bi bi-grid-fill"></i>
+          <span>Start</span>
+      </button>
+      <!-- Compact Two-column Start Menu Panel -->
+      <div class="dropdown-menu dropdown-menu-dark shadow-lg border-secondary p-3 mb-2" style="min-width: 290px; max-width: 330px; border-radius: 1rem;">
+          <div class="row g-0 align-items-stretch">
+              <!-- Left Column: User, System Navigation & Actions -->
+              <div class="col-auto pe-3 d-flex flex-column justify-content-between" style="min-width: 150px;">
+                  <div>
+                      <div class="d-flex align-items-center justify-content-between pb-2 mb-2 border-bottom border-secondary">
+                          <div class="d-flex align-items-center gap-2">
+                              <div class="rounded-circle bg-primary bg-opacity-25 text-primary d-flex align-items-center justify-content-center" style="width: 34px; height: 34px;">
+                                  <i class="bi bi-person-fill fs-5"></i>
+                              </div>
+                              <div class="text-truncate" style="max-width: 85px;">
+                                  <div class="fw-bold text-light small text-truncate">{{ current_user.display_name }}</div>
+                                  <small class="opacity-75 text-truncate d-block" style="font-size: 0.75rem;">@{{ current_user.username }}</small>
+                              </div>
+                          </div>
+                          <span class="badge bg-warning text-dark fw-bold" style="font-size: 0.65rem;">v7.5.0</span>
+                      </div>
+                      <ul class="list-unstyled mb-0 d-flex flex-column gap-1">
+                          <li>
+                              <a class="dropdown-item py-1 px-2 rounded-2 d-flex align-items-center gap-2 small" href="{{ url_for('desktop.index') }}">
+                                  <i class="bi bi-window-desktop text-primary"></i> Desktop
+                              </a>
+                          </li>
+                          <li>
+                              <a class="dropdown-item py-1 px-2 rounded-2 d-flex align-items-center gap-2 small" href="{{ url_for('auth.user_settings') }}">
+                                  <i class="bi bi-sliders text-success"></i> My Preferences
+                              </a>
+                          </li>
+                          <li>
+                              <a class="dropdown-item py-1 px-2 rounded-2 d-flex align-items-center gap-2 small" href="{{ url_for('master_data.index') }}">
+                                  <i class="bi bi-database-fill-gear text-info"></i> Master Data
+                              </a>
+                          </li>
+                          {% if current_user.is_admin %}
+                          <li>
+                              <a class="dropdown-item py-1 px-2 rounded-2 d-flex align-items-center gap-2 small" href="{{ url_for('admin.index') }}">
+                                  <i class="bi bi-shield-lock-fill text-warning"></i> Admin Settings
+                              </a>
+                          </li>
+                          {% endif %}
+                          <li>
+                              <a class="dropdown-item py-1 px-2 rounded-2 d-flex align-items-center gap-2 small" href="{{ url_for('docs.index') }}">
+                                  <i class="bi bi-book-half text-info"></i> Documentation
+                              </a>
+                          </li>
+                          <!-- Added Quick Actions for Theme & Bookmarks in v7.5.0 -->
+                          <li><hr class="dropdown-divider border-secondary my-1"></li>
+                          <li>
+                              <button type="button" class="dropdown-item py-1 px-2 rounded-2 d-flex align-items-center gap-2 small text-warning" data-bs-toggle="modal" data-bs-target="#themeSettingsModal">
+                                  <i class="bi bi-palette-fill"></i> Theme Settings
+                              </button>
+                          </li>
+                          <li>
+                              <button type="button" class="dropdown-item py-1 px-2 rounded-2 d-flex align-items-center gap-2 small text-info" data-bs-toggle="modal" data-bs-target="#bookmarksManageModal">
+                                  <i class="bi bi-bookmark-star-fill"></i> Manage Bookmarks
+                              </button>
+                          </li>
+                      </ul>
+                  </div>
+                  <div class="pt-2 mt-2 border-top border-secondary">
+                      <form method="POST" action="{{ url_for('auth.logout') }}" class="m-0">
+                          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                          <button type="submit" class="btn btn-sm btn-danger d-flex align-items-center gap-1 w-100 justify-content-center">
+                              <i class="bi bi-power"></i> Sign Out
+                          </button>
+                      </form>
+                  </div>
+              </div>
+              <!-- Vertical Divider & Right Column (taskbar_apps) remain as they are -->
 
-                            <!-- Vertical Divider -->
                             <div class="col-auto d-flex justify-content-center">
                                 <div class="vr bg-secondary opacity-50 h-100"></div>
                             </div>

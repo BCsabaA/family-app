@@ -70,6 +70,7 @@ def index():
 @require_permission("notes", "WRITE")
 def save_note():
     """Create a new note or update an existing note (if note_id is provided)."""
+    is_ajax = request.headers.get("X-Requested-With") == "XMLHttpRequest"
     note_id = request.form.get("note_id", type=int)
     title = request.form.get("title", "").strip()
     content = request.form.get("content", "")
@@ -96,7 +97,7 @@ def save_note():
                 tag_ids=tag_ids,
                 inline_tags=inline_tags,
             )
-            flash(f"Note '{note.title}' updated.", "success")
+            msg = f"Note '{note.title}' updated."
         else:
             note = create_note(
                 title=title,
@@ -107,11 +108,27 @@ def save_note():
                 tag_ids=tag_ids,
                 inline_tags=inline_tags,
             )
-            flash(f"Note '{note.title}' created.", "success")
+            msg = f"Note '{note.title}' created."
+
+        if is_ajax:
+            return jsonify(
+                {
+                    "status": "ok",
+                    "id": note.id,
+                    "title": note.title,
+                    "download_url": url_for("notes.download_note", note_id=note.id),
+                    "message": msg,
+                }
+            ), 200
+
+        flash(msg, "success")
     except (NoteServiceError, ValueError) as exc:
+        if is_ajax:
+            return jsonify({"status": "error", "error": str(exc)}), 400
         flash(f"Could not save note: {exc}", "danger")
 
     return _redirect_back("notes.index")
+
 
 
 @notes_bp.route("/<int:note_id>/pin", methods=["POST"])

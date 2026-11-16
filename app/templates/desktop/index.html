@@ -4,32 +4,6 @@
 
 {% block content %}
 <main class="flex-grow-1 container-fluid p-4">
-    <!-- Top Welcome & Quick Actions Bar -->
-    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
-        <div class="glass-panel rounded-4 px-4 py-3 d-flex align-items-center gap-3">
-            <div class="rounded-circle bg-primary bg-opacity-25 text-primary d-flex align-items-center justify-content-center" style="width: 44px; height: 44px;">
-                <i class="bi bi-person-workspace fs-4"></i>
-            </div>
-            <div>
-                <h1 class="h6 fw-bold mb-0">
-                    {{ current_user.display_name }}'s Desktop
-                    {% if current_user.is_admin %}
-                        <span class="badge bg-primary ms-1">Admin</span>
-                    {% endif %}
-                </h1>
-                <span class="small opacity-75">@{{ current_user.username }}</span>
-            </div>
-        </div>
-
-        <div class="d-flex align-items-center gap-2">
-            <button type="button" class="btn btn-sm btn-primary rounded-3 px-3 py-2 fw-semibold shadow-sm" data-bs-toggle="modal" data-bs-target="#addBookmarkModal">
-                <i class="bi bi-plus-circle me-1"></i> Add Bookmark
-            </button>
-            <button type="button" class="btn btn-sm btn-outline-light glass-panel rounded-3 px-3 py-2" data-bs-toggle="modal" data-bs-target="#themeModal">
-                <i class="bi bi-palette me-1"></i> Theme
-            </button>
-        </div>
-    </div>
 
 <!-- Quick Command Center (Mobile-First Capture Hub) -->
 <div class="glass-panel rounded-4 p-4 mb-4 shadow">
