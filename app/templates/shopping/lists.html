@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 
+{% from "components/_searchable_select.html" import render_searchable_select, render_searchable_select_scripts %}
+
 {% block title %}Shopping Lists - family-app{% endblock %}
 
 {% block content %}
@@ -240,7 +242,19 @@
 <!-- TOP-LEVEL MODALS                                                      -->
 <!-- ===================================================================== -->
 
-<!-- Add Item to Shopping List Modal -->
+{% set modal_item_opts = [] %}
+{% for item in catalog_items %}
+    {% set cat_part = (' — [' ~ item.category.name ~ ']') if item.category else '' %}
+    {% set mode_icon = ' 📦' if item.is_stocked else ' 🛒' %}
+    {% set _ = modal_item_opts.append({'id': item.id, 'label': item.name ~ ' (' ~ item.unit.code ~ ')' ~ cat_part ~ mode_icon}) %}
+{% endfor %}
+
+{% set modal_store_opts = [] %}
+{% for st in stores %}
+    {% set _ = modal_store_opts.append({'id': st.id, 'label': st.name ~ ' (' ~ st.currency_code ~ ')'}) %}
+{% endfor %}
+
+<!-- Add Item to Shopping List Modal (Upgraded to Searchable Select + Inline Create in v8.1.0) -->
 <div class="modal fade" id="addListItemModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
@@ -254,48 +268,19 @@
                     <input type="hidden" name="next" value="{{ request.full_path }}">
 
                     <div class="mb-3">
-                        <label class="form-label small fw-bold">1. Choose from Unified Catalog <span class="opacity-50">(both Stocked &amp; Shopping-Only items)</span></label>
-                        <input type="text" class="form-control form-control-sm mb-1" placeholder="🔍 Type to filter items by name, category, or SKU..." data-searchable-select="shoppingCatalogSelect">
-                        <select class="form-select" name="item_id" id="shoppingCatalogSelect">
-                            <option value="">— Select existing catalog item (or create new below) —</option>
-                            {% for item in catalog_items %}
-                                <option value="{{ item.id }}" data-search="{{ item.name }} {{ item.sku or '' }} {{ item.category.name if item.category else '' }}">
-                                    {{ item.name }} ({{ item.unit.code }})
-                                    {% if item.category %} — [{{ item.category.name }}]{% endif %}
-                                    {% if item.is_stocked %} 📦{% else %} 🛒{% endif %}
-                                </option>
-                            {% endfor %}
-                        </select>
-                    </div>
-
-                    <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary mb-3">
-                        <label class="form-label small fw-bold text-info mb-2">Or Create New Catalog Item Inline</label>
-                        <div class="row g-2">
-                            <div class="col-md-5">
-                                <input type="text" class="form-control form-control-sm" name="new_item_name" maxlength="150" placeholder="New item name...">
-                            </div>
-                            <div class="col-md-3">
-                                <select class="form-select form-select-sm" name="new_item_category_id">
-                                    <option value="">— Category —</option>
-                                    {% for cat in categories %}
-                                        <option value="{{ cat.id }}">{{ cat.name }}</option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-                            <div class="col-md-2">
-                                <select class="form-select form-select-sm" name="new_item_unit_id">
-                                    {% for u in units %}
-                                        <option value="{{ u.id }}">{{ u.code }}</option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-                            <div class="col-md-2">
-                                <select class="form-select form-select-sm" name="new_item_is_stocked">
-                                    <option value="0" selected>🛒 Non-Stock</option>
-                                    <option value="1">📦 Stocked</option>
-                                </select>
-                            </div>
-                        </div>
+                        <label class="form-label small fw-bold">Catalog Item <span class="opacity-75">(type to search or click <code>+</code> to create a new item)</span></label>
+                        {{ render_searchable_select(
+                            'shopping_add_item',
+                            'item_id',
+                            modal_item_opts,
+                            selected_id=None,
+                            selected_label='',
+                            placeholder='Search catalog item by name, category, or + create...',
+                            entity_type='item',
+                            allow_empty=False,
+                            input_name='new_item_name',
+                            required=True
+                        ) }}
                     </div>
 
                     <div class="row g-3 mb-3">
@@ -309,12 +294,16 @@
                         </div>
                         <div class="col-md-4">
                             <label class="form-label small">Pin to Specific Store <span class="opacity-50">(optional)</span></label>
-                            <select class="form-select" name="preferred_store_id">
-                                <option value="">— Any Store —</option>
-                                {% for st in stores %}
-                                    <option value="{{ st.id }}">{{ st.name }} ({{ st.currency_code }})</option>
-                                {% endfor %}
-                            </select>
+                            {{ render_searchable_select(
+                                'shopping_add_store',
+                                'preferred_store_id',
+                                modal_store_opts,
+                                selected_id=selected_store_id if selected_store_id else None,
+                                selected_label=(selected_store.name ~ ' (' ~ selected_store.currency_code ~ ')') if selected_store else '',
+                                placeholder='Any Store (or type / + add)...',
+                                entity_type='store',
+                                allow_empty=True
+                            ) }}
                         </div>
                     </div>
 
@@ -337,6 +326,7 @@
         </div>
     </div>
 </div>
+
 
 <!-- Create New Shopping List Modal -->
 <div class="modal fade" id="newListModal" tabindex="-1" aria-hidden="true">
@@ -569,5 +559,6 @@
 </div>
 
 {% include "components/_searchable_select.html" %}
+{{ render_searchable_select_scripts() }}
 {% endblock %}
 

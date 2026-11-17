@@ -24,6 +24,8 @@
     {% for fc in fin_categories %}
         {% set _ = fcat_opts.append({'id': fc.id, 'label': fc.name ~ ' (' ~ fc.type ~ ')'}) %}
     {% endfor %}
+  
+
 
     <!-- Top Header -->
     <div class="glass-panel rounded-4 p-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">

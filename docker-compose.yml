@@ -45,4 +45,5 @@ networks:
 
 volumes:
   family_db_data:
-  family_notes_data:family_attachments_data:
+  family_notes_data:
+  family_attachments_data:

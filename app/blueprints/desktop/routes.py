@@ -14,6 +14,7 @@ from app.models.permission import ACCESS_NONE, ACCESS_READ, ACCESS_WRITE, Permis
 from app.models.shopping import ShoppingList
 from app.models.tag import GlobalTag
 from app.models.task import TaskItem, TaskProject
+from app.models.inventory import InventoryItem
 TASK_PRIORITIES = ("LOW", "MEDIUM", "HIGH", "CRITICAL")
 from app.models.user import User
 from app.services.finance_service import (
@@ -179,6 +180,9 @@ def index():
     shopping_lists = db.session.scalars(
         db.select(ShoppingList).filter_by(status="ACTIVE").order_by(ShoppingList.name.asc())
     ).all()
+    catalog_items = db.session.scalars(
+        db.select(InventoryItem).filter_by(is_active=True).order_by(InventoryItem.name.asc())
+    ).all()
 
     return render_template(
         "desktop/index.html",
@@ -193,7 +197,9 @@ def index():
         all_tags=all_tags,
         wallets=wallets,
         shopping_lists=shopping_lists,
+        catalog_items=catalog_items,
     )
+
 
 
 # =====================================================================

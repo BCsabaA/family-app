@@ -6,6 +6,13 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [8.1.0] - 2026-11-17
+### Added
+- Upgraded Desktop Quick Shopping item input to the unified `Searchable Select (+)` catalog picker (`qcc_shopping_item`) with inline item creation and quantity input (`app/templates/desktop/index.html`, `app/blueprints/desktop/routes.py`).
+- Replaced legacy item and store/bin selectors with `Searchable Select (+)` in the Shopping List Add Item modal (`app/templates/shopping/lists.html`) and Inventory Receive Stock modal (`app/templates/inventory/stock.html`).
+- Enhanced `render_searchable_select` macro with optional `input_name` and `required` attributes (`app/templates/components/_searchable_select.html`).
+- Added integration test suite (`tests/test_v810_item_searchable_select.py`).
+
 ## [8.0.0] - 2026-11-17
 ### Added
 - Completed full Searchable Select inline `+` quick-creation support across inventory entities (`unit`, `location`, `bin`, `item`) in `POST /master-data/quick-create`.

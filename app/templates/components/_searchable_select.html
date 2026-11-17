@@ -1,16 +1,18 @@
 {#
-  Reusable Searchable Select Component with Contains Filtering & Inline '+' Quick Creation (v7.6.0)
+  Reusable Searchable Select Component with Contains Filtering & Inline '+' Quick Creation (v8.1.0)
   Parameters:
-    - widget_id: Unique HTML ID prefix for this instance (e.g. 'qcc_task_project')
-    - field_name: Form input name submitted to server (e.g. 'project_id')
-    - options: List of dicts [{'id': 1, 'label': 'HOME — Home Improvement'}, ...]
-    - selected_id: Initial selected ID (e.g. current_user.default_project_id)
+    - widget_id: Unique HTML ID prefix for this instance (e.g. 'qcc_shopping_item')
+    - field_name: Hidden input name submitted to server (e.g. 'item_id')
+    - options: List of dicts [{'id': 1, 'label': 'Milk (l) — [Dairy]'}, ...]
+    - selected_id: Initial selected ID
     - selected_label: Initial display text when selected_id is set
-    - placeholder: Input placeholder when empty (e.g. 'Project (type to filter or + create)...')
-    - entity_type: Target model key for quick creation ('project', 'wallet', 'shopping_list', 'payee', 'tag')
+    - placeholder: Input placeholder when empty
+    - entity_type: Target model key for quick creation ('item', 'project', 'wallet', 'shopping_list', 'payee', 'tag', 'bin', 'store', etc.)
     - allow_empty: Whether clearing the input submits empty value ''
+    - input_name: Optional name attribute for the visible text input (e.g. 'item_name' fallback)
+    - required: Whether the visible input is required before form submission
 #}
-{% macro render_searchable_select(widget_id, field_name, options, selected_id=None, selected_label='', placeholder='Select or type...', entity_type='', allow_empty=True) %}
+{% macro render_searchable_select(widget_id, field_name, options, selected_id=None, selected_label='', placeholder='Select or type...', entity_type='', allow_empty=True, input_name='', required=False) %}
 <div class="searchable-select-widget position-relative" id="{{ widget_id }}_container" data-entity-type="{{ entity_type }}" data-allow-empty="{{ '1' if allow_empty else '0' }}">
     <input type="hidden" name="{{ field_name }}" id="{{ widget_id }}_hidden" value="{{ selected_id if selected_id is not none else '' }}">
     <div class="input-group input-group-sm">
@@ -20,9 +22,11 @@
         <input type="text"
                class="form-control form-control-sm bg-dark text-light border-secondary searchable-select-input"
                id="{{ widget_id }}_input"
+               {% if input_name %}name="{{ input_name }}"{% endif %}
                value="{{ selected_label }}"
                placeholder="{{ placeholder }}"
                autocomplete="off"
+               {% if required %}required{% endif %}
                onfocus="openSearchableDropdown('{{ widget_id }}')"
                oninput="filterSearchableDropdown('{{ widget_id }}')">
         {% if allow_empty %}
@@ -47,7 +51,7 @@
 
     <ul class="dropdown-menu dropdown-menu-dark w-100 shadow-lg border-secondary py-1 mt-1 searchable-select-menu"
         id="{{ widget_id }}_menu"
-        style="max-height: 210px; overflow-y: auto; z-index: 1055;">
+        style="max-height: 220px; overflow-y: auto; z-index: 1060;">
         {% if allow_empty %}
         <li class="searchable-select-empty-opt">
             <button type="button" class="dropdown-item small opacity-75 py-1 px-2" onclick="chooseSearchableOption('{{ widget_id }}', '', '')">
@@ -101,17 +105,14 @@ if (!window.__searchableSelectInitialized) {
         const items = menu.querySelectorAll('.searchable-select-option');
         let matchCount = 0;
         let exactMatchId = null;
-        let exactMatchLabel = null;
 
         items.forEach(function(li) {
             const label = (li.getAttribute('data-label') || '').toLowerCase();
-            // If opening with an already-selected value, show all items so user can switch easily
             if (!query || keepSelectionOnOpen || label.includes(query)) {
                 li.classList.remove('d-none');
                 matchCount++;
                 if (label === query) {
                     exactMatchId = li.getAttribute('data-id');
-                    exactMatchLabel = li.getAttribute('data-label');
                 }
             } else {
                 li.classList.add('d-none');
@@ -121,7 +122,7 @@ if (!window.__searchableSelectInitialized) {
         if (!keepSelectionOnOpen) {
             if (exactMatchId !== null) {
                 hidden.value = exactMatchId;
-            } else if (!query) {
+            } else {
                 hidden.value = '';
             }
         }
@@ -171,7 +172,6 @@ if (!window.__searchableSelectInitialized) {
 
     window.quickCreateSearchableEntity = function(widgetId, entityType) {
         const input = document.getElementById(widgetId + '_input');
-        const menu = document.getElementById(widgetId + '_menu');
         const addBtn = document.getElementById(widgetId + '_add_btn');
         if (!input || !input.value.trim()) return;
 
@@ -197,7 +197,6 @@ if (!window.__searchableSelectInitialized) {
                 const newId = String(res.data.id);
                 const newLabel = res.data.label;
 
-                // Append the new option to all matching entity_type widgets on the page
                 document.querySelectorAll('.searchable-select-widget[data-entity-type="' + entityType + '"]').forEach(function(w) {
                     const ul = w.querySelector('.searchable-select-menu');
                     const wId = w.id.replace('_container', '');
