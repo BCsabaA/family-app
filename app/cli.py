@@ -115,7 +115,19 @@ def ensure_schema_upgrades() -> None:
                 db.session.execute(
                     text("ALTER TABLE core_users ADD COLUMN default_wallet_id INTEGER REFERENCES fin_wallets(id) ON DELETE SET NULL")
                 )
-                db.session.commit()
+            if "default_country_code" not in user_columns:
+                db.session.execute(
+                    text("ALTER TABLE core_users ADD COLUMN default_country_code VARCHAR(2) DEFAULT 'HU'")
+                )
+            if "default_currency_code" not in user_columns:
+                db.session.execute(
+                    text("ALTER TABLE core_users ADD COLUMN default_currency_code VARCHAR(3) DEFAULT 'HUF'")
+                )
+                # One-time reset of legacy store aisle mappings on upgrade to v8.3.0
+                if "shop_store_categories" in tables:
+                    db.session.execute(text("DELETE FROM shop_store_categories"))
+            db.session.commit()
+
 
         # v7.1.0 Master Data Audit & Lifecycle columns
         master_tables = [

@@ -49,6 +49,19 @@ class User(UserMixin, db.Model):
         db.ForeignKey("fin_categories.id", ondelete="SET NULL", use_alter=True),
         nullable=True,
     )
+    default_country_code = db.Column(
+        db.String(2),
+        db.ForeignKey("core_countries.code", ondelete="SET NULL", use_alter=True),
+        nullable=True,
+        default="HU",
+    )
+    default_currency_code = db.Column(
+        db.String(3),
+        db.ForeignKey("core_currencies.code", ondelete="SET NULL", use_alter=True),
+        nullable=True,
+        default="HUF",
+    )
+
 
     quick_task_pending = db.Column(db.Boolean, default=False, nullable=False)
     quick_transaction_pending = db.Column(db.Boolean, default=True, nullable=False)

@@ -6,6 +6,16 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [8.3.0] - 2026-11-17
+### Added
+- Added `default_country_code` and `default_currency_code` preferences to `User` (`app/models/user.py`, `app/templates/auth/settings.html`) pre-filling Store and Wallet creation forms.
+- Replaced the single-category Store Aisle modal with an interactive alphabetical Checkbox Aisle Sequence Wizard (`app/templates/shopping/stores.html`, `replace_store_aisles` in `app/services/shopping_service.py`) featuring live `#1..#N` sequence numbering, automatic renumbering on uncheck, and one-click Copy Aisle Order from another store.
+- Added one-time reset of legacy store aisle mappings in `ensure_schema_upgrades()` (`app/cli.py`).
+- Added integration test suite (`tests/test_v830_aisle_wizard_and_geo_defaults.py`).
+
+### Fixed
+- Fixed Searchable Select dropdown menus clipping behind adjacent cards/rows by dynamically elevating ancestor container stacking contexts (`searchable-select-elevated` in `app/templates/components/_searchable_select.html`).
+
 ## [8.2.0] - 2026-11-17
 ### Added
 - Added `Payee` and `Finance Category` Searchable Select (`+`) pickers to the Desktop Quick Expense card pre-filled with the user's `default_payee` and `default_category` (`app/templates/desktop/index.html`, `app/blueprints/desktop/routes.py`).

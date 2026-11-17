@@ -78,7 +78,7 @@ def user_settings():
     """Manage user default preferences and quick capture rules."""
     from app.models.finance import Wallet, Payee, FinanceCategory
     from app.models.task import TaskProject
-    from app.models.shopping import ShoppingList
+    from app.models.shopping import Country, Currency, ShoppingList
     from app.models.inventory import InventoryBin
 
     if request.method == "POST":
@@ -89,6 +89,8 @@ def user_settings():
             current_user.default_bin_id = request.form.get("default_bin_id", type=int) or None
             current_user.default_payee_id = request.form.get("default_payee_id", type=int) or None
             current_user.default_category_id = request.form.get("default_category_id", type=int) or None
+            current_user.default_country_code = (request.form.get("default_country_code") or "HU").strip().upper()[:2] or None
+            current_user.default_currency_code = (request.form.get("default_currency_code") or "HUF").strip().upper()[:3] or None
 
             current_user.quick_task_pending = bool(request.form.get("quick_task_pending"))
             current_user.quick_transaction_pending = bool(request.form.get("quick_transaction_pending"))
@@ -101,12 +103,14 @@ def user_settings():
             flash(f"Could not update preferences: {exc}", "danger")
         return redirect(url_for("auth.user_settings"))
 
-    wallets = db.session.scalars(db.select(Wallet).order_by(Wallet.name.asc())).all()
-    projects = db.session.scalars(db.select(TaskProject).filter_by(status="ACTIVE").order_by(TaskProject.name.asc())).all()
-    shopping_lists = db.session.scalars(db.select(ShoppingList).order_by(ShoppingList.name.asc())).all()
-    bins = db.session.scalars(db.select(InventoryBin).order_by(InventoryBin.name.asc())).all()
-    payees = db.session.scalars(db.select(Payee).order_by(Payee.name.asc())).all()
-    categories = db.session.scalars(db.select(FinanceCategory).order_by(FinanceCategory.name.asc())).all()
+    wallets = db.session.scalars(db.select(Wallet).filter_by(is_active=True).order_by(Wallet.name.asc())).all()
+    projects = db.session.scalars(db.select(TaskProject).filter_by(status="ACTIVE", is_active=True).order_by(TaskProject.name.asc())).all()
+    shopping_lists = db.session.scalars(db.select(ShoppingList).filter_by(status="ACTIVE").order_by(ShoppingList.name.asc())).all()
+    bins = db.session.scalars(db.select(InventoryBin).filter_by(is_active=True).order_by(InventoryBin.name.asc())).all()
+    payees = db.session.scalars(db.select(Payee).filter_by(is_active=True).order_by(Payee.name.asc())).all()
+    categories = db.session.scalars(db.select(FinanceCategory).filter_by(is_active=True).order_by(FinanceCategory.name.asc())).all()
+    countries = db.session.scalars(db.select(Country).filter_by(is_active=True).order_by(Country.name.asc())).all()
+    currencies = db.session.scalars(db.select(Currency).filter_by(is_active=True).order_by(Currency.code.asc())).all()
 
     return render_template(
         "auth/settings.html",
@@ -116,4 +120,7 @@ def user_settings():
         bins=bins,
         payees=payees,
         categories=categories,
+        countries=countries,
+        currencies=currencies,
     )
+

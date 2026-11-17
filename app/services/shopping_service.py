@@ -132,6 +132,51 @@ def remove_store_category(store_id: int, category_id: int) -> None:
         db.session.delete(mapping)
         db.session.commit()
 
+def replace_store_aisles(
+    store_id: int,
+    ordered_category_ids: list[int],
+) -> list[StoreCategory]:
+    """Replace a store's entire category walk-through sequence with the ordered list (1, 2, 3...)."""
+    store = db.session.get(Store, store_id)
+    if not store:
+        raise ShoppingServiceError("Store not found.")
+
+    # Preserve any existing aisle_label for categories that remain selected
+    existing_labels = {
+        sc.category_id: sc.aisle_label
+        for sc in db.session.scalars(
+            db.select(StoreCategory).filter_by(store_id=store_id)
+        ).all()
+    }
+
+    db.session.execute(
+        db.delete(StoreCategory).where(StoreCategory.store_id == store_id)
+    )
+    db.session.flush()
+
+    seen: set[int] = set()
+    created: list[StoreCategory] = []
+    seq = 1
+    for cid in ordered_category_ids:
+        if not cid or cid in seen:
+            continue
+        cat = db.session.get(InventoryCategory, int(cid))
+        if not cat:
+            continue
+        seen.add(int(cid))
+        sc = StoreCategory(
+            store_id=store_id,
+            category_id=int(cid),
+            aisle_order=seq,
+            aisle_label=existing_labels.get(int(cid)),
+        )
+        db.session.add(sc)
+        created.append(sc)
+        seq += 1
+
+    db.session.commit()
+    return created
+
 
 def create_catalog_item(
     name: str,

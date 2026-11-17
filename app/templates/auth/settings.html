@@ -70,6 +70,28 @@
                             </select>
                         </div>
                     </div>
+                    
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label small">Default Country (New Stores &amp; Payees)</label>
+                                <select class="form-select" name="default_country_code">
+                                    {% set user_cn = current_user.default_country_code or 'HU' %}
+                                    {% for cn in countries %}
+                                    <option value="{{ cn.code }}" {% if user_cn == cn.code %}selected{% endif %}>{{ cn.flag_emoji or '' }} {{ cn.code }} — {{ cn.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small">Default Currency (New Stores, Wallets &amp; Payees)</label>
+                                <select class="form-select" name="default_currency_code">
+                                    {% set user_cur = current_user.default_currency_code or 'HUF' %}
+                                    {% for cur in currencies %}
+                                    <option value="{{ cur.code }}" {% if user_cur == cur.code %}selected{% endif %}>{{ cur.code }} ({{ cur.symbol }}) — {{ cur.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+
 
                     <h2 class="h6 fw-bold text-secondary text-uppercase mb-3">Quick Capture Pending Rules</h2>
                     <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary mb-4 d-flex flex-column gap-2">

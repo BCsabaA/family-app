@@ -1,5 +1,6 @@
 """Shopping List routes (Stores, Aisle Routing, Unified Catalog, and In-Store Lists Workspace - v4.0.0)."""
 from flask import abort, flash, redirect, render_template, request, url_for
+from flask_login import current_user
 from app.blueprints.desktop.routes import POPULAR_ICONS
 from app.blueprints.shopping import shopping_bp
 from app.decorators import require_permission
@@ -35,6 +36,7 @@ from app.services.shopping_service import (
     update_shopping_list,
     update_shopping_list_item,
     update_store,
+    replace_store_aisles
 )
 from app.models.finance import Wallet
 from app.services.finance_service import sync_stores_to_payees
@@ -84,11 +86,11 @@ def add_store():
     try:
         code = request.form.get("code", "")
         name = request.form.get("name", "")
-        country_code = request.form.get("country_code", "")
-        currency_code = request.form.get("currency_code", "") or None
         city_or_address = request.form.get("city_or_address", "")
         color_code = request.form.get("color_code", "#0d6efd")
         icon_class = request.form.get("icon_class", "bi-shop")
+        country_code = request.form.get("country_code", "") or getattr(current_user, "default_country_code", "HU") or "HU"
+        currency_code = request.form.get("currency_code", "") or getattr(current_user, "default_currency_code", None)
 
         store = create_store(
             code=code,
@@ -162,12 +164,25 @@ def edit_store(store_id: int):
 @shopping_bp.route("/stores/<int:store_id>/aisle/save", methods=["POST"])
 @require_permission("shopping", "WRITE")
 def save_store_aisle(store_id: int):
-    """Add or update an aisle routing order for a category in a store."""
+    """Save store aisle routing (supports bulk ordered checkbox sequence or single category mapping)."""
     store = db.session.get(Store, store_id)
     if store is None:
         abort(404)
 
     try:
+        # New v8.3.0 bulk ordered sequence from checkbox wizard (comma-separated IDs in exact check order)
+        if "ordered_category_ids" in request.form:
+            raw_seq = request.form.get("ordered_category_ids", "").strip()
+            ordered_ids = [
+                int(part.strip())
+                for part in raw_seq.split(",")
+                if part.strip().isdigit()
+            ]
+            replace_store_aisles(store_id=store_id, ordered_category_ids=ordered_ids)
+            flash(f"Updated walk-through aisle order for '{store.name}' ({len(ordered_ids)} categories).", "success")
+            return redirect(url_for("shopping.index"))
+
+        # Legacy single-category fallback
         category_id = request.form.get("category_id", type=int)
         aisle_order = request.form.get("aisle_order", 100, type=int)
         aisle_label = request.form.get("aisle_label", "").strip() or None
@@ -186,6 +201,7 @@ def save_store_aisle(store_id: int):
         flash(f"Could not update aisle routing: {exc}", "danger")
 
     return redirect(url_for("shopping.index"))
+
 
 
 @shopping_bp.route("/stores/<int:store_id>/aisle/<int:category_id>/remove", methods=["POST"])

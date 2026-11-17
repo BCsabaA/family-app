@@ -171,18 +171,21 @@
                         </div>
                     </div>
                     <div class="row g-2 mb-3">
-                        <div class="col-6">
-                            <label class="form-label small">Country</label>
-                            <select class="form-select" name="country_code" required>
-                                {% for cn in countries %}<option value="{{ cn.code }}">{{ cn.code }} — {{ cn.name }}</option>{% endfor %}
-                            </select>
-                        </div>
-                        <div class="col-6">
-                            <label class="form-label small">Currency</label>
-                            <select class="form-select" name="currency_code" required>
-                                {% for cur in currencies %}<option value="{{ cur.code }}">{{ cur.code }} ({{ cur.symbol }})</option>{% endfor %}
-                            </select>
-                        </div>
+                     <div class="col-6">
+                         <label class="form-label small">Country</label>
+                         {% set def_cn = current_user.default_country_code or 'HU' %}
+                         <select class="form-select" name="country_code" required>
+                             {% for cn in countries %}<option value="{{ cn.code }}" {% if cn.code == def_cn %}selected{% endif %}>{{ cn.code }} — {{ cn.name }}</option>{% endfor %}
+                         </select>
+                     </div>
+                     <div class="col-6">
+                         <label class="form-label small">Currency</label>
+                         {% set def_cur = current_user.default_currency_code or 'HUF' %}
+                         <select class="form-select" name="currency_code" required>
+                             {% for cur in currencies %}<option value="{{ cur.code }}" {% if cur.code == def_cur %}selected{% endif %}>{{ cur.code }} ({{ cur.symbol }})</option>{% endfor %}
+                         </select>
+                     </div>
+
                     </div>
                     <div class="mb-3">
                         <label class="form-label small">City / Address</label>

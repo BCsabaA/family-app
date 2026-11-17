@@ -3,6 +3,9 @@
 {% block title %}Stores & Aisle Routing - family-app{% endblock %}
 
 {% block content %}
+{% set user_def_country = current_user.default_country_code or 'HU' %}
+{% set user_def_currency = current_user.default_currency_code or 'HUF' %}
+
 <div class="container-fluid py-4 px-3 px-lg-5">
     {% include "shopping/_nav.html" %}
 
@@ -14,7 +17,7 @@
             </div>
             <div>
                 <h1 class="h4 fw-bold mb-1">Stores &amp; Aisle Routing</h1>
-                <p class="small opacity-75 mb-0">Configure multi-country stores (currency, country) and custom category walk-through sequences</p>
+                <p class="small opacity-75 mb-0">Configure multi-country stores and interactive category walk-through sequences</p>
             </div>
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
@@ -40,16 +43,16 @@
                                     <h2 class="h5 fw-bold mb-0">{{ store.name }}</h2>
                                     <span class="badge bg-dark border border-secondary"><code>{{ store.code }}</code></span>
                                     {% if not store.is_active %}
-                                        <span class="badge bg-secondary">Inactive</span>
+                                    <span class="badge bg-secondary">Inactive</span>
                                     {% endif %}
                                 </div>
                                 <div class="small opacity-75 mt-1">
                                     {% if store.country %}
-                                        <span class="me-2">{{ store.country.flag_emoji or '' }} {{ store.country.name }}</span>
+                                    <span class="me-2">{{ store.country.flag_emoji or '' }} {{ store.country.name }}</span>
                                     {% endif %}
                                     <span class="badge bg-secondary">Currency: {{ store.currency_code }}</span>
                                     {% if store.city_or_address %}
-                                        <span class="ms-2"><i class="bi bi-geo-alt me-1"></i>{{ store.city_or_address }}</span>
+                                    <span class="ms-2"><i class="bi bi-geo-alt me-1"></i>{{ store.city_or_address }}</span>
                                     {% endif %}
                                 </div>
                             </div>
@@ -63,10 +66,10 @@
                     <div class="mb-3">
                         <div class="d-flex align-items-center justify-content-between mb-2">
                             <h3 class="small text-uppercase opacity-75 fw-bold mb-0">
-                                <i class="bi bi-signpost-split me-1 text-info"></i>Walk-Through Aisle Order
+                                <i class="bi bi-signpost-split me-1 text-info"></i>Walk-Through Aisle Order ({{ store.store_categories|length }})
                             </h3>
                             <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" data-bs-toggle="modal" data-bs-target="#aisleModal-{{ store.id }}">
-                                <i class="bi bi-plus"></i> Map Category
+                                <i class="bi bi-list-ol me-1"></i> Map Category Aisles
                             </button>
                         </div>
 
@@ -79,7 +82,7 @@
                                     <i class="bi bi-tag-fill me-1"></i>{{ sc.category.name }}
                                 </span>
                                 {% if sc.aisle_label %}
-                                    <code class="small opacity-75">({{ sc.aisle_label }})</code>
+                                <code class="small opacity-75">({{ sc.aisle_label }})</code>
                                 {% endif %}
                                 <form method="POST" action="{{ url_for('shopping.remove_store_aisle', store_id=store.id, category_id=sc.category_id) }}" class="m-0 d-inline">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -91,7 +94,7 @@
                             {% endfor %}
                         </div>
                         {% else %}
-                        <p class="small opacity-50 mb-0">No aisle routing mapped yet. Click "Map Category" to define the store walk-through order.</p>
+                        <p class="small opacity-50 mb-0">No aisle routing mapped yet. Click "Map Category Aisles" to tick categories in your walk-through order.</p>
                         {% endif %}
                     </div>
                 </div>
@@ -99,7 +102,7 @@
         </div>
         {% else %}
         <div class="col-12 text-center py-5 glass-panel rounded-4 opacity-75">
-            No stores configured yet. Click "New Store" to set up your first store (e.g. Auchan HU, Auchan RO).
+            No stores configured yet. Click "New Store" to set up your first store.
         </div>
         {% endfor %}
     </div>
@@ -109,7 +112,7 @@
 <!-- TOP-LEVEL MODALS                                                      -->
 <!-- ===================================================================== -->
 
-<!-- Add Store Modal -->
+<!-- Add Store Modal (Pre-filled with User's Default Country & Currency in v8.3.0) -->
 <div class="modal fade" id="addStoreModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
@@ -123,11 +126,11 @@
                     <div class="row g-2 mb-3">
                         <div class="col-8">
                             <label class="form-label small">Store Name</label>
-                            <input type="text" class="form-control" name="name" required maxlength="120" placeholder="e.g. Auchan România">
+                            <input type="text" class="form-control" name="name" required maxlength="120" placeholder="e.g. Lidl">
                         </div>
                         <div class="col-4">
                             <label class="form-label small">Short Code</label>
-                            <input type="text" class="form-control" name="code" required maxlength="32" placeholder="e.g. AUCHAN-RO">
+                            <input type="text" class="form-control" name="code" required maxlength="32" placeholder="e.g. LIDL-HU">
                         </div>
                     </div>
                     <div class="row g-2 mb-3">
@@ -135,23 +138,23 @@
                             <label class="form-label small">Country</label>
                             <select class="form-select" name="country_code" required>
                                 {% for cnt in countries %}
-                                    <option value="{{ cnt.code }}">{{ cnt.flag_emoji or '' }} {{ cnt.name }} ({{ cnt.default_currency_code }})</option>
+                                <option value="{{ cnt.code }}" {% if cnt.code == user_def_country %}selected{% endif %}>{{ cnt.flag_emoji or '' }} {{ cnt.name }} ({{ cnt.default_currency_code }})</option>
                                 {% endfor %}
                             </select>
                         </div>
                         <div class="col-6">
-                            <label class="form-label small">Currency Override <span class="opacity-50">(optional)</span></label>
+                            <label class="form-label small">Currency</label>
                             <select class="form-select" name="currency_code">
                                 <option value="">— Use Country Default —</option>
                                 {% for curr in currencies %}
-                                    <option value="{{ curr.code }}">{{ curr.code }} ({{ curr.symbol }})</option>
+                                <option value="{{ curr.code }}" {% if curr.code == user_def_currency %}selected{% endif %}>{{ curr.code }} ({{ curr.symbol }})</option>
                                 {% endfor %}
                             </select>
                         </div>
                     </div>
                     <div class="mb-3">
                         <label class="form-label small">City / Address / Region <span class="opacity-50">(optional)</span></label>
-                        <input type="text" class="form-control" name="city_or_address" maxlength="255" placeholder="e.g. Oradea">
+                        <input type="text" class="form-control" name="city_or_address" maxlength="255" placeholder="e.g. Budapest">
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-8">
@@ -173,7 +176,8 @@
     </div>
 </div>
 
-<!-- Per-Store Edit & Aisle Routing Modals -->
+<!-- Per-Store Edit & Interactive Checkbox Aisle Routing Modals -->
+{% set sorted_categories = categories | sort(attribute='name') %}
 {% for store in stores %}
 <!-- Edit Store Modal -->
 <div class="modal fade" id="editStoreModal-{{ store.id }}" tabindex="-1" aria-hidden="true">
@@ -195,7 +199,7 @@
                             <label class="form-label small">Country</label>
                             <select class="form-select" name="country_code" required>
                                 {% for cnt in countries %}
-                                    <option value="{{ cnt.code }}" {% if store.country_code == cnt.code %}selected{% endif %}>{{ cnt.flag_emoji or '' }} {{ cnt.name }}</option>
+                                <option value="{{ cnt.code }}" {% if store.country_code == cnt.code %}selected{% endif %}>{{ cnt.flag_emoji or '' }} {{ cnt.name }}</option>
                                 {% endfor %}
                             </select>
                         </div>
@@ -203,7 +207,7 @@
                             <label class="form-label small">Currency</label>
                             <select class="form-select" name="currency_code" required>
                                 {% for curr in currencies %}
-                                    <option value="{{ curr.code }}" {% if store.currency_code == curr.code %}selected{% endif %}>{{ curr.code }} ({{ curr.symbol }})</option>
+                                <option value="{{ curr.code }}" {% if store.currency_code == curr.code %}selected{% endif %}>{{ curr.code }} ({{ curr.symbol }})</option>
                                 {% endfor %}
                             </select>
                         </div>
@@ -237,45 +241,167 @@
     </div>
 </div>
 
-<!-- Map Category Aisle Modal -->
-<div class="modal fade" id="aisleModal-{{ store.id }}" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+<!-- Interactive Checkbox Aisle Mapping Modal (v8.3.0) -->
+{% set current_ordered_ids = store.store_categories | sort(attribute='aisle_order') | map(attribute='category_id') | list %}
+<div class="modal fade aisle-wizard-modal" id="aisleModal-{{ store.id }}" data-store-id="{{ store.id }}" data-initial-order="{{ current_ordered_ids | join(',') }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content glass-panel border-secondary">
             <div class="modal-header border-secondary">
-                <h5 class="modal-title"><i class="bi bi-signpost-split me-2 text-info"></i>Map Category Aisle: {{ store.name }}</h5>
+                <div>
+                    <h5 class="modal-title"><i class="bi bi-signpost-split me-2 text-info"></i>Map Category Aisles: {{ store.name }}</h5>
+                    <p class="small opacity-75 mb-0">Tick categories in the exact walk-through order. Unchecking a category automatically renumbers the rest.</p>
+                </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form method="POST" action="{{ url_for('shopping.save_store_aisle', store_id=store.id) }}">
                 <div class="modal-body">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <div class="mb-3">
-                        <label class="form-label small">Product Category</label>
-                        <select class="form-select" name="category_id" required>
-                            <option value="">— Choose category —</option>
-                            {% for cat in categories %}
-                                <option value="{{ cat.id }}">{{ cat.name }}</option>
-                            {% endfor %}
-                        </select>
+                    <input type="hidden" name="ordered_category_ids" id="aisleOrderInput-{{ store.id }}" value="{{ current_ordered_ids | join(',') }}">
+
+                    <!-- One-Time Copy from Another Store Toolbar -->
+                    <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <div class="d-flex align-items-center gap-2 flex-grow-1">
+                            <i class="bi bi-files text-warning"></i>
+                            <span class="small fw-semibold">Copy Aisle Order from Store:</span>
+                            <select class="form-select form-select-sm w-auto flex-grow-1" id="copySourceStore-{{ store.id }}">
+                                <option value="">— Choose store to copy from —</option>
+                                {% for other in stores if other.id != store.id %}
+                                {% set other_ids = other.store_categories | sort(attribute='aisle_order') | map(attribute='category_id') | list %}
+                                <option value="{{ other_ids | join(',') }}">{{ other.name }} ({{ other_ids|length }} categories)</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-sm btn-outline-warning fw-semibold" onclick="copyStoreAisles({{ store.id }})">
+                                <i class="bi bi-clipboard-check me-1"></i> Copy Order
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="clearAllStoreAisles({{ store.id }})" title="Uncheck All">
+                                Clear All
+                            </button>
+                        </div>
                     </div>
-                    <div class="row g-2 mb-3">
-                        <div class="col-6">
-                            <label class="form-label small">Aisle Order (Sequence)</label>
-                            <input type="number" class="form-control" name="aisle_order" value="10" required min="1" placeholder="e.g. 10, 20, 30">
-                        </div>
-                        <div class="col-6">
-                            <label class="form-label small">Aisle Label <span class="opacity-50">(optional)</span></label>
-                            <input type="text" class="form-control" name="aisle_label" maxlength="64" placeholder="e.g. Folyosó 4">
-                        </div>
+
+                    <!-- Alphabetical Checkable Category List with Live Sequence Badges -->
+                    <div class="list-group rounded-3 border border-secondary overflow-auto" style="max-height: 360px;" id="aisleCatList-{{ store.id }}">
+                        {% for cat in sorted_categories %}
+                        {% set is_checked = cat.id in current_ordered_ids %}
+                        {% set init_pos = (current_ordered_ids.index(cat.id) + 1) if is_checked else '' %}
+                        <label class="list-group-item list-group-item-action bg-dark bg-opacity-75 text-light border-secondary d-flex align-items-center justify-content-between py-2 px-3" style="cursor: pointer;">
+                            <div class="d-flex align-items-center gap-3">
+                                <input class="form-check-input m-0 aisle-cat-checkbox"
+                                       type="checkbox"
+                                       value="{{ cat.id }}"
+                                       data-store-id="{{ store.id }}"
+                                       data-cat-id="{{ cat.id }}"
+                                       {% if is_checked %}checked{% endif %}
+                                       onchange="toggleAisleCategory({{ store.id }}, {{ cat.id }}, this.checked)">
+                                <span class="fw-semibold" style="color: {{ cat.color_code or '#f8fafc' }};">
+                                    <i class="bi bi-tag-fill me-1"></i>{{ cat.name }}
+                                </span>
+                            </div>
+                            <span class="badge rounded-pill {% if is_checked %}bg-info text-dark fw-bold{% else %}bg-secondary d-none{% endif %} aisle-seq-badge"
+                                  id="aisleBadge-{{ store.id }}-{{ cat.id }}"
+                                  style="min-width: 34px; font-size: 0.8rem;">
+                                {% if is_checked %}#{{ init_pos }}{% endif %}
+                            </span>
+                        </label>
+                        {% else %}
+                        <div class="p-3 text-center small opacity-75">No inventory categories defined yet.</div>
+                        {% endfor %}
                     </div>
                 </div>
-                <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-info text-dark fw-semibold">Save Aisle Mapping</button>
+                <div class="modal-footer border-secondary d-flex justify-content-between">
+                    <span class="small opacity-75" id="aisleSummaryCount-{{ store.id }}">{{ current_ordered_ids|length }} categories selected</span>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-sm btn-info text-dark fw-bold px-3">Save Aisle Sequence</button>
+                    </div>
                 </div>
             </form>
         </div>
     </div>
 </div>
 {% endfor %}
-{% endblock %}
 
+<script>
+// Store per-store ordered array of selected category IDs
+const storeAisleOrders = {};
+
+function initStoreAisleOrders() {
+    document.querySelectorAll('.aisle-wizard-modal').forEach(function(modalEl) {
+        const storeId = parseInt(modalEl.getAttribute('data-store-id'), 10);
+        const raw = (modalEl.getAttribute('data-initial-order') || '').trim();
+        storeAisleOrders[storeId] = raw
+            ? raw.split(',').map(function(x) { return parseInt(x, 10); }).filter(Boolean)
+            : [];
+        renderStoreAisleSequence(storeId);
+    });
+}
+
+function renderStoreAisleSequence(storeId) {
+    const seq = storeAisleOrders[storeId] || [];
+    const hiddenInput = document.getElementById('aisleOrderInput-' + storeId);
+    if (hiddenInput) {
+        hiddenInput.value = seq.join(',');
+    }
+
+    const listEl = document.getElementById('aisleCatList-' + storeId);
+    if (listEl) {
+        listEl.querySelectorAll('.aisle-cat-checkbox').forEach(function(cb) {
+            const catId = parseInt(cb.getAttribute('data-cat-id'), 10);
+            const idx = seq.indexOf(catId);
+            const badge = document.getElementById('aisleBadge-' + storeId + '-' + catId);
+            if (idx !== -1) {
+                cb.checked = true;
+                if (badge) {
+                    badge.textContent = '#' + (idx + 1);
+                    badge.classList.remove('d-none', 'bg-secondary');
+                    badge.classList.add('bg-info', 'text-dark', 'fw-bold');
+                }
+            } else {
+                cb.checked = false;
+                if (badge) {
+                    badge.textContent = '';
+                    badge.classList.add('d-none');
+                }
+            }
+        });
+    }
+
+    const summaryEl = document.getElementById('aisleSummaryCount-' + storeId);
+    if (summaryEl) {
+        summaryEl.textContent = seq.length + ' categories selected';
+    }
+}
+
+function toggleAisleCategory(storeId, catId, isChecked) {
+    if (!storeAisleOrders[storeId]) storeAisleOrders[storeId] = [];
+    const seq = storeAisleOrders[storeId];
+    const existingIdx = seq.indexOf(catId);
+
+    if (isChecked && existingIdx === -1) {
+        seq.push(catId);
+    } else if (!isChecked && existingIdx !== -1) {
+        seq.splice(existingIdx, 1);
+    }
+    renderStoreAisleSequence(storeId);
+}
+
+function copyStoreAisles(targetStoreId) {
+    const selectEl = document.getElementById('copySourceStore-' + targetStoreId);
+    if (!selectEl) return;
+    const rawSeq = (selectEl.value || '').trim();
+    storeAisleOrders[targetStoreId] = rawSeq
+        ? rawSeq.split(',').map(function(x) { return parseInt(x, 10); }).filter(Boolean)
+        : [];
+    renderStoreAisleSequence(targetStoreId);
+}
+
+function clearAllStoreAisles(storeId) {
+    storeAisleOrders[storeId] = [];
+    renderStoreAisleSequence(storeId);
+}
+
+document.addEventListener('DOMContentLoaded', initStoreAisleOrders);
+</script>
+{% endblock %}

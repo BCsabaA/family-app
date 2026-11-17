@@ -1698,10 +1698,11 @@ def quick_create_entity():
             if existing:
                 return jsonify({"status": "ok", "id": existing.id, "label": f"{existing.name} ({existing.currency_code})"}), 200
 
-            default_curr = db.session.get(Currency, "HUF") or db.session.scalar(db.select(Currency))
-            curr_code = default_curr.code if default_curr else "HUF"
+            pref_curr = getattr(current_user, "default_currency_code", None) or "HUF"
+            default_curr = db.session.get(Currency, pref_curr) or db.session.get(Currency, "HUF") or db.session.scalar(db.select(Currency))
+            curr_code = default_curr.code if default_curr else pref_curr
             if not default_curr:
-                db.session.add(Currency(code="HUF", name="Hungarian Forint", symbol="Ft", is_active=True))
+                db.session.add(Currency(code=curr_code, name=curr_code, symbol=curr_code, is_active=True))
                 db.session.flush()
 
             wallet = Wallet(
@@ -1716,6 +1717,7 @@ def quick_create_entity():
             db.session.add(wallet)
             db.session.commit()
             return jsonify({"status": "ok", "id": wallet.id, "label": f"{wallet.name} ({wallet.currency_code})"}), 200
+
 
         elif entity_type == "shopping_list":
             existing = db.session.scalar(
@@ -1801,20 +1803,21 @@ def quick_create_entity():
                 code = f"{base_code[:6]}{suffix}"
                 suffix += 1
 
-            default_curr = db.session.get(Currency, "HUF")
-            if not default_curr:
-                db.session.add(Currency(code="HUF", name="Hungarian Forint", symbol="Ft", is_active=True))
+            curr_code = getattr(current_user, "default_currency_code", None) or "HUF"
+            cn_code = getattr(current_user, "default_country_code", None) or "HU"
+
+            if not db.session.get(Currency, curr_code):
+                db.session.add(Currency(code=curr_code, name=curr_code, symbol=curr_code, is_active=True))
                 db.session.flush()
-            default_cn = db.session.get(Country, "HU")
-            if not default_cn:
-                db.session.add(Country(code="HU", name="Hungary", default_currency_code="HUF", is_active=True))
+            if not db.session.get(Country, cn_code):
+                db.session.add(Country(code=cn_code, name=cn_code, default_currency_code=curr_code, is_active=True))
                 db.session.flush()
 
             store = Store(
                 code=code[:32],
                 name=raw_name[:120],
-                country_code="HU",
-                currency_code="HUF",
+                country_code=cn_code,
+                currency_code=curr_code,
                 is_active=True,
                 created_by_id=current_user.id,
             )
@@ -1831,6 +1834,7 @@ def quick_create_entity():
             )
             db.session.commit()
             return jsonify({"status": "ok", "id": store.id, "label": f"[{store.code}] {store.name}"}), 200
+
 
         elif entity_type == "tag":
             slug = slugify_tag(raw_name)

@@ -1,16 +1,5 @@
 {#
-  Reusable Searchable Select Component with Contains Filtering & Inline '+' Quick Creation (v8.1.0)
-  Parameters:
-    - widget_id: Unique HTML ID prefix for this instance (e.g. 'qcc_shopping_item')
-    - field_name: Hidden input name submitted to server (e.g. 'item_id')
-    - options: List of dicts [{'id': 1, 'label': 'Milk (l) — [Dairy]'}, ...]
-    - selected_id: Initial selected ID
-    - selected_label: Initial display text when selected_id is set
-    - placeholder: Input placeholder when empty
-    - entity_type: Target model key for quick creation ('item', 'project', 'wallet', 'shopping_list', 'payee', 'tag', 'bin', 'store', etc.)
-    - allow_empty: Whether clearing the input submits empty value ''
-    - input_name: Optional name attribute for the visible text input (e.g. 'item_name' fallback)
-    - required: Whether the visible input is required before form submission
+  Reusable Searchable Select Component with Contains Filtering, Inline '+' Quick Creation & Auto Stacking Context Elevation (v8.3.0)
 #}
 {% macro render_searchable_select(widget_id, field_name, options, selected_id=None, selected_label='', placeholder='Select or type...', entity_type='', allow_empty=True, input_name='', required=False) %}
 <div class="searchable-select-widget position-relative" id="{{ widget_id }}_container" data-entity-type="{{ entity_type }}" data-allow-empty="{{ '1' if allow_empty else '0' }}">
@@ -51,7 +40,7 @@
 
     <ul class="dropdown-menu dropdown-menu-dark w-100 shadow-lg border-secondary py-1 mt-1 searchable-select-menu"
         id="{{ widget_id }}_menu"
-        style="max-height: 220px; overflow-y: auto; z-index: 1060;">
+        style="max-height: 220px; overflow-y: auto; z-index: 2000; position: absolute;">
         {% if allow_empty %}
         <li class="searchable-select-empty-opt">
             <button type="button" class="dropdown-item small opacity-75 py-1 px-2" onclick="chooseSearchableOption('{{ widget_id }}', '', '')">
@@ -76,14 +65,50 @@
 {% endmacro %}
 
 {% macro render_searchable_select_scripts() %}
+<style>
+.searchable-select-elevated {
+    position: relative !important;
+    z-index: 1085 !important;
+}
+</style>
 <script>
 if (!window.__searchableSelectInitialized) {
     window.__searchableSelectInitialized = true;
+
+    window._resetAllSearchableElevations = function() {
+        document.querySelectorAll('.searchable-select-elevated').forEach(function(el) {
+            el.classList.remove('searchable-select-elevated');
+        });
+    };
+
+    window._elevateSearchableWidget = function(widgetId) {
+        _resetAllSearchableElevations();
+        const container = document.getElementById(widgetId + '_container');
+        if (!container) return;
+        let curr = container;
+        while (curr && curr !== document.body) {
+            if (
+                curr.classList.contains('searchable-select-widget') ||
+                curr.classList.contains('glass-panel') ||
+                curr.classList.contains('card') ||
+                curr.classList.contains('row') ||
+                curr.className.indexOf('col-') !== -1 ||
+                curr.tagName === 'FORM' ||
+                curr.tagName === 'TR' ||
+                curr.tagName === 'TD'
+            ) {
+                curr.classList.add('searchable-select-elevated');
+            }
+            if (curr.classList.contains('modal')) break;
+            curr = curr.parentElement;
+        }
+    };
 
     window.openSearchableDropdown = function(widgetId) {
         document.querySelectorAll('.searchable-select-menu.show').forEach(function(m) {
             if (m.id !== widgetId + '_menu') m.classList.remove('show');
         });
+        _elevateSearchableWidget(widgetId);
         const menu = document.getElementById(widgetId + '_menu');
         if (menu) {
             menu.classList.add('show');
@@ -100,6 +125,7 @@ if (!window.__searchableSelectInitialized) {
         const noMatch = document.getElementById(widgetId + '_no_match');
         if (!input || !menu) return;
 
+        _elevateSearchableWidget(widgetId);
         menu.classList.add('show');
         const query = input.value.trim().toLowerCase();
         const items = menu.querySelectorAll('.searchable-select-option');
@@ -159,6 +185,7 @@ if (!window.__searchableSelectInitialized) {
             if (idVal || labelVal) clearBtn.classList.remove('d-none');
             else clearBtn.classList.add('d-none');
         }
+        _resetAllSearchableElevations();
     };
 
     window.clearSearchableSelect = function(widgetId) {
@@ -230,6 +257,7 @@ if (!window.__searchableSelectInitialized) {
             document.querySelectorAll('.searchable-select-menu.show').forEach(function(m) {
                 m.classList.remove('show');
             });
+            _resetAllSearchableElevations();
         }
     });
 }
