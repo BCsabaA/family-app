@@ -1,10 +1,22 @@
 {% extends "base.html" %}
-
 {% from "components/_attachment_modal.html" import render_attachment_button, render_attachment_modal %}
+{% from "components/_searchable_select.html" import render_searchable_select, render_searchable_select_scripts %}
 
 {% block title %}Transactions &amp; Splits — family-app{% endblock %}
 
 {% block content %}
+{% set wallet_opts = [] %}
+{% for w in wallets %}
+    {% set _ = wallet_opts.append({'id': w.id, 'label': w.name ~ ' (' ~ w.currency_code ~ ')'}) %}
+{% endfor %}
+
+{% set payee_opts = [] %}
+{% for p in payees %}
+    {% set _ = payee_opts.append({'id': p.id, 'label': p.name}) %}
+{% endfor %}
+
+{% set def_wallet_label = (current_user.default_wallet.name ~ ' (' ~ current_user.default_wallet.currency_code ~ ')') if current_user.default_wallet else '' %}
+
 <div class="container-fluid py-4 px-3 px-lg-5">
     {% include "finance/_nav.html" %}
 
@@ -26,7 +38,7 @@
         </div>
     </div>
 
-    <!-- Quick Entry Bar Widget -->
+    <!-- Quick Entry Bar Widget (with Searchable Select Wallet) -->
     <div class="glass-panel rounded-4 p-3 mb-4 border border-info">
         <form method="POST" action="{{ url_for('finance.quick_add_transaction') }}" class="row g-2 align-items-center">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -44,12 +56,16 @@
                 <input type="number" step="0.01" min="0" name="total_amount" class="form-control form-control-sm" placeholder="Amount..." required>
             </div>
             <div class="col-sm-4 col-lg-3">
-                <select name="source_wallet_id" class="form-select form-select-sm">
-                    <option value="">— Select Wallet (Default) —</option>
-                    {% for w in wallets %}
-                        <option value="{{ w.id }}">{{ w.name }} ({{ w.currency_code }})</option>
-                    {% endfor %}
-                </select>
+                {{ render_searchable_select(
+                    'fin_quick_wallet',
+                    'source_wallet_id',
+                    wallet_opts,
+                    selected_id=current_user.default_wallet_id,
+                    selected_label=def_wallet_label,
+                    placeholder='Wallet (type or + add)...',
+                    entity_type='wallet',
+                    allow_empty=True
+                ) }}
             </div>
             <div class="col-auto">
                 <button type="submit" class="btn btn-sm btn-success px-3 fw-semibold">
@@ -66,7 +82,7 @@
                 <select name="wallet_id" class="form-select form-select-sm">
                     <option value="">All Wallets</option>
                     {% for w in wallets %}
-                        <option value="{{ w.id }}" {% if selected_wallet_id == w.id %}selected{% endif %}>{{ w.name }}</option>
+                    <option value="{{ w.id }}" {% if selected_wallet_id == w.id %}selected{% endif %}>{{ w.name }}</option>
                     {% endfor %}
                 </select>
             </div>
@@ -74,7 +90,7 @@
                 <select name="category_id" class="form-select form-select-sm">
                     <option value="">All Categories</option>
                     {% for cat in categories %}
-                        <option value="{{ cat.id }}" {% if selected_category_id == cat.id %}selected{% endif %}>{{ cat.name }}</option>
+                    <option value="{{ cat.id }}" {% if selected_category_id == cat.id %}selected{% endif %}>{{ cat.name }}</option>
                     {% endfor %}
                 </select>
             </div>
@@ -82,7 +98,7 @@
                 <select name="payee_id" class="form-select form-select-sm">
                     <option value="">All Payees</option>
                     {% for p in payees %}
-                        <option value="{{ p.id }}" {% if selected_payee_id == p.id %}selected{% endif %}>{{ p.name }}</option>
+                    <option value="{{ p.id }}" {% if selected_payee_id == p.id %}selected{% endif %}>{{ p.name }}</option>
                     {% endfor %}
                 </select>
             </div>
@@ -123,47 +139,47 @@
                         <td><code>{{ txn.transaction_date }}</code></td>
                         <td>
                             {% if txn.transaction_type == 'EXPENSE' %}
-                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Expense</span>
+                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Expense</span>
                             {% elif txn.transaction_type == 'INCOME' %}
-                                <span class="badge bg-success-subtle text-success border border-success-subtle">Income</span>
+                            <span class="badge bg-success-subtle text-success border border-success-subtle">Income</span>
                             {% else %}
-                                <span class="badge bg-info-subtle text-info border border-info-subtle">Transfer</span>
+                            <span class="badge bg-info-subtle text-info border border-info-subtle">Transfer</span>
                             {% endif %}
                             {% if txn.is_pending_review %}
-                                <span class="badge bg-warning text-dark" title="Quick entry pending review">⚠️ Pending</span>
+                            <span class="badge bg-warning text-dark" title="Quick entry pending review">⚠️ Pending</span>
                             {% endif %}
                         </td>
                         <td>
                             <div class="fw-semibold">
                                 {% if txn.payee %}
-                                    {{ txn.payee.name }}
+                                {{ txn.payee.name }}
                                 {% elif txn.transaction_type == 'TRANSFER' %}
-                                    {{ txn.source_wallet.name if txn.source_wallet else '?' }} &rarr; {{ txn.target_wallet.name if txn.target_wallet else '?' }}
+                                {{ txn.source_wallet.name if txn.source_wallet else '?' }} &rarr; {{ txn.target_wallet.name if txn.target_wallet else '?' }}
                                 {% elif txn.transaction_type == 'INCOME' %}
-                                    &rarr; {{ txn.target_wallet.name if txn.target_wallet else '?' }}
+                                &rarr; {{ txn.target_wallet.name if txn.target_wallet else '?' }}
                                 {% else %}
-                                    {{ txn.source_wallet.name if txn.source_wallet else '?' }}
+                                {{ txn.source_wallet.name if txn.source_wallet else '?' }}
                                 {% endif %}
                             </div>
                             {% if txn.description %}
-                                <div class="small opacity-75">{{ txn.description }}</div>
+                            <div class="small opacity-75">{{ txn.description }}</div>
                             {% endif %}
                         </td>
                         <td>
                             {% if txn.splits %}
-                                <div class="d-flex flex-column gap-1">
-                                    {% for sp in txn.splits %}
-                                    <div class="d-flex align-items-center gap-2 small">
-                                        <span class="badge" style="background-color: {{ sp.category.color_code }}; font-size: 0.65rem;">
-                                            {{ sp.category.name }}
-                                        </span>
-                                        <strong>{{ sp.amount }}</strong>
-                                        {% if sp.description %}<span class="opacity-50">({{ sp.description }})</span>{% endif %}
-                                    </div>
-                                    {% endfor %}
+                            <div class="d-flex flex-column gap-1">
+                                {% for sp in txn.splits %}
+                                <div class="d-flex align-items-center gap-2 small">
+                                    <span class="badge" style="background-color: {{ sp.category.color_code }}; font-size: 0.65rem;">
+                                        {{ sp.category.name }}
+                                    </span>
+                                    <strong>{{ sp.amount }}</strong>
+                                    {% if sp.description %}<span class="opacity-50">({{ sp.description }})</span>{% endif %}
                                 </div>
+                                {% endfor %}
+                            </div>
                             {% else %}
-                                <span class="small opacity-50">Uncategorized</span>
+                            <span class="small opacity-50">Uncategorized</span>
                             {% endif %}
                         </td>
                         <td>
@@ -171,7 +187,7 @@
                                 {% if txn.transaction_type == 'EXPENSE' %}-{% elif txn.transaction_type == 'INCOME' %}+{% endif %}{{ "{:,.2f}".format(txn.total_amount) }} <code>{{ txn.currency_code }}</code>
                             </strong>
                             {% if txn.wallet_amount and txn.wallet_amount != txn.total_amount %}
-                                <div class="small opacity-50">Wallet: {{ txn.wallet_amount }}</div>
+                            <div class="small opacity-50">Wallet: {{ txn.wallet_amount }}</div>
                             {% endif %}
                         </td>
                         <td class="text-end">
@@ -201,7 +217,7 @@
     </section>
 </div>
 
-<!-- Detailed Transaction Modal -->
+<!-- Detailed Transaction Modal (Upgraded with Searchable Select in v8.4.0) -->
 <div class="modal fade" id="addTransactionModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
@@ -210,7 +226,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form method="POST" action="{{ url_for('finance.add_transaction_detailed') }}" id="detailedTxnForm">
-                <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
+                <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
                     <div class="row g-3 mb-3">
@@ -228,11 +244,11 @@
                         </div>
                         <div class="col-md-4">
                             <label class="form-label small">Currency</label>
+                            {% set user_cur = current_user.default_currency_code or 'HUF' %}
                             <select class="form-select" name="currency_code" required>
-                                <option value="HUF" selected>HUF</option>
-                                <option value="RON">RON</option>
-                                <option value="EUR">EUR</option>
-                                <option value="USD">USD</option>
+                                {% for curr in ['HUF', 'RON', 'EUR', 'USD'] %}
+                                <option value="{{ curr }}" {% if curr == user_cur %}selected{% endif %}>{{ curr }}</option>
+                                {% endfor %}
                             </select>
                         </div>
                     </div>
@@ -240,30 +256,42 @@
                     <div class="row g-3 mb-3">
                         <div class="col-md-6" id="sourceWalletDiv">
                             <label class="form-label small">Source Wallet (Forrás zseb)</label>
-                            <select class="form-select" name="source_wallet_id">
-                                <option value="">— Choose source wallet —</option>
-                                {% for w in wallets %}
-                                    <option value="{{ w.id }}">{{ w.name }} ({{ w.currency_code }})</option>
-                                {% endfor %}
-                            </select>
+                            {{ render_searchable_select(
+                                'add_txn_source_wallet',
+                                'source_wallet_id',
+                                wallet_opts,
+                                selected_id=current_user.default_wallet_id,
+                                selected_label=def_wallet_label,
+                                placeholder='Search source wallet or + add...',
+                                entity_type='wallet',
+                                allow_empty=True
+                            ) }}
                         </div>
                         <div class="col-md-6" id="targetWalletDiv" style="display: none;">
                             <label class="form-label small">Target Wallet (Cél zseb)</label>
-                            <select class="form-select" name="target_wallet_id">
-                                <option value="">— Choose target wallet —</option>
-                                {% for w in wallets %}
-                                    <option value="{{ w.id }}">{{ w.name }} ({{ w.currency_code }})</option>
-                                {% endfor %}
-                            </select>
+                            {{ render_searchable_select(
+                                'add_txn_target_wallet',
+                                'target_wallet_id',
+                                wallet_opts,
+                                selected_id=None,
+                                selected_label='',
+                                placeholder='Search target wallet or + add...',
+                                entity_type='wallet',
+                                allow_empty=True
+                            ) }}
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small">Payee / Merchant / Employer</label>
-                            <select class="form-select" name="payee_id">
-                                <option value="">— None —</option>
-                                {% for p in payees %}
-                                    <option value="{{ p.id }}">{{ p.name }} ({{ p.category_type }})</option>
-                                {% endfor %}
-                            </select>
+                            {{ render_searchable_select(
+                                'add_txn_payee',
+                                'payee_id',
+                                payee_opts,
+                                selected_id=current_user.default_payee_id,
+                                selected_label=current_user.default_payee.name if current_user.default_payee else '',
+                                placeholder='Search payee or + add...',
+                                entity_type='payee',
+                                allow_empty=True
+                            ) }}
                         </div>
                     </div>
 
@@ -292,7 +320,7 @@
                                     <select class="form-select form-select-sm" name="split_category_id">
                                         <option value="">— Choose Category —</option>
                                         {% for cat in categories %}
-                                            <option value="{{ cat.id }}">{{ cat.name }} ({{ cat.type }})</option>
+                                        <option value="{{ cat.id }}">{{ cat.name }} ({{ cat.type }})</option>
                                         {% endfor %}
                                     </select>
                                 </div>
@@ -320,18 +348,18 @@
     </div>
 </div>
 
-<!-- Edit Transaction Modals -->
+<!-- Edit Transaction Modals & Attachment Modals -->
 {% for txn in transactions %}
+{{ render_attachment_modal('transaction', txn.id, 'Transaction #' ~ txn.id ~ ' (' ~ txn.total_amount ~ ' ' ~ txn.currency_code ~ ')') }}
 <div class="modal fade" id="editTxnModal{{ txn.id }}" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
-            {{ render_attachment_modal('transaction', txn.id, 'Transaction #' ~ txn.id ~ ' (' ~ txn.total_amount ~ ' ' ~ txn.currency_code ~ ')') }}
             <div class="modal-header border-secondary">
                 <h5 class="modal-title"><i class="bi bi-pencil-square me-2 text-primary"></i>Edit Transaction #{{ txn.id }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form method="POST" action="{{ url_for('finance.edit_transaction', txn_id=txn.id) }}">
-                <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
+                <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
                     <div class="row g-3 mb-3">
@@ -351,7 +379,7 @@
                             <label class="form-label small">Currency</label>
                             <select class="form-select" name="currency_code" required>
                                 {% for curr in ['HUF', 'RON', 'EUR', 'USD'] %}
-                                    <option value="{{ curr }}" {% if curr == txn.currency_code %}selected{% endif %}>{{ curr }}</option>
+                                <option value="{{ curr }}" {% if curr == txn.currency_code %}selected{% endif %}>{{ curr }}</option>
                                 {% endfor %}
                             </select>
                         </div>
@@ -360,33 +388,45 @@
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">
                             <label class="form-label small">Source Wallet</label>
-                            <select class="form-select" name="source_wallet_id">
-                                <option value="">— None —</option>
-                                {% for w in wallets %}
-                                    <option value="{{ w.id }}" {% if txn.source_wallet_id == w.id %}selected{% endif %}>{{ w.name }}</option>
-                                {% endfor %}
-                            </select>
+                            {{ render_searchable_select(
+                                'edit_txn_src_wallet_' ~ txn.id,
+                                'source_wallet_id',
+                                wallet_opts,
+                                selected_id=txn.source_wallet_id,
+                                selected_label=(txn.source_wallet.name ~ ' (' ~ txn.source_wallet.currency_code ~ ')') if txn.source_wallet else '',
+                                placeholder='Search source wallet...',
+                                entity_type='wallet',
+                                allow_empty=True
+                            ) }}
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small">Target Wallet</label>
-                            <select class="form-select" name="target_wallet_id">
-                                <option value="">— None —</option>
-                                {% for w in wallets %}
-                                    <option value="{{ w.id }}" {% if txn.target_wallet_id == w.id %}selected{% endif %}>{{ w.name }}</option>
-                                {% endfor %}
-                            </select>
+                            {{ render_searchable_select(
+                                'edit_txn_tgt_wallet_' ~ txn.id,
+                                'target_wallet_id',
+                                wallet_opts,
+                                selected_id=txn.target_wallet_id,
+                                selected_label=(txn.target_wallet.name ~ ' (' ~ txn.target_wallet.currency_code ~ ')') if txn.target_wallet else '',
+                                placeholder='Search target wallet...',
+                                entity_type='wallet',
+                                allow_empty=True
+                            ) }}
                         </div>
                     </div>
 
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">
                             <label class="form-label small">Payee / Merchant</label>
-                            <select class="form-select" name="payee_id">
-                                <option value="">— None —</option>
-                                {% for p in payees %}
-                                    <option value="{{ p.id }}" {% if txn.payee_id == p.id %}selected{% endif %}>{{ p.name }}</option>
-                                {% endfor %}
-                            </select>
+                            {{ render_searchable_select(
+                                'edit_txn_payee_' ~ txn.id,
+                                'payee_id',
+                                payee_opts,
+                                selected_id=txn.payee_id,
+                                selected_label=txn.payee.name if txn.payee else '',
+                                placeholder='Search payee or + add...',
+                                entity_type='payee',
+                                allow_empty=True
+                            ) }}
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small">Transaction Date</label>
@@ -399,41 +439,41 @@
                         <input type="text" class="form-control" name="description" value="{{ txn.description or '' }}" maxlength="255">
                     </div>
 
-                       <!-- Existing & Dynamic Splits -->
-                       <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary mb-3">
-                           <div class="d-flex justify-content-between align-items-center mb-2">
-                               <label class="form-label small fw-bold text-info mb-0">Category Splits</label>
-                               <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" onclick="addEditSplitRow({{ txn.id }})">
-                                   <i class="bi bi-plus-lg"></i> Add Split
-                               </button>
-                           </div>
-                           <div id="editSplitsContainer{{ txn.id }}" class="d-flex flex-column gap-2">
-                               {% set txn_splits = txn.splits if txn.splits else [{'category_id': '', 'amount': txn.total_amount, 'description': ''}] %}
-                               {% for sp in txn_splits %}
-                               <div class="row g-2 align-items-center edit-split-row">
-                                   <div class="col-md-5">
-                                       <select class="form-select form-select-sm" name="split_category_id">
-                                           <option value="">— Choose Category —</option>
-                                           {% for cat in categories %}
-                                               <option value="{{ cat.id }}" {% if sp.category_id == cat.id %}selected{% endif %}>{{ cat.name }} ({{ cat.type }})</option>
-                                           {% endfor %}
-                                       </select>
-                                   </div>
-                                   <div class="col-md-3">
-                                       <input type="number" step="0.01" min="0" class="form-control form-control-sm" name="split_amount" value="{{ sp.amount }}" placeholder="Amount">
-                                   </div>
-                                   <div class="col-md-3">
-                                       <input type="text" class="form-control form-control-sm" name="split_description" value="{{ sp.description or '' }}" placeholder="Note">
-                                   </div>
-                                   <div class="col-md-1 text-end">
-                                       <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="removeEditSplitRow(this)" title="Remove Split Line">
-                                           <i class="bi bi-x-lg"></i>
-                                       </button>
-                                   </div>
-                               </div>
-                               {% endfor %}
-                           </div>
-                       </div>
+                    <!-- Existing & Dynamic Splits -->
+                    <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <label class="form-label small fw-bold text-info mb-0">Category Splits</label>
+                            <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" onclick="addEditSplitRow({{ txn.id }})">
+                                <i class="bi bi-plus-lg"></i> Add Split
+                            </button>
+                        </div>
+                        <div id="editSplitsContainer{{ txn.id }}" class="d-flex flex-column gap-2">
+                            {% set txn_splits = txn.splits if txn.splits else [{'category_id': '', 'amount': txn.total_amount, 'description': ''}] %}
+                            {% for sp in txn_splits %}
+                            <div class="row g-2 align-items-center edit-split-row">
+                                <div class="col-md-5">
+                                    <select class="form-select form-select-sm" name="split_category_id">
+                                        <option value="">— Choose Category —</option>
+                                        {% for cat in categories %}
+                                        <option value="{{ cat.id }}" {% if sp.category_id == cat.id %}selected{% endif %}>{{ cat.name }} ({{ cat.type }})</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <input type="number" step="0.01" min="0" class="form-control form-control-sm" name="split_amount" value="{{ sp.amount }}" placeholder="Amount">
+                                </div>
+                                <div class="col-md-3">
+                                    <input type="text" class="form-control form-control-sm" name="split_description" value="{{ sp.description or '' }}" placeholder="Note">
+                                </div>
+                                <div class="col-md-1 text-end">
+                                    <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="removeEditSplitRow(this)" title="Remove Split Line">
+                                        <i class="bi bi-x-lg"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
 
                 </div>
                 <div class="modal-footer border-secondary">
@@ -446,7 +486,6 @@
 </div>
 {% endfor %}
 
-<!-- Dynamic Script for Splits & Type Toggling -->
 <script>
 document.addEventListener("DOMContentLoaded", function () {
     const typeSelect = document.getElementById("txnTypeSelect");
@@ -523,6 +562,6 @@ function removeEditSplitRow(btn) {
         row.querySelectorAll('select').forEach(sel => sel.selectedIndex = 0);
     }
 }
-
 </script>
+{{ render_searchable_select_scripts() }}
 {% endblock %}

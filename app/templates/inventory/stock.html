@@ -294,14 +294,21 @@
                     </p>
                     <div class="mb-3">
                         <label class="form-label small">Target Bin</label>
-                        <select class="form-select" name="target_bin_id" required>
-                            <option value="">— Choose target bin —</option>
-                            {% for b in bins %}
-                                {% if b.id != batch.bin_id %}
-                                    <option value="{{ b.id }}">{{ b.location.name }} > {{ b.name }}</option>
-                                {% endif %}
-                            {% endfor %}
-                        </select>
+                    <div class="mb-3">
+                        <label class="form-label small">Target Bin</label>
+                        {{ render_searchable_select(
+                            'transfer_target_bin_' ~ batch.id,
+                            'target_bin_id',
+                            receive_bin_opts,
+                            selected_id=None,
+                            selected_label='',
+                            placeholder='Search target bin or + create...',
+                            entity_type='bin',
+                            allow_empty=False,
+                            required=True
+                        ) }}
+                    </div>
+
                     </div>
                     <div class="mb-3">
                         <label class="form-label small">Quantity to Transfer</label>

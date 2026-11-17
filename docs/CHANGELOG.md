@@ -6,6 +6,16 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [8.4.0] - 2026-11-17
+### Added
+- Completed system-wide rollout of the reusable `Searchable Select (+)` component across remaining model-reference dropdowns:
+  - Finance Transactions (`app/templates/finance/transactions.html`): Quick Entry wallet, Detailed & Edit Transaction source/target wallets and payee pickers.
+  - Shopping Lists & Unified Catalog (`app/templates/shopping/lists.html`, `app/templates/shopping/catalog.html`): New/Edit List default store, Edit Line preferred store, Checkout fallback bin & wallet, and Catalog Item category/unit/default bin pickers.
+  - Inventory Stock (`app/templates/inventory/stock.html`): Per-batch Transfer target bin picker.
+  - Kanban Board (`app/templates/tasks/board.html`): Add & Edit Task project pickers.
+  - User Preferences (`app/templates/auth/settings.html`): All 6 default entity selectors.
+- Added integration test suite (`tests/test_v840_full_searchable_select_rollout.py`).
+
 ## [8.3.0] - 2026-11-17
 ### Added
 - Added `default_country_code` and `default_currency_code` preferences to `User` (`app/models/user.py`, `app/templates/auth/settings.html`) pre-filling Store and Wallet creation forms.

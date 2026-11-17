@@ -373,15 +373,20 @@
                             <label class="form-label small">Task Title</label>
                             <input type="text" class="form-control" name="title" required maxlength="200" placeholder="e.g. Service lawnmower">
                         </div>
-                        <div class="col-md-4">
-                            <label class="form-label small">Project</label>
-                            <select class="form-select" name="project_id">
-                                <option value="">📥 Inbox (No Project)</option>
-                                {% for proj in projects %}
-                                <option value="{{ proj.id }}" {% if selected_project_id == proj.id %}selected{% endif %}>[{{ proj.code }}] {{ proj.name }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
+                     <div class="col-md-4">
+                         <label class="form-label small">Project</label>
+                         {{ render_searchable_select(
+                             'board_add_task_proj',
+                             'project_id',
+                             board_proj_opts,
+                             selected_id=selected_project_id if selected_project_id else current_user.default_project_id,
+                             selected_label=def_board_proj_label,
+                             placeholder='Inbox (or type / + add)...',
+                             entity_type='project',
+                             allow_empty=True
+                         ) }}
+                     </div>
+
                     </div>
                     <div class="row g-3 mb-3">
                         <div class="col-md-4">
@@ -535,15 +540,20 @@
                             <label class="form-label small">Task Title</label>
                             <input type="text" class="form-control" name="title" value="{{ t.title }}" required maxlength="200">
                         </div>
-                        <div class="col-md-4">
-                            <label class="form-label small">Project</label>
-                            <select class="form-select" name="project_id">
-                                <option value="">📥 Inbox (No Project)</option>
-                                {% for proj in projects %}
-                                <option value="{{ proj.id }}" {% if t.project_id == proj.id %}selected{% endif %}>[{{ proj.code }}] {{ proj.name }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
+                     <div class="col-md-4">
+                         <label class="form-label small">Project</label>
+                         {{ render_searchable_select(
+                             'board_edit_task_proj_' ~ t.id,
+                             'project_id',
+                             board_proj_opts,
+                             selected_id=t.project_id,
+                             selected_label=('[' ~ t.project.code ~ '] ' ~ t.project.name) if t.project else '',
+                             placeholder='Inbox (or type / + add)...',
+                             entity_type='project',
+                             allow_empty=True
+                         ) }}
+                     </div>
+
                     </div>
 
                     <div class="mb-3">

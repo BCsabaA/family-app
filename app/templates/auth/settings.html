@@ -1,97 +1,152 @@
 {% extends "base.html" %}
+{% from "components/_searchable_select.html" import render_searchable_select, render_searchable_select_scripts %}
+
 {% block content %}
+{% set wallet_opts = [] %}
+{% for w in wallets %}
+    {% set _ = wallet_opts.append({'id': w.id, 'label': w.name ~ ' (' ~ w.currency_code ~ ')'}) %}
+{% endfor %}
+
+{% set proj_opts = [] %}
+{% for p in projects %}
+    {% set _ = proj_opts.append({'id': p.id, 'label': '[' ~ p.code ~ '] ' ~ p.name}) %}
+{% endfor %}
+
+{% set slist_opts = [] %}
+{% for sl in shopping_lists %}
+    {% set _ = slist_opts.append({'id': sl.id, 'label': sl.name}) %}
+{% endfor %}
+
+{% set bin_opts = [] %}
+{% for b in bins %}
+    {% set _ = bin_opts.append({'id': b.id, 'label': b.location.name ~ ' / ' ~ b.name}) %}
+{% endfor %}
+
+{% set payee_opts = [] %}
+{% for py in payees %}
+    {% set _ = payee_opts.append({'id': py.id, 'label': py.name}) %}
+{% endfor %}
+
+{% set cat_opts = [] %}
+{% for cat in categories %}
+    {% set _ = cat_opts.append({'id': cat.id, 'label': cat.name ~ ' (' ~ cat.type ~ ')'}) %}
+{% endfor %}
+
 <div class="container py-4">
     <div class="row justify-content-center">
         <div class="col-md-8">
             <div class="glass-panel rounded-4 p-4 shadow">
-                <h1 class="h4 fw-bold mb-4"><i class="bi bi-sliders text-info me-2"></i>My Default Preferences & Quick Capture</h1>
+                <h1 class="h4 fw-bold mb-4"><i class="bi bi-sliders text-info me-2"></i>My Default Preferences &amp; Quick Capture</h1>
                 <form method="POST">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">
                             <label class="form-label small">Default Wallet (Finance)</label>
-                            <select class="form-select" name="default_wallet_id">
-                                <option value="">— None —</option>
-                                {% for w in wallets %}
-                                <option value="{{ w.id }}" {% if current_user.default_wallet_id == w.id %}selected{% endif %}>{{ w.name }} ({{ w.currency_code }})</option>
-                                {% endfor %}
-                            </select>
+                            {{ render_searchable_select(
+                                'pref_default_wallet',
+                                'default_wallet_id',
+                                wallet_opts,
+                                selected_id=current_user.default_wallet_id,
+                                selected_label=(current_user.default_wallet.name ~ ' (' ~ current_user.default_wallet.currency_code ~ ')') if current_user.default_wallet else '',
+                                placeholder='Search wallet or + create...',
+                                entity_type='wallet',
+                                allow_empty=True
+                            ) }}
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small">Default Project (Tasks)</label>
-                            <select class="form-select" name="default_project_id">
-                                <option value="">— None —</option>
-                                {% for p in projects %}
-                                <option value="{{ p.id }}" {% if current_user.default_project_id == p.id %}selected{% endif %}>{{ p.code }} - {{ p.name }}</option>
-                                {% endfor %}
-                            </select>
+                            <label class="form-label small">Default Project (Tasks &amp; Notes)</label>
+                            {{ render_searchable_select(
+                                'pref_default_project',
+                                'default_project_id',
+                                proj_opts,
+                                selected_id=current_user.default_project_id,
+                                selected_label=('[' ~ current_user.default_project.code ~ '] ' ~ current_user.default_project.name) if current_user.default_project else '',
+                                placeholder='Search project or + create...',
+                                entity_type='project',
+                                allow_empty=True
+                            ) }}
                         </div>
                     </div>
 
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">
                             <label class="form-label small">Default Shopping List</label>
-                            <select class="form-select" name="default_shopping_list_id">
-                                <option value="">— None —</option>
-                                {% for sl in shopping_lists %}
-                                <option value="{{ sl.id }}" {% if current_user.default_shopping_list_id == sl.id %}selected{% endif %}>{{ sl.name }}</option>
-                                {% endfor %}
-                            </select>
+                            {{ render_searchable_select(
+                                'pref_default_slist',
+                                'default_shopping_list_id',
+                                slist_opts,
+                                selected_id=current_user.default_shopping_list_id,
+                                selected_label=current_user.default_shopping_list.name if current_user.default_shopping_list else '',
+                                placeholder='Search shopping list or + create...',
+                                entity_type='shopping_list',
+                                allow_empty=True
+                            ) }}
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small">Default Storage Bin (Inventory)</label>
-                            <select class="form-select" name="default_bin_id">
-                                <option value="">— None —</option>
-                                {% for b in bins %}
-                                <option value="{{ b.id }}" {% if current_user.default_bin_id == b.id %}selected{% endif %}>{{ b.location.name }} / {{ b.name }}</option>
-                                {% endfor %}
-                            </select>
+                            {{ render_searchable_select(
+                                'pref_default_bin',
+                                'default_bin_id',
+                                bin_opts,
+                                selected_id=current_user.default_bin_id,
+                                selected_label=(current_user.default_bin.location.name ~ ' / ' ~ current_user.default_bin.name) if current_user.default_bin else '',
+                                placeholder='Search bin or + create...',
+                                entity_type='bin',
+                                allow_empty=True
+                            ) }}
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small">Default Payee (Finance Quick)</label>
+                            {{ render_searchable_select(
+                                'pref_default_payee',
+                                'default_payee_id',
+                                payee_opts,
+                                selected_id=current_user.default_payee_id,
+                                selected_label=current_user.default_payee.name if current_user.default_payee else '',
+                                placeholder='Search payee or + create...',
+                                entity_type='payee',
+                                allow_empty=True
+                            ) }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small">Default Category (Finance Quick)</label>
+                            {{ render_searchable_select(
+                                'pref_default_category',
+                                'default_category_id',
+                                cat_opts,
+                                selected_id=current_user.default_category_id,
+                                selected_label=(current_user.default_category.name ~ ' (' ~ current_user.default_category.type ~ ')') if current_user.default_category else '',
+                                placeholder='Search category or + create...',
+                                entity_type='finance_category',
+                                allow_empty=True
+                            ) }}
                         </div>
                     </div>
 
                     <div class="row g-3 mb-4">
                         <div class="col-md-6">
-                            <label class="form-label small">Default Payee (Finance Quick)</label>
-                            <select class="form-select" name="default_payee_id">
-                                <option value="">— None —</option>
-                                {% for py in payees %}
-                                <option value="{{ py.id }}" {% if current_user.default_payee_id == py.id %}selected{% endif %}>{{ py.name }}</option>
+                            <label class="form-label small">Default Country (New Stores &amp; Payees)</label>
+                            <select class="form-select form-select-sm" name="default_country_code">
+                                {% set user_cn = current_user.default_country_code or 'HU' %}
+                                {% for cn in countries %}
+                                <option value="{{ cn.code }}" {% if user_cn == cn.code %}selected{% endif %}>{{ cn.flag_emoji or '' }} {{ cn.code }} — {{ cn.name }}</option>
                                 {% endfor %}
                             </select>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small">Default Category (Finance Quick)</label>
-                            <select class="form-select" name="default_category_id">
-                                <option value="">— None —</option>
-                                {% for cat in categories %}
-                                <option value="{{ cat.id }}" {% if current_user.default_category_id == cat.id %}selected{% endif %}>{{ cat.name }} ({{ cat.type }})</option>
+                            <label class="form-label small">Default Currency (New Stores, Wallets &amp; Payees)</label>
+                            <select class="form-select form-select-sm" name="default_currency_code">
+                                {% set user_cur = current_user.default_currency_code or 'HUF' %}
+                                {% for cur in currencies %}
+                                <option value="{{ cur.code }}" {% if user_cur == cur.code %}selected{% endif %}>{{ cur.code }} ({{ cur.symbol }}) — {{ cur.name }}</option>
                                 {% endfor %}
                             </select>
                         </div>
                     </div>
-                    
-                        <div class="row g-3 mb-4">
-                            <div class="col-md-6">
-                                <label class="form-label small">Default Country (New Stores &amp; Payees)</label>
-                                <select class="form-select" name="default_country_code">
-                                    {% set user_cn = current_user.default_country_code or 'HU' %}
-                                    {% for cn in countries %}
-                                    <option value="{{ cn.code }}" {% if user_cn == cn.code %}selected{% endif %}>{{ cn.flag_emoji or '' }} {{ cn.code }} — {{ cn.name }}</option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label small">Default Currency (New Stores, Wallets &amp; Payees)</label>
-                                <select class="form-select" name="default_currency_code">
-                                    {% set user_cur = current_user.default_currency_code or 'HUF' %}
-                                    {% for cur in currencies %}
-                                    <option value="{{ cur.code }}" {% if user_cur == cur.code %}selected{% endif %}>{{ cur.code }} ({{ cur.symbol }}) — {{ cur.name }}</option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-                        </div>
-
 
                     <h2 class="h6 fw-bold text-secondary text-uppercase mb-3">Quick Capture Pending Rules</h2>
                     <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary mb-4 d-flex flex-column gap-2">
@@ -118,4 +173,5 @@
         </div>
     </div>
 </div>
+{{ render_searchable_select_scripts() }}
 {% endblock %}

@@ -254,6 +254,17 @@
     {% set _ = modal_store_opts.append({'id': st.id, 'label': st.name ~ ' (' ~ st.currency_code ~ ')'}) %}
 {% endfor %}
 
+{% set modal_bin_opts = [] %}
+{% for b in bins %}
+    {% set _ = modal_bin_opts.append({'id': b.id, 'label': b.location.name ~ ' > ' ~ b.name}) %}
+{% endfor %}
+
+{% set modal_wallet_opts = [] %}
+{% for w in wallets %}
+    {% set _ = modal_wallet_opts.append({'id': w.id, 'label': w.name ~ ' (' ~ w.currency_code ~ ')'}) %}
+{% endfor %}
+
+
 <!-- Add Item to Shopping List Modal (Upgraded to Searchable Select + Inline Create in v8.1.0) -->
 <div class="modal fade" id="addListItemModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
@@ -328,7 +339,7 @@
 </div>
 
 
-<!-- Create New Shopping List Modal -->
+<!-- Create New Shopping List Modal (Upgraded to Searchable Select in v8.4.0) -->
 <div class="modal fade" id="newListModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
@@ -345,12 +356,16 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label small">Default Store <span class="opacity-50">(optional)</span></label>
-                        <select class="form-select" name="default_store_id">
-                            <option value="">— No Default Store —</option>
-                            {% for st in stores %}
-                                <option value="{{ st.id }}">{{ st.name }} ({{ st.currency_code }})</option>
-                            {% endfor %}
-                        </select>
+                        {{ render_searchable_select(
+                            'new_list_default_store',
+                            'default_store_id',
+                            modal_store_opts,
+                            selected_id=None,
+                            selected_label='',
+                            placeholder='No Default Store (or type / + add)...',
+                            entity_type='store',
+                            allow_empty=True
+                        ) }}
                     </div>
                     <div class="mb-2">
                         <label class="form-label small">Inline Global Tags</label>
@@ -366,7 +381,7 @@
     </div>
 </div>
 
-<!-- Edit Current Shopping List Modal -->
+<!-- Edit Current Shopping List Modal (Upgraded to Searchable Select in v8.4.0) -->
 <div class="modal fade" id="editListModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
@@ -385,16 +400,20 @@
                     <div class="row g-2 mb-3">
                         <div class="col-7">
                             <label class="form-label small">Default Store</label>
-                            <select class="form-select" name="default_store_id">
-                                <option value="">— No Default Store —</option>
-                                {% for st in stores %}
-                                    <option value="{{ st.id }}" {% if current_list.default_store_id == st.id %}selected{% endif %}>{{ st.name }} ({{ st.currency_code }})</option>
-                                {% endfor %}
-                            </select>
+                            {{ render_searchable_select(
+                                'edit_list_default_store',
+                                'default_store_id',
+                                modal_store_opts,
+                                selected_id=current_list.default_store_id,
+                                selected_label=(current_list.default_store.name ~ ' (' ~ current_list.default_store.currency_code ~ ')') if current_list.default_store else '',
+                                placeholder='No Default Store (or type / + add)...',
+                                entity_type='store',
+                                allow_empty=True
+                            ) }}
                         </div>
                         <div class="col-5">
                             <label class="form-label small">Status</label>
-                            <select class="form-select" name="status">
+                            <select class="form-select form-select-sm" name="status">
                                 <option value="ACTIVE" {% if current_list.status == 'ACTIVE' %}selected{% endif %}>ACTIVE</option>
                                 <option value="ARCHIVED" {% if current_list.status == 'ARCHIVED' %}selected{% endif %}>ARCHIVED</option>
                             </select>
@@ -414,7 +433,7 @@
     </div>
 </div>
 
-<!-- Per-Line Edit List Item Modals -->
+<!-- Per-Line Edit List Item Modals (Upgraded to Searchable Select in v8.4.0) -->
 {% for row in decorated_items %}
 {% set ln = row.line %}
 {% set ln_tag_ids = ln.tags | map(attribute='id') | list %}
@@ -441,12 +460,16 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label small">Preferred Store</label>
-                        <select class="form-select" name="preferred_store_id">
-                            <option value="">— Any Store —</option>
-                            {% for st in stores %}
-                                <option value="{{ st.id }}" {% if ln.preferred_store_id == st.id %}selected{% endif %}>{{ st.name }} ({{ st.currency_code }})</option>
-                            {% endfor %}
-                        </select>
+                        {{ render_searchable_select(
+                            'edit_line_store_' ~ ln.id,
+                            'preferred_store_id',
+                            modal_store_opts,
+                            selected_id=ln.preferred_store_id,
+                            selected_label=(ln.preferred_store.name ~ ' (' ~ ln.preferred_store.currency_code ~ ')') if ln.preferred_store else '',
+                            placeholder='Any Store (or type / + add)...',
+                            entity_type='store',
+                            allow_empty=True
+                        ) }}
                     </div>
                     <div class="mb-3">
                         <label class="form-label small">Note</label>
@@ -460,7 +483,7 @@
                             <div class="form-check form-check-inline m-0">
                                 <input class="form-check-input" type="checkbox" name="tag_ids" value="{{ t.id }}" id="editLineTag-{{ ln.id }}-{{ t.id }}" {% if t.id in ln_tag_ids %}checked{% endif %}>
                                 <label class="form-check-label small badge rounded-pill" style="background-color: {{ t.color_code }};" for="editLineTag-{{ ln.id }}-{{ t.id }}">
-                                    #{{ t.slug }}
+                                    #{{ t.name }}
                                 </label>
                             </div>
                             {% endfor %}
@@ -482,7 +505,7 @@
 </div>
 {% endfor %}
 
-<!-- Checkout, Inventory Putaway & Finance Expense Modal -->
+<!-- Checkout, Inventory Putaway & Finance Expense Modal (Upgraded to Searchable Select in v8.4.0) -->
 <div class="modal fade" id="checkoutModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
@@ -495,7 +518,7 @@
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="next" value="{{ request.full_path }}">
                     {% if selected_store_id %}
-                        <input type="hidden" name="store_id" value="{{ selected_store_id }}">
+                    <input type="hidden" name="store_id" value="{{ selected_store_id }}">
                     {% endif %}
 
                     <!-- 1. Inventory Putaway Section -->
@@ -506,12 +529,16 @@
                         <p class="small opacity-75 mb-2">
                             Fallback bin for <strong>Stocked</strong> items without a default bin:
                         </p>
-                        <select class="form-select form-select-sm" name="fallback_bin_id">
-                            <option value="">— Use Item's Default Bin —</option>
-                            {% for b in bins %}
-                                <option value="{{ b.id }}">{{ b.location.name }} &gt; {{ b.name }}</option>
-                            {% endfor %}
-                        </select>
+                        {{ render_searchable_select(
+                            'checkout_fallback_bin',
+                            'fallback_bin_id',
+                            modal_bin_opts,
+                            selected_id=current_user.default_bin_id,
+                            selected_label=(current_user.default_bin.location.name ~ ' > ' ~ current_user.default_bin.name) if current_user.default_bin else '',
+                            placeholder='Use Item Default Bin (or search / + add)...',
+                            entity_type='bin',
+                            allow_empty=True
+                        ) }}
                     </div>
 
                     <!-- 2. Finance Expense Logging Section -->
@@ -521,14 +548,17 @@
                         </label>
                         <div class="mb-2">
                             <label class="form-label small mb-1">Pay from Wallet (Zseb)</label>
-                            <select class="form-select form-select-sm" name="wallet_id">
-                                <option value="">— Do Not Record Finance Transaction —</option>
-                                {% for w in wallets %}
-                                    <option value="{{ w.id }}" {% if (current_user.default_wallet_id and current_user.default_wallet_id == w.id) or (not current_user.default_wallet_id and loop.first) %}selected{% endif %}>
-                                        {{ w.name }} ({{ w.currency_code }})
-                                    </option>
-                                {% endfor %}
-                            </select>
+                            {% set def_chk_wallet = current_user.default_wallet if current_user.default_wallet else (wallets[0] if wallets else None) %}
+                            {{ render_searchable_select(
+                                'checkout_wallet',
+                                'wallet_id',
+                                modal_wallet_opts,
+                                selected_id=def_chk_wallet.id if def_chk_wallet else None,
+                                selected_label=(def_chk_wallet.name ~ ' (' ~ def_chk_wallet.currency_code ~ ')') if def_chk_wallet else '',
+                                placeholder='Do Not Record Finance Txn (or search wallet)...',
+                                entity_type='wallet',
+                                allow_empty=True
+                            ) }}
                         </div>
                         <div class="row g-2">
                             <div class="col-6">
@@ -558,7 +588,5 @@
     </div>
 </div>
 
-{% include "components/_searchable_select.html" %}
 {{ render_searchable_select_scripts() }}
 {% endblock %}
-
