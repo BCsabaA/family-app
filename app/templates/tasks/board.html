@@ -39,7 +39,6 @@
                 <input type="text" class="form-control form-control-sm" name="title" placeholder="⚡ Quick task title (Press Enter to capture)..." required maxlength="200">
             </div>
             <div class="col-md-3">
-                <div class="col-md-3">
              {% set board_proj_opts = [] %}
              {% for p in projects %}
                  {% set _ = board_proj_opts.append({'id': p.id, 'label': '[' ~ p.code ~ '] ' ~ p.name}) %}
@@ -55,7 +54,6 @@
                  entity_type='project',
                  allow_empty=True
              ) }}
-         </div>
             </div>
             <div class="col-md-2 text-end">
                 <button type="submit" class="btn btn-sm btn-info text-dark fw-bold w-100">
@@ -287,12 +285,6 @@
                         <!-- Card Footer: Checklist button, Edit button & Quick Status Move -->
                         <div class="d-flex align-items-center justify-content-between pt-2 border-top border-secondary mt-auto">
                             <div class="d-inline-flex gap-1">
-                                <button type="button" class="btn btn-sm {% if total_subs > 0 and done_subs == total_subs %}btn-outline-success{% else %}btn-outline-light{% endif %} py-0 px-2" data-bs-toggle="modal" data-bs-target="#boardChecklistModal-{{ t.id }}" title="Checklist">
-                                    <i class="bi bi-card-checklist me-1"></i>{{ done_subs }}/{{ total_subs }}
-                                </button>
-                                <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" data-bs-toggle="modal" data-bs-target="#editBoardTaskModal-{{ t.id }}" title="Edit Task">
-                                    <i class="bi bi-pencil"></i>
-                                </button>
                                 <div class="d-inline-flex gap-1">
                                     <button type="button" class="btn btn-sm {% if total_subs > 0 and done_subs == total_subs %}btn-outline-success{% else %}btn-outline-light{% endif %} py-0 px-2" data-bs-toggle="modal" data-bs-target="#boardChecklistModal-{{ t.id }}" title="Checklist">
                                         <i class="bi bi-card-checklist me-1"></i>{{ done_subs }}/{{ total_subs }}
@@ -481,9 +473,13 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                {% if t.subtasks %}
-                <ul class="list-group list-group-flush mb-3">
-                    {% for sub in t.subtasks | sort(attribute='sort_order') %}
+                    {% if t.subtasks %}
+                    {% set pending_subs = t.subtasks | rejectattr('is_completed') | sort(attribute='title') %}
+                    {% set completed_subs = t.subtasks | selectattr('is_completed') | sort(attribute='title') %}
+                    {% set ordered_subs = pending_subs + completed_subs %}
+                 <ul class="list-group list-group-flush mb-3">
+                 {% for sub in ordered_subs %}
+
                     <li class="list-group-item bg-transparent text-light border-secondary d-flex align-items-center justify-content-between px-1">
                         <form method="POST" action="{{ url_for('tasks.toggle_task_subtask', subtask_id=sub.id) }}" class="d-flex align-items-center gap-2 m-0">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

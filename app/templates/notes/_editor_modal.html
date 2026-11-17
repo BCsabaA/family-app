@@ -224,31 +224,33 @@ function refreshNoteLivePreview() {
     .catch(() => {});
 }
 
-function insertMdWrap(prefix, suffix, placeholder) {
+function insertMdWrap(prefix, suffix) {
     const ta = document.getElementById('noteEditorContent');
     if (!ta) return;
     const start = ta.selectionStart;
     const end = ta.selectionEnd;
-    const selected = ta.value.substring(start, end) || placeholder;
+    const selected = ta.value.substring(start, end);
     const replacement = prefix + selected + suffix;
-    ta.setRangeText(replacement, start, end, 'select');
+    ta.setRangeText(replacement, start, end, 'end');
     ta.focus();
-    ta.setSelectionRange(start + prefix.length, start + prefix.length + selected.length);
+    const cursorPos = start + prefix.length + selected.length;
+    ta.setSelectionRange(start + prefix.length, cursorPos);
     scheduleNoteLivePreview();
 }
 
-function insertMdLinePrefix(prefix, placeholder) {
+function insertMdLinePrefix(prefix) {
     const ta = document.getElementById('noteEditorContent');
     if (!ta) return;
     const start = ta.selectionStart;
     const end = ta.selectionEnd;
-    const selected = ta.value.substring(start, end) || placeholder;
+    const selected = ta.value.substring(start, end);
     const lineStart = start > 0 && ta.value[start - 1] !== '\n' ? '\n' : '';
     const replacement = lineStart + prefix + selected;
     ta.setRangeText(replacement, start, end, 'end');
     ta.focus();
     scheduleNoteLivePreview();
 }
+
 
 function insertMdSnippet(snippet) {
     const ta = document.getElementById('noteEditorContent');

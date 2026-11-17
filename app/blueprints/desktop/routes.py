@@ -164,6 +164,8 @@ def index():
             "current_ym": current_ym,
         }
 
+    from app.models.inventory import InventoryItem
+
     can_write_notes = (
         current_user.is_admin
         or get_user_access_level(current_user, "notes") >= ACCESS_WRITE
@@ -176,6 +178,12 @@ def index():
     ).all()
     wallets = db.session.scalars(
         db.select(Wallet).filter_by(is_active=True).order_by(Wallet.name.asc())
+    ).all()
+    payees = db.session.scalars(
+        db.select(Payee).filter_by(is_active=True).order_by(Payee.name.asc())
+    ).all()
+    fin_categories = db.session.scalars(
+        db.select(FinanceCategory).filter_by(is_active=True).order_by(FinanceCategory.name.asc())
     ).all()
     shopping_lists = db.session.scalars(
         db.select(ShoppingList).filter_by(status="ACTIVE").order_by(ShoppingList.name.asc())
@@ -196,9 +204,12 @@ def index():
         projects=projects,
         all_tags=all_tags,
         wallets=wallets,
+        payees=payees,
+        fin_categories=fin_categories,
         shopping_lists=shopping_lists,
         catalog_items=catalog_items,
     )
+
 
 
 

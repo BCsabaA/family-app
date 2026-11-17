@@ -6,6 +6,18 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [8.2.0] - 2026-11-17
+### Added
+- Added `Payee` and `Finance Category` Searchable Select (`+`) pickers to the Desktop Quick Expense card pre-filled with the user's `default_payee` and `default_category` (`app/templates/desktop/index.html`, `app/blueprints/desktop/routes.py`).
+- Swapped Quick Shopping Item (renamed from Quick Shopping) and Quick Expense card positions on the Desktop Quick Command Center.
+- Updated Task Checklist modal ordering across Kanban Board and Task Workspace so incomplete items appear first (alphabetically) followed by completed items (alphabetically).
+- Added integration test suite (`tests/test_v820_polish_and_defaults.py`).
+
+### Fixed
+- Fixed mobile Start menu column wrapping by switching to a `flex-nowrap` layout (`app/templates/base.html`).
+- Removed duplicate Checklist and Edit buttons on Kanban Board cards (`app/templates/tasks/board.html`).
+- Updated Markdown Note Editor toolbar buttons to insert only formatting syntax without placeholder template text (`app/templates/notes/_editor_modal.html`).
+
 ## [8.1.0] - 2026-11-17
 ### Added
 - Upgraded Desktop Quick Shopping item input to the unified `Searchable Select (+)` catalog picker (`qcc_shopping_item`) with inline item creation and quantity input (`app/templates/desktop/index.html`, `app/blueprints/desktop/routes.py`).

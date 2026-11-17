@@ -142,23 +142,23 @@
                         <i class="bi bi-grid-fill"></i>
                         <span>Start</span>
                     </button>
-                    <!-- Compact Two-column Start Menu Panel (Widened so all app icons fit in 3 columns) -->
-                    <div class="dropdown-menu dropdown-menu-dark shadow-lg border-secondary p-3 mb-2" style="min-width: 345px; max-width: 385px; border-radius: 1rem;">
-                        <div class="row g-0 align-items-stretch">
+                    <!-- Compact Two-column Start Menu Panel (flex-nowrap prevents mobile wrapping under Sign Out) -->
+                    <div class="dropdown-menu dropdown-menu-dark shadow-lg border-secondary p-3 mb-2" style="width: 340px; max-width: 94vw; border-radius: 1rem;">
+                        <div class="d-flex flex-nowrap align-items-stretch">
                             <!-- Left Column: User, Version, System Navigation & Quick Modals -->
-                            <div class="col-auto pe-3 d-flex flex-column justify-content-between" style="min-width: 165px;">
+                            <div class="pe-2 d-flex flex-column justify-content-between flex-shrink-0" style="width: 165px;">
                                 <div>
                                     <div class="d-flex align-items-center justify-content-between pb-2 mb-2 border-bottom border-secondary gap-1">
                                         <div class="d-flex align-items-center gap-2 overflow-hidden">
-                                            <div class="rounded-circle bg-primary bg-opacity-25 text-primary d-flex align-items-center justify-content-center flex-shrink-0" style="width: 32px; height: 32px;">
+                                            <div class="rounded-circle bg-primary bg-opacity-25 text-primary d-flex align-items-center justify-content-center flex-shrink-0" style="width: 30px; height: 30px;">
                                                 <i class="bi bi-person-fill fs-6"></i>
                                             </div>
-                                            <div class="text-truncate" style="max-width: 82px;">
+                                            <div class="text-truncate" style="max-width: 76px;">
                                                 <div class="fw-bold text-light small text-truncate">{{ current_user.display_name }}</div>
-                                                <small class="opacity-75 text-truncate d-block" style="font-size: 0.72rem;">@{{ current_user.username }}</small>
+                                                <small class="opacity-75 text-truncate d-block" style="font-size: 0.7rem;">@{{ current_user.username }}</small>
                                             </div>
                                         </div>
-                                        <span class="badge bg-warning text-dark fw-bold flex-shrink-0" style="font-size: 0.65rem;">v{{ config.get('APP_VERSION', '7.5.1') }}</span>
+                                        <span class="badge bg-warning text-dark fw-bold flex-shrink-0" style="font-size: 0.65rem;">v{{ config.get('APP_VERSION', '8.2.0') }}</span>
                                     </div>
                                     <ul class="list-unstyled mb-0 d-flex flex-column gap-1">
                                         <li>
@@ -166,12 +166,11 @@
                                                 <i class="bi bi-window-desktop text-primary"></i> Desktop
                                             </a>
                                         </li>
-                                     <li>
-                                         <a class="dropdown-item py-1 px-2 rounded-2 d-flex align-items-center gap-2 small" href="{{ url_for('desktop.inbox_review') }}">
-                                             <i class="bi bi-inbox-fill text-warning"></i> Inbox / Review
-                                         </a>
-                                     </li>
-
+                                        <li>
+                                            <a class="dropdown-item py-1 px-2 rounded-2 d-flex align-items-center gap-2 small" href="{{ url_for('desktop.inbox_review') }}">
+                                                <i class="bi bi-inbox-fill text-warning"></i> Inbox / Review
+                                            </a>
+                                        </li>
                                         <li>
                                             <a class="dropdown-item py-1 px-2 rounded-2 d-flex align-items-center gap-2 small" href="{{ url_for('auth.user_settings') }}">
                                                 <i class="bi bi-sliders text-success"></i> My Preferences
@@ -218,13 +217,13 @@
                             </div>
 
                             <!-- Vertical Divider -->
-                            <div class="col-auto d-flex justify-content-center">
+                            <div class="d-flex justify-content-center px-1 flex-shrink-0">
                                 <div class="vr bg-secondary opacity-50 h-100"></div>
                             </div>
 
                             <!-- Right Column: 3-Column Icon Quick Launcher Grid -->
-                            <div class="col ps-3 d-flex flex-column">
-                                <div class="d-flex flex-wrap gap-2 justify-content-start align-content-start" style="min-width: 132px; max-width: 140px; max-height: 300px; overflow-y: auto;">
+                            <div class="ps-2 d-flex flex-column flex-grow-1">
+                                <div class="d-flex flex-wrap gap-2 justify-content-start align-content-start" style="width: 132px; max-height: 310px; overflow-y: auto;">
                                     {% for app in taskbar_apps %}
                                     {% set is_active_app = (app.target_url == request.path or (app.target_url != '/' and request.path.startswith(app.target_url))) %}
                                     <a href="{{ app.target_url }}" 
@@ -247,6 +246,7 @@
                         </div>
                     </div>
                 </div>
+
 
                 <!-- Desktop Shortcut Button -->
                 <a href="{{ url_for('desktop.index') }}" class="btn btn-sm {% if request.endpoint == 'desktop.index' %}btn-secondary{% else %}btn-outline-secondary text-light{% endif %} px-2 py-1 rounded-3" title="Show Desktop">

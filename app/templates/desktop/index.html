@@ -16,6 +16,16 @@
     {% set _ = wallet_opts.append({'id': w.id, 'label': w.name ~ ' (' ~ w.currency_code ~ ')'}) %}
 {% endfor %}
 
+{% set payee_opts = [] %}
+{% for py in payees %}
+    {% set _ = payee_opts.append({'id': py.id, 'label': py.name}) %}
+{% endfor %}
+
+{% set fcat_opts = [] %}
+{% for fc in fin_categories %}
+    {% set _ = fcat_opts.append({'id': fc.id, 'label': fc.name ~ ' (' ~ fc.type ~ ')'}) %}
+{% endfor %}
+
 {% set slist_opts = [] %}
 {% for sl in shopping_lists %}
     {% set _ = slist_opts.append({'id': sl.id, 'label': sl.name}) %}
@@ -29,24 +39,25 @@
 
 {% set def_proj_label = ('[' ~ current_user.default_project.code ~ '] ' ~ current_user.default_project.name) if current_user.default_project else '' %}
 {% set def_wallet_label = (current_user.default_wallet.name ~ ' (' ~ current_user.default_wallet.currency_code ~ ')') if current_user.default_wallet else '' %}
+{% set def_payee_label = current_user.default_payee.name if current_user.default_payee else '' %}
+{% set def_fcat_label = (current_user.default_category.name ~ ' (' ~ current_user.default_category.type ~ ')') if current_user.default_category else '' %}
 {% set def_slist_label = current_user.default_shopping_list.name if current_user.default_shopping_list else '' %}
 
 <!-- Quick Command Center (Mobile-First Capture Hub with Searchable Select + Inline Create) -->
 <div class="glass-panel rounded-4 p-4 mb-4 shadow">
- <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-     <h2 class="h5 fw-bold mb-0">
-         <i class="bi bi-lightning-charge-fill text-warning me-2"></i>Quick Command Center
-     </h2>
-     <div class="d-flex align-items-center gap-2">
-         <a href="{{ url_for('desktop.inbox_review') }}" class="btn btn-sm {% if pending_counts and pending_counts.total > 0 %}btn-warning text-dark fw-bold{% else %}btn-outline-light{% endif %} px-3 rounded-pill">
-             <i class="bi bi-inbox-fill me-1"></i> Evening Review / Inbox
-             {% if pending_counts and pending_counts.total > 0 %}
-             <span class="badge bg-dark text-warning ms-1 rounded-pill">{{ pending_counts.total }}</span>
-             {% endif %}
-         </a>
-     </div>
- </div>
-
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <h2 class="h5 fw-bold mb-0">
+            <i class="bi bi-lightning-charge-fill text-warning me-2"></i>Quick Command Center
+        </h2>
+        <div class="d-flex align-items-center gap-2">
+            <a href="{{ url_for('desktop.inbox_review') }}" class="btn btn-sm {% if pending_counts and pending_counts.total > 0 %}btn-warning text-dark fw-bold{% else %}btn-outline-light{% endif %} px-3 rounded-pill">
+                <i class="bi bi-inbox-fill me-1"></i> Evening Review / Inbox
+                {% if pending_counts and pending_counts.total > 0 %}
+                <span class="badge bg-dark text-warning ms-1 rounded-pill">{{ pending_counts.total }}</span>
+                {% endif %}
+            </a>
+        </div>
+    </div>
 
     <!-- Grid of 4 Thumb-Friendly Action Cards & Mini Forms -->
     <div class="row g-3">
@@ -80,7 +91,52 @@
             </div>
         </div>
 
-        <!-- 2. Quick Expense / Transaction -->
+        <!-- 2. Quick Shopping Item (Swapped to position #2 & renamed in v8.2.0) -->
+        <div class="col-md-6 col-lg-3">
+            <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary h-100 d-flex flex-column justify-content-between">
+                <form method="POST" action="{{ url_for('shopping.quick_add_shopping_item') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="next" value="{{ url_for('desktop.index') }}">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <h3 class="h6 fw-bold text-warning mb-0"><i class="bi bi-cart-plus me-1"></i> Quick Shopping Item</h3>
+                        <a href="{{ url_for('shopping.lists_workspace') }}" class="btn btn-sm btn-outline-warning py-0 px-2 small">Open &rarr;</a>
+                    </div>
+                    <div class="d-flex gap-1 mb-2 align-items-start">
+                        <div class="flex-grow-1">
+                            {{ render_searchable_select(
+                                'qcc_shopping_item',
+                                'item_id',
+                                catalog_item_opts,
+                                selected_id=None,
+                                selected_label='',
+                                placeholder='Search item or + create...',
+                                entity_type='item',
+                                allow_empty=False,
+                                input_name='item_name',
+                                required=True
+                            ) }}
+                        </div>
+                        <input type="number" step="0.01" min="0.01" class="form-control form-control-sm bg-dark text-light border-secondary text-center px-1" name="quantity" value="1" style="width: 52px;" title="Quantity">
+                        <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold flex-shrink-0" title="Add to Shopping List">
+                            <i class="bi bi-plus-lg"></i>
+                        </button>
+                    </div>
+                    <label class="form-label small opacity-75 mb-1" style="font-size: 0.72rem;">Shopping List:</label>
+                    {{ render_searchable_select(
+                        'qcc_shopping_list',
+                        'list_id',
+                        slist_opts,
+                        selected_id=current_user.default_shopping_list_id,
+                        selected_label=def_slist_label,
+                        placeholder='List (type or + add)...',
+                        entity_type='shopping_list',
+                        allow_empty=True
+                    ) }}
+                </form>
+            </div>
+        </div>
+
+        <!-- 3. Quick Expense / Transaction (Swapped to #3 + Default Payee & Category Searchable Selects in v8.2.0) -->
         <div class="col-md-6 col-lg-3">
             <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary h-100 d-flex flex-column justify-content-between">
                 <form method="POST" action="{{ url_for('finance.quick_add_transaction') }}">
@@ -94,66 +150,50 @@
                         <input type="number" step="0.01" min="0.01" class="form-control" name="total_amount" placeholder="Amount..." required>
                         <button type="submit" class="btn btn-success text-dark fw-bold"><i class="bi bi-plus-lg"></i></button>
                     </div>
-                    <label class="form-label small opacity-75 mb-1" style="font-size: 0.72rem;">Wallet:</label>
-                    {{ render_searchable_select(
-                        'qcc_expense_wallet',
-                        'source_wallet_id',
-                        wallet_opts,
-                        selected_id=current_user.default_wallet_id,
-                        selected_label=def_wallet_label,
-                        placeholder='Wallet (type or + add)...',
-                        entity_type='wallet',
-                        allow_empty=True
-                    ) }}
+                    <div class="mb-1">
+                        <label class="form-label small opacity-75 mb-0" style="font-size: 0.7rem;">Wallet:</label>
+                        {{ render_searchable_select(
+                            'qcc_expense_wallet',
+                            'source_wallet_id',
+                            wallet_opts,
+                            selected_id=current_user.default_wallet_id,
+                            selected_label=def_wallet_label,
+                            placeholder='Wallet (type or + add)...',
+                            entity_type='wallet',
+                            allow_empty=True
+                        ) }}
+                    </div>
+                    <div class="row g-1">
+                        <div class="col-6">
+                            <label class="form-label small opacity-75 mb-0" style="font-size: 0.7rem;">Payee:</label>
+                            {{ render_searchable_select(
+                                'qcc_expense_payee',
+                                'payee_id',
+                                payee_opts,
+                                selected_id=current_user.default_payee_id,
+                                selected_label=def_payee_label,
+                                placeholder='Payee...',
+                                entity_type='payee',
+                                allow_empty=True
+                            ) }}
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small opacity-75 mb-0" style="font-size: 0.7rem;">Category:</label>
+                            {{ render_searchable_select(
+                                'qcc_expense_category',
+                                'category_id',
+                                fcat_opts,
+                                selected_id=current_user.default_category_id,
+                                selected_label=def_fcat_label,
+                                placeholder='Category...',
+                                entity_type='finance_category',
+                                allow_empty=True
+                            ) }}
+                        </div>
+                    </div>
                 </form>
             </div>
         </div>
-
-     <!-- 3. Quick Shopping Item (with Searchable Select Catalog Picker + Inline Create) -->
-     <div class="col-md-6 col-lg-3">
-         <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary h-100 d-flex flex-column justify-content-between">
-             <form method="POST" action="{{ url_for('shopping.quick_add_shopping_item') }}">
-                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                 <input type="hidden" name="next" value="{{ url_for('desktop.index') }}">
-                 <div class="d-flex align-items-center justify-content-between mb-2">
-                     <h3 class="h6 fw-bold text-warning mb-0"><i class="bi bi-cart-plus me-1"></i> Quick Shopping</h3>
-                     <a href="{{ url_for('shopping.lists_workspace') }}" class="btn btn-sm btn-outline-warning py-0 px-2 small">Open &rarr;</a>
-                 </div>
-                 <div class="d-flex gap-1 mb-2 align-items-start">
-                     <div class="flex-grow-1">
-                         {{ render_searchable_select(
-                             'qcc_shopping_item',
-                             'item_id',
-                             catalog_item_opts,
-                             selected_id=None,
-                             selected_label='',
-                             placeholder='Search item or + create...',
-                             entity_type='item',
-                             allow_empty=False,
-                             input_name='item_name',
-                             required=True
-                         ) }}
-                     </div>
-                     <input type="number" step="0.01" min="0.01" class="form-control form-control-sm bg-dark text-light border-secondary text-center px-1" name="quantity" value="1" style="width: 52px;" title="Quantity">
-                     <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold flex-shrink-0" title="Add to Shopping List">
-                         <i class="bi bi-cart-plus-fill"></i>
-                     </button>
-                 </div>
-                 <label class="form-label small opacity-75 mb-1" style="font-size: 0.72rem;">Shopping List:</label>
-                 {{ render_searchable_select(
-                     'qcc_shopping_list',
-                     'list_id',
-                     slist_opts,
-                     selected_id=current_user.default_shopping_list_id,
-                     selected_label=def_slist_label,
-                     placeholder='List (type or + add)...',
-                     entity_type='shopping_list',
-                     allow_empty=True
-                 ) }}
-             </form>
-         </div>
-     </div>
-
 
         <!-- 4. Quick Note (Fullscreen Markdown Editor Launcher) -->
         <div class="col-md-6 col-lg-3">
@@ -192,6 +232,7 @@
     </div>
 </div>
 {{ render_searchable_select_scripts() }}
+
 
 
 
