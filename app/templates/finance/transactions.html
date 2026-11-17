@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 
+{% from "components/_attachment_modal.html" import render_attachment_button, render_attachment_modal %}
+
 {% block title %}Transactions &amp; Splits — family-app{% endblock %}
 
 {% block content %}
@@ -176,6 +178,8 @@
                             <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" data-bs-toggle="modal" data-bs-target="#editTxnModal{{ txn.id }}" title="Edit Transaction">
                                 <i class="bi bi-pencil"></i>
                             </button>
+                            {{ render_attachment_button('transaction', txn.id) }}
+
                             <form method="POST" action="{{ url_for('finance.delete_transaction', txn_id=txn.id) }}" class="m-0 d-inline">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" title="Delete Transaction">
@@ -321,6 +325,7 @@
 <div class="modal fade" id="editTxnModal{{ txn.id }}" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
+            {{ render_attachment_modal('transaction', txn.id, 'Transaction #' ~ txn.id ~ ' (' ~ txn.total_amount ~ ' ' ~ txn.currency_code ~ ')') }}
             <div class="modal-header border-secondary">
                 <h5 class="modal-title"><i class="bi bi-pencil-square me-2 text-primary"></i>Edit Transaction #{{ txn.id }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>

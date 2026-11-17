@@ -48,8 +48,10 @@ def create_app(config_name: str | None = None) -> Flask:
     from app.blueprints.finance import finance_bp
     from app.blueprints.notes import notes_bp
     from app.blueprints.master_data import master_data_bp
+    from app.blueprints.attachments import attachments_bp
 
     app.register_blueprint(master_data_bp)
+    app.register_blueprint(attachments_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(desktop_bp)
     app.register_blueprint(admin_bp, url_prefix="/admin")
@@ -59,6 +61,18 @@ def create_app(config_name: str | None = None) -> Flask:
     app.register_blueprint(shopping_bp, url_prefix="/shopping")
     app.register_blueprint(finance_bp, url_prefix="/finance")
     app.register_blueprint(notes_bp)
+
+    # Register global Jinja helper for macro-accessible attachment lookups
+    def _get_attachments_for(entity_type: str, entity_id: int):
+        from app.models.attachment import Attachment
+
+        return db.session.scalars(
+            db.select(Attachment)
+            .filter_by(entity_type=entity_type, entity_id=entity_id)
+            .order_by(Attachment.created_at.desc(), Attachment.id.desc())
+        ).all()
+
+    app.jinja_env.globals["get_attachments_for"] = _get_attachments_for
 
     # Inject accessible apps and active app sublinks into all templates for the global bottom taskbar
     @app.context_processor

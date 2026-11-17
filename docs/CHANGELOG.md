@@ -6,6 +6,12 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [7.8.0] - 2026-11-17
+### Added
+- Added centralized File Attachment subsystem (`Attachment` model in `app/models/attachment.py`, `app/services/attachment_service.py`, and `/attachments` blueprint in `app/blueprints/attachments/`).
+- Added reusable attachment badge and management modal (`app/templates/components/_attachment_modal.html`) supporting upload, inline preview/view, download, rename, and deletion for Finance Transactions (`/finance/transactions`) and Catalog Items (`/master-data/items`).
+- Added integration test suite (`tests/test_v780_attachments.py`).
+
 ## [7.7.0] - 2026-11-16
 ### Added
 - Added Evening Review & Pending Inbox workspace (`/inbox`) in `app/blueprints/desktop/routes.py` and `app/templates/desktop/inbox.html` to review, categorize, and approve pending quick expenses, assign Inbox tasks to projects, and organize unassigned Markdown notes.

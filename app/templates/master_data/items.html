@@ -1,4 +1,7 @@
 {% extends "base.html" %}
+
+{% from "components/_attachment_modal.html" import render_attachment_button, render_attachment_modal %}
+
 {% block title %}Catalog Items Master Data — family-app{% endblock %}
 
 {% block content %}
@@ -142,6 +145,7 @@
                                 <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#editItemModal-{{ it.id }}">
                                     <i class="bi bi-pencil"></i>
                                 </button>
+                                {{ render_attachment_button('inventory_item', it.id) }}
                                 <form method="POST" action="{{ url_for('master_data.toggle_item', item_id=it.id) }}" class="m-0">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <input type="hidden" name="next" value="{{ request.full_path }}">
@@ -232,6 +236,7 @@
 <!-- Edit Catalog Item Modals -->
 {% for it in items %}
 <div class="modal fade" id="editItemModal-{{ it.id }}" tabindex="-1" aria-hidden="true">
+    {{ render_attachment_button('inventory_item', it.id) }}
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
             <form method="POST" action="{{ url_for('master_data.save_item') }}">

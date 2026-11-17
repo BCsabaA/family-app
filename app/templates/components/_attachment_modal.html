@@ -1,0 +1,123 @@
+{#
+  Reusable Attachment Button & Management Modal Component (v7.8.0)
+  Supports: list, upload, download, inline view/preview, rename, and delete.
+#}
+{% macro render_attachment_button(entity_type, entity_id, attachments=None) %}
+{% set att_list = attachments if attachments is not none else get_attachments_for(entity_type, entity_id) %}
+{% set count = att_list | length %}
+<button type="button"
+        class="btn btn-sm {% if count > 0 %}btn-outline-warning fw-bold{% else %}btn-outline-secondary{% endif %}"
+        data-bs-toggle="modal"
+        data-bs-target="#attachmentsModal-{{ entity_type }}-{{ entity_id }}"
+        title="Manage Attachments ({{ count }})">
+    <i class="bi bi-paperclip"></i>{% if count > 0 %} <span class="badge bg-warning text-dark ms-1">{{ count }}</span>{% endif %}
+</button>
+{% endmacro %}
+
+{% macro render_attachment_modal(entity_type, entity_id, entity_title, attachments=None) %}
+{% set att_list = attachments if attachments is not none else get_attachments_for(entity_type, entity_id) %}
+<div class="modal fade" id="attachmentsModal-{{ entity_type }}-{{ entity_id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content glass-panel border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title">
+                    <i class="bi bi-paperclip text-warning me-2"></i>Attachments — {{ entity_title }}
+                    <span class="badge bg-secondary ms-2">{{ att_list | length }}</span>
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Existing Attachments List -->
+                {% if att_list %}
+                <div class="list-group list-group-flush mb-4 rounded-3 border border-secondary overflow-hidden">
+                    {% for att in att_list %}
+                    <div class="list-group-item bg-dark bg-opacity-50 text-light border-secondary py-2 px-3">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                            <div class="d-flex align-items-center gap-2 overflow-hidden">
+                                {% if att.is_image %}
+                                <i class="bi bi-file-earmark-image text-info fs-5"></i>
+                                {% elif att.is_pdf %}
+                                <i class="bi bi-file-earmark-pdf text-danger fs-5"></i>
+                                {% else %}
+                                <i class="bi bi-file-earmark-text text-warning fs-5"></i>
+                                {% endif %}
+                                <div class="text-truncate">
+                                    <div class="fw-bold small text-truncate">{{ att.display_name }}</div>
+                                    <div class=" opacity-75" style="font-size: 0.72rem;">
+                                        <code>{{ att.original_filename }}</code> &bull; {{ att.human_size }} &bull; {{ att.created_at.strftime('%Y-%m-%d %H:%M') if att.created_at else '' }}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Actions: View, Download, Rename Toggle, Delete -->
+                            <div class="d-inline-flex align-items-center gap-1">
+                                {% if att.is_image or att.is_pdf %}
+                                <a href="{{ url_for('attachments.view_inline', attachment_id=att.id) }}" target="_blank" class="btn btn-sm btn-outline-info py-0 px-2" title="Display / Preview in Browser">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                {% endif %}
+                                <a href="{{ url_for('attachments.download', attachment_id=att.id) }}" class="btn btn-sm btn-outline-success py-0 px-2" title="Download File">
+                                    <i class="bi bi-download"></i>
+                                </a>
+                                <button type="button" class="btn btn-sm btn-outline-warning py-0 px-2" onclick="document.getElementById('renameAttBox-{{ att.id }}').classList.toggle('d-none')" title="Rename Attachment">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <form method="POST" action="{{ url_for('attachments.delete', attachment_id=att.id) }}" class="m-0">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="next" value="{{ request.full_path }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" title="Delete Attachment">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <!-- Inline Rename Bar (toggled by Pencil button) -->
+                        <form method="POST" action="{{ url_for('attachments.rename', attachment_id=att.id) }}" id="renameAttBox-{{ att.id }}" class="d-none mt-2 pt-2 border-top border-secondary d-flex gap-2">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="next" value="{{ request.full_path }}">
+                            <input type="text" class="form-control form-control-sm" name="display_name" value="{{ att.display_name }}" required maxlength="160" placeholder="New attachment title...">
+                            <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold px-3">Save Name</button>
+                        </form>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-3 mb-3 rounded-3 bg-dark bg-opacity-25 border border-secondary opacity-75 small">
+                    No attachments uploaded yet for this record.
+                </div>
+                {% endif %}
+
+                <!-- Upload New Attachment Box -->
+                <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary">
+                    <h6 class="small fw-bold text-uppercase text-warning mb-2">
+                        <i class="bi bi-cloud-arrow-up-fill me-1"></i>Upload New Attachment (Receipt, Invoice, Warranty, Photo)
+                    </h6>
+                    <form method="POST" action="{{ url_for('attachments.upload') }}" enctype="multipart/form-data" class="row g-2 align-items-end">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="entity_type" value="{{ entity_type }}">
+                        <input type="hidden" name="entity_id" value="{{ entity_id }}">
+                        <input type="hidden" name="next" value="{{ request.full_path }}">
+                        <div class="col-md-5">
+                            <label class="form-label small mb-1 opacity-75">Display Title (Optional)</label>
+                            <input type="text" class="form-control form-control-sm" name="display_name" maxlength="160" placeholder="e.g. Warranty Card / Receipt">
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label small mb-1 opacity-75">Select File (.pdf, .jpg, .png, .xlsx...)</label>
+                            <input type="file" class="form-control form-control-sm" name="file" required>
+                        </div>
+                        <div class="col-md-2">
+                            <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold w-100">
+                                <i class="bi bi-upload me-1"></i> Upload
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            <div class="modal-footer border-secondary py-2">
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endmacro %}

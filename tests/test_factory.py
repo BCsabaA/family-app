@@ -16,5 +16,5 @@ def test_healthcheck_endpoint(client):
     data = response.get_json()
     assert data["status"] == "ok"
     assert data["app"] == "family-app"
-    assert data["version"] == "7.7.0"
+    assert data["version"] == "7.8.0"
     assert data["environment"] == "testing"
