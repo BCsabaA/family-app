@@ -6,6 +6,12 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [8.0.0] - 2026-11-17
+### Added
+- Completed full Searchable Select inline `+` quick-creation support across inventory entities (`unit`, `location`, `bin`, `item`) in `POST /master-data/quick-create`.
+- Integrated Searchable Select project picker and per-card File Attachment management into the Kanban Board (`app/templates/tasks/board.html`).
+- Added persistent `family_attachments_data` Docker volume (`/app/data/attachments`) in `docker-compose.yml`.
+- Updated system documentation (`docs/index.md`) and test suite (`tests/test_v800_release.py`) for the v8.0.0 Major Release.
 ## [7.8.0] - 2026-11-17
 ### Added
 - Added centralized File Attachment subsystem (`Attachment` model in `app/models/attachment.py`, `app/services/attachment_service.py`, and `/attachments` blueprint in `app/blueprints/attachments/`).

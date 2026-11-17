@@ -1,5 +1,8 @@
 {% extends "base.html" %}
 
+{% from "components/_searchable_select.html" import render_searchable_select, render_searchable_select_scripts %}
+{% from "components/_attachment_modal.html" import render_attachment_button, render_attachment_modal %}
+
 {% block title %}Task Manager — Kanban Board — family-app{% endblock %}
 
 {% block content %}
@@ -36,12 +39,23 @@
                 <input type="text" class="form-control form-control-sm" name="title" placeholder="⚡ Quick task title (Press Enter to capture)..." required maxlength="200">
             </div>
             <div class="col-md-3">
-                <select class="form-select form-select-sm" name="project_id">
-                    <option value="">— Default Project ({{ current_user.default_project.code if current_user.default_project else 'None' }}) —</option>
-                    {% for p in projects %}
-                    <option value="{{ p.id }}" {% if current_user.default_project_id == p.id %}selected{% endif %}>{{ p.code }} - {{ p.name }}</option>
-                    {% endfor %}
-                </select>
+                <div class="col-md-3">
+             {% set board_proj_opts = [] %}
+             {% for p in projects %}
+                 {% set _ = board_proj_opts.append({'id': p.id, 'label': '[' ~ p.code ~ '] ' ~ p.name}) %}
+             {% endfor %}
+             {% set def_board_proj_label = ('[' ~ current_user.default_project.code ~ '] ' ~ current_user.default_project.name) if current_user.default_project else '' %}
+             {{ render_searchable_select(
+                 'board_quick_task_project',
+                 'project_id',
+                 board_proj_opts,
+                 selected_id=current_user.default_project_id,
+                 selected_label=def_board_proj_label,
+                 placeholder='Project (type or + add)...',
+                 entity_type='project',
+                 allow_empty=True
+             ) }}
+         </div>
             </div>
             <div class="col-md-2 text-end">
                 <button type="submit" class="btn btn-sm btn-info text-dark fw-bold w-100">
@@ -279,6 +293,15 @@
                                 <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" data-bs-toggle="modal" data-bs-target="#editBoardTaskModal-{{ t.id }}" title="Edit Task">
                                     <i class="bi bi-pencil"></i>
                                 </button>
+                                <div class="d-inline-flex gap-1">
+                                    <button type="button" class="btn btn-sm {% if total_subs > 0 and done_subs == total_subs %}btn-outline-success{% else %}btn-outline-light{% endif %} py-0 px-2" data-bs-toggle="modal" data-bs-target="#boardChecklistModal-{{ t.id }}" title="Checklist">
+                                        <i class="bi bi-card-checklist me-1"></i>{{ done_subs }}/{{ total_subs }}
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" data-bs-toggle="modal" data-bs-target="#editBoardTaskModal-{{ t.id }}" title="Edit Task">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    {{ render_attachment_button('task', t.id) }}
+                                </div>
                             </div>
 
                             <div class="d-inline-flex gap-1">
@@ -619,6 +642,7 @@
         </div>
     </div>
 </div>
+{{ render_attachment_modal('task', t.id, 'Task: ' ~ t.title) }}
 {% endfor %}
 
 <script>
@@ -642,4 +666,5 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 });
 </script>
+{{ render_searchable_select_scripts() }}
 {% endblock %}

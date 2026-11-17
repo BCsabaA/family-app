@@ -1654,7 +1654,7 @@ def toggle_tag(tag_id: int):
 @master_data_bp.route("/quick-create", methods=["POST"])
 @login_required
 def quick_create_entity():
-    """Inline JSON quick-creation endpoint for the reusable Searchable Select '+' button (v7.6.0 - v7.7.0)."""
+    """Inline JSON quick-creation endpoint for the reusable Searchable Select '+' button (v8.0.0)."""
     import re
     data = request.get_json(silent=True) or request.form
     entity_type = (data.get("entity_type") or "").strip().lower()
@@ -1853,6 +1853,106 @@ def quick_create_entity():
             db.session.add(tag)
             db.session.commit()
             return jsonify({"status": "ok", "id": tag.id, "label": f"#{tag.name}"}), 200
+
+        elif entity_type == "unit":
+            clean_code = raw_name[:16].lower()
+            existing = db.session.scalar(
+                db.select(InventoryUnit).filter(func.lower(InventoryUnit.code) == clean_code)
+            )
+            if existing:
+                return jsonify({"status": "ok", "id": existing.id, "label": f"{existing.code} ({existing.name})"}), 200
+
+            unit = InventoryUnit(
+                code=clean_code,
+                name=raw_name[:64],
+                allow_decimals=True,
+                is_active=True,
+                created_by_id=current_user.id,
+            )
+            db.session.add(unit)
+            db.session.commit()
+            return jsonify({"status": "ok", "id": unit.id, "label": f"{unit.code} ({unit.name})"}), 200
+
+        elif entity_type == "location":
+            alnum = re.sub(r"[^A-Za-z0-9]", "", raw_name).upper()
+            code = (alnum[:8] or "LOC")
+            existing = db.session.scalar(
+                db.select(InventoryLocation).filter(
+                    db.or_(
+                        func.lower(InventoryLocation.name) == raw_name.lower(),
+                        func.lower(InventoryLocation.code) == code.lower(),
+                    )
+                )
+            )
+            if existing:
+                return jsonify({"status": "ok", "id": existing.id, "label": f"[{existing.code}] {existing.name}"}), 200
+
+            loc = InventoryLocation(
+                code=code[:32],
+                name=raw_name[:100],
+                is_active=True,
+                created_by_id=current_user.id,
+            )
+            db.session.add(loc)
+            db.session.commit()
+            return jsonify({"status": "ok", "id": loc.id, "label": f"[{loc.code}] {loc.name}"}), 200
+
+        elif entity_type == "bin":
+            default_loc = db.session.scalar(db.select(InventoryLocation).filter_by(is_active=True))
+            if not default_loc:
+                default_loc = InventoryLocation(
+                    code="HOME",
+                    name="Home Storage",
+                    is_active=True,
+                    created_by_id=current_user.id,
+                )
+                db.session.add(default_loc)
+                db.session.flush()
+
+            existing = db.session.scalar(
+                db.select(InventoryBin).filter(
+                    InventoryBin.location_id == default_loc.id,
+                    func.lower(InventoryBin.name) == raw_name.lower(),
+                )
+            )
+            if existing:
+                return jsonify({"status": "ok", "id": existing.id, "label": f"{default_loc.code} / {existing.name}"}), 200
+
+            bin_obj = InventoryBin(
+                location_id=default_loc.id,
+                name=raw_name[:100],
+                is_active=True,
+                created_by_id=current_user.id,
+            )
+            db.session.add(bin_obj)
+            db.session.commit()
+            return jsonify({"status": "ok", "id": bin_obj.id, "label": f"{default_loc.code} / {bin_obj.name}"}), 200
+
+        elif entity_type == "item":
+            existing = db.session.scalar(
+                db.select(InventoryItem).filter(func.lower(InventoryItem.name) == raw_name.lower())
+            )
+            if existing:
+                return jsonify({"status": "ok", "id": existing.id, "label": existing.name}), 200
+
+            default_unit = db.session.scalar(db.select(InventoryUnit).filter_by(code="pcs")) or db.session.scalar(
+                db.select(InventoryUnit)
+            )
+            if not default_unit:
+                default_unit = InventoryUnit(code="pcs", name="Pieces", allow_decimals=False, is_active=True)
+                db.session.add(default_unit)
+                db.session.flush()
+
+            item = InventoryItem(
+                name=raw_name[:150],
+                unit_id=default_unit.id,
+                is_stocked=True,
+                is_active=True,
+                created_by_id=current_user.id,
+            )
+            db.session.add(item)
+            db.session.commit()
+            return jsonify({"status": "ok", "id": item.id, "label": item.name}), 200
 
         return jsonify({"status": "error", "error": f"Unsupported entity_type: {entity_type}"}), 400
     except Exception as exc:

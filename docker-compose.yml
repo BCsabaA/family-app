@@ -9,8 +9,12 @@ services:
       - .env
     ports:
       - "${APP_PORT:-5000}:5000"
+    environment:
+      NOTES_STORAGE_DIR: /app/data/notes
+      ATTACHMENTS_STORAGE_DIR: /app/data/attachments
     volumes:
       - family_notes_data:/app/data/notes
+      - family_attachments_data:/app/data/attachments
     extra_hosts:
       - "host.docker.internal:host-gateway"
     networks:
@@ -28,6 +32,8 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-family_user}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-family_password}
       POSTGRES_DB: ${POSTGRES_DB:-family_app}
+      NOTES_STORAGE_DIR: /app/data/notes
+      ATTACHMENTS_STORAGE_DIR: /app/data/attachments
     volumes:
       - family_db_data:/var/lib/postgresql/data
     networks:
@@ -39,4 +45,4 @@ networks:
 
 volumes:
   family_db_data:
-  family_notes_data:
+  family_notes_data:family_attachments_data:

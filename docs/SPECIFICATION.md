@@ -1,3 +1,23 @@
+# Family App Suite — Architecture & User Guide (v8.0.0)
+
+Welcome to **family-app v8.0.0**, a modular, self-hosted Family ERP & Web OS built with Flask, SQLAlchemy, Bootstrap 5, and PostgreSQL.
+
+## Core Modules & Capabilities (v8.0.0)
+
+1. **Web Desktop & Quick Command Center (`/`)**:
+   - Mobile-first capture cards for **Quick Task**, **Quick Expense**, **Quick Shopping Item**, and **Quick Note** powered by the reusable **Searchable Select (`+`)** component.
+   - Clean bottom taskbar with a two-column **Start Menu** (`v8.0.0` version badge, **Add Bookmark**, **Theme Settings**) and a dynamic **Active Application Dropup Menu** next to the Desktop button.
+2. **Evening Review & Pending Inbox (`/inbox`)**:
+   - Centralized one-click workspace to categorize and approve pending quick expenses, assign Inbox tasks to projects, and link unassigned Markdown notes.
+3. **Centralized Master Data Hub (`/master-data`)**:
+   - Unified lifecycle (`is_active`), audit (`created_by`, `created_at` date range), and multi-attribute filtering across all **13 master data entities** (Payees, Wallets, Finance Categories, Catalog Items, Inventory Categories, Storage Locations, Storage Bins, Units of Measure, Stores, Countries, Currencies, Projects, and Global Tags).
+4. **Centralized File Attachments (`/attachments`)**:
+   - Attach PDF receipts, invoices, warranty cards, and photos to **Finance Transactions**, **Inventory Catalog Items**, and **Tasks** with inline browser preview, download, rename, and deletion.
+5. **Projects, Kanban Board & Tasks (`/tasks/board`)**:
+   - 4-column Kanban Board landing page with clickable **Overdue** and **Due Today** alerts, per-card edit and attachment modals, persistent checklists, and context-preserving (`next`) navigation.
+6. **Family Notes (`/notes`)**:
+   - Hybrid database + physical `.md` file storage with YAML frontmatter, formatting toolbar, Split/Preview modes, and background `Ctrl+S` AJAX saving without closing the editor modal.
+
 # family-app — System Specification (v1.0.0)
 
 ## 1. Project Overview
