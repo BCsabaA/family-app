@@ -140,6 +140,7 @@ def create_app(config_name: str | None = None) -> Flask:
                 "links": [
                     ("Master Data", url_for("inventory.index"), "bi-box-seam"),
                     ("Stock Dashboard", url_for("inventory.stock_dashboard"), "bi-stack"),
+                    ("Bin Stocktake (Leltár)", url_for("inventory.stocktake_workspace"), "bi-clipboard2-check"),
                     ("Transaction History", url_for("inventory.transaction_history"), "bi-clock-history"),
                 ],
             },

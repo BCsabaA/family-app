@@ -4,7 +4,14 @@ from decimal import Decimal
 from flask_login import current_user
 from sqlalchemy.exc import IntegrityError
 from app.extensions import db
-from app.models.inventory import InventoryBatch, InventoryBin, InventoryItem, InventoryTransaction
+from app.models.inventory import (
+    InventoryBatch,
+    InventoryBin,
+    InventoryItem,
+    InventoryStocktake,
+    InventoryStocktakeLine,
+    InventoryTransaction,
+)
 
 
 class InventoryServiceError(Exception):
@@ -336,3 +343,217 @@ def get_expiring_batches(days_ahead: int = 14) -> list[dict]:
             }
         )
     return results
+
+# =====================================================================
+# BIN STOCKTAKE (PHYSICAL INVENTORY COUNT & RECONCILIATION — v8.6.0)
+# =====================================================================
+def get_bin_book_quantities(bin_id: int) -> dict[int, Decimal]:
+    """Return {item_id: total_book_quantity} currently stored in `bin_id`."""
+    rows = db.session.execute(
+        db.select(
+            InventoryBatch.item_id,
+            db.func.coalesce(db.func.sum(InventoryBatch.quantity), 0),
+        )
+        .filter(InventoryBatch.bin_id == bin_id, InventoryBatch.quantity > 0)
+        .group_by(InventoryBatch.item_id)
+    ).all()
+    return {item_id: Decimal(str(total)) for item_id, total in rows}
+
+
+def start_or_get_open_stocktake(bin_id: int, note: str | None = None) -> InventoryStocktake:
+    """Return an existing OPEN stocktake for `bin_id` or create a new one."""
+    bin_obj = db.session.get(InventoryBin, bin_id)
+    if not bin_obj or not bin_obj.is_active:
+        raise InventoryServiceError("Storage bin not found or inactive.")
+
+    existing = db.session.scalar(
+        db.select(InventoryStocktake).filter_by(bin_id=bin_id, status="OPEN")
+    )
+    if existing:
+        return existing
+
+    session_obj = InventoryStocktake(
+        bin_id=bin_id,
+        status="OPEN",
+        note=(note or "").strip()[:255] or None,
+        created_by_id=_get_current_user_id(),
+    )
+    db.session.add(session_obj)
+    db.session.commit()
+    return session_obj
+
+
+def record_stocktake_line(
+    stocktake_id: int,
+    item_id: int,
+    counted_quantity: Decimal | float | str,
+    mode: str = "set",
+    note: str | None = None,
+) -> InventoryStocktakeLine:
+    """Record or update a counted item inside an OPEN stocktake session.
+
+    `mode`:
+      - 'set': replaces counted_quantity with the given value
+      - 'add': adds the given value to any previously counted quantity in this session
+    """
+    stocktake = db.session.get(InventoryStocktake, stocktake_id)
+    if not stocktake or stocktake.status != "OPEN":
+        raise InventoryServiceError("Open stocktake session not found.")
+
+    item = db.session.get(InventoryItem, item_id)
+    if not item or not item.is_active:
+        raise InventoryServiceError("Catalog item not found or inactive.")
+
+    # If a shopping-only item is physically found in a storage bin during stocktake, promote it to stocked
+    if not item.is_stocked:
+        item.is_stocked = True
+
+    qty = Decimal(str(counted_quantity))
+    if qty < 0:
+        raise InventoryServiceError("Counted quantity cannot be negative.")
+
+    if not item.unit.allow_decimals and qty % 1 != 0:
+        raise InventoryServiceError(f"Unit '{item.unit.code}' does not allow decimal quantities.")
+
+    line = db.session.scalar(
+        db.select(InventoryStocktakeLine).filter_by(
+            stocktake_id=stocktake.id,
+            item_id=item.id,
+        )
+    )
+    clean_note = (note or "").strip()[:255] or None
+
+    if line:
+        if mode == "add":
+            line.counted_quantity = Decimal(str(line.counted_quantity)) + qty
+        else:
+            line.counted_quantity = qty
+        if clean_note:
+            line.note = clean_note
+    else:
+        line = InventoryStocktakeLine(
+            stocktake_id=stocktake.id,
+            item_id=item.id,
+            counted_quantity=qty,
+            note=clean_note,
+        )
+        db.session.add(line)
+
+    db.session.commit()
+    return line
+
+
+def remove_stocktake_line(line_id: int) -> None:
+    """Remove a counted line from an OPEN stocktake session."""
+    line = db.session.get(InventoryStocktakeLine, line_id)
+    if not line or line.stocktake.status != "OPEN":
+        raise InventoryServiceError("Stocktake line not found or session already closed.")
+    db.session.delete(line)
+    db.session.commit()
+
+
+def complete_stocktake(stocktake_id: int) -> dict[str, int]:
+    """Finalize an OPEN stocktake and reconcile the bin's stock to match counted quantities.
+
+    For every item in the bin (either previously in book stock or newly counted):
+      - If counted > book: adds difference to bin and creates 1 positive ADJUST transaction (to_bin_id=bin_id).
+      - If counted < book: subtracts difference from bin batches (FEFO) and creates 1 negative ADJUST transaction (from_bin_id=bin_id).
+      - Unlisted book items in that bin are treated as counted = 0 (full negative adjustment).
+    """
+    stocktake = db.session.get(InventoryStocktake, stocktake_id)
+    if not stocktake or stocktake.status != "OPEN":
+        raise InventoryServiceError("Open stocktake session not found.")
+
+    bin_id = stocktake.bin_id
+    book_map = get_bin_book_quantities(bin_id)
+    counted_map: dict[int, Decimal] = {
+        line.item_id: Decimal(str(line.counted_quantity))
+        for line in stocktake.lines
+    }
+
+    all_item_ids = sorted(set(book_map.keys()) | set(counted_map.keys()))
+    plus_tx_count = 0
+    minus_tx_count = 0
+    user_id = _get_current_user_id()
+
+    for item_id in all_item_ids:
+        book_qty = book_map.get(item_id, Decimal("0.00"))
+        counted_qty = counted_map.get(item_id, Decimal("0.00"))
+        delta = counted_qty - book_qty
+
+        if delta == 0:
+            continue
+
+        if delta > 0:
+            # Positive adjustment (+): add `delta` to an existing batch in this bin or create a new batch
+            target_batch = db.session.scalar(
+                db.select(InventoryBatch)
+                .filter_by(item_id=item_id, bin_id=bin_id)
+                .order_by(InventoryBatch.expiration_date.desc().nullsfirst(), InventoryBatch.id.desc())
+            )
+            if target_batch:
+                target_batch.quantity = Decimal(str(target_batch.quantity)) + delta
+            else:
+                target_batch = InventoryBatch(
+                    item_id=item_id,
+                    bin_id=bin_id,
+                    batch_code=f"ST-{stocktake.id}",
+                    quantity=delta,
+                    received_at=datetime.now(timezone.utc),
+                )
+                db.session.add(target_batch)
+                db.session.flush()
+
+            tx_plus = InventoryTransaction(
+                item_id=item_id,
+                batch_id=target_batch.id,
+                from_bin_id=None,
+                to_bin_id=bin_id,
+                user_id=user_id,
+                movement_type="ADJUST",
+                quantity=delta,
+                note=f"Stocktake #{stocktake.id} (+) surplus reconciliation (book {book_qty} -> counted {counted_qty})",
+            )
+            db.session.add(tx_plus)
+            plus_tx_count += 1
+
+        else:
+            # Negative adjustment (-): deduct `abs(delta)` across batches in this bin in FEFO order
+            remaining_to_deduct = abs(delta)
+            batches = db.session.scalars(
+                db.select(InventoryBatch)
+                .filter_by(item_id=item_id, bin_id=bin_id)
+                .order_by(InventoryBatch.expiration_date.asc().nullslast(), InventoryBatch.id.asc())
+            ).all()
+
+            last_batch_id = batches[0].id if batches else None
+            for b in batches:
+                if remaining_to_deduct <= 0:
+                    break
+                b_qty = Decimal(str(b.quantity))
+                if b_qty <= remaining_to_deduct:
+                    remaining_to_deduct -= b_qty
+                    db.session.delete(b)
+                else:
+                    b.quantity = b_qty - remaining_to_deduct
+                    last_batch_id = b.id
+                    remaining_to_deduct = Decimal("0.00")
+
+            db.session.flush()
+            tx_minus = InventoryTransaction(
+                item_id=item_id,
+                batch_id=last_batch_id if db.session.get(InventoryBatch, last_batch_id) else None,
+                from_bin_id=bin_id,
+                to_bin_id=None,
+                user_id=user_id,
+                movement_type="ADJUST",
+                quantity=abs(delta),
+                note=f"Stocktake #{stocktake.id} (-) shortage reconciliation (book {book_qty} -> counted {counted_qty})",
+            )
+            db.session.add(tx_minus)
+            minus_tx_count += 1
+
+    stocktake.status = "COMPLETED"
+    stocktake.completed_at = datetime.now(timezone.utc)
+    db.session.commit()
+    return {"plus_transactions": plus_tx_count, "minus_transactions": minus_tx_count}

@@ -6,6 +6,12 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [8.6.0] - 2026-11-18
+### Added
+- Added Inventory Bin Stocktake (Leltár) module (`InventoryStocktake` and `InventoryStocktakeLine` models in `app/models/inventory.py`, reconciliation logic in `app/services/inventory_service.py`, `/inventory/stocktake` routes in `app/blueprints/inventory/routes.py`, and `app/templates/inventory/stocktake.html`).
+- Supported selecting a Storage Location + Bin, recording physical counts via `Searchable Select (+)` (in exact `=` or cumulative `+` mode), previewing book vs. counted variance (`Δ`), and reconciling bin stock on completion via automatic surplus (`+`) and shortage (`-`) `ADJUST` transactions.
+- Added integration test suite (`tests/test_v860_inventory_stocktake.py`).
+
 ## [8.5.1] - 2026-11-18
 ### Fixed
 - Pre-created persistent volume directories (`/app/data/notes`, `/app/data/attachments`, `/app/instance/attachments`) with `appuser:appuser` ownership in `Dockerfile` to prevent `PermissionError` on Docker volume mounts.

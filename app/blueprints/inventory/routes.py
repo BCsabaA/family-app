@@ -13,6 +13,8 @@ from app.models.inventory import (
     InventoryLocation,
     InventoryTransaction,
     InventoryUnit,
+    InventoryStocktake,
+    InventoryStocktakeLine,
 )
 from app.services.inventory_service import (
     InventoryServiceError,
@@ -23,6 +25,11 @@ from app.services.inventory_service import (
     issue_stock,
     receive_stock,
     transfer_stock,
+    complete_stocktake,
+    get_bin_book_quantities,
+    record_stocktake_line,
+    remove_stocktake_line,
+    start_or_get_open_stocktake,
 )
 from app.services.finance_service import sync_inventory_categories_to_finance
 from app.models.finance import FinanceCategory
@@ -570,3 +577,168 @@ def quick_receive_stock():
         flash(f"Could not receive stock: {exc}", "danger")
 
     return redirect(request.form.get("next") or url_for("desktop.index"))
+
+# =====================================================================
+# BIN STOCKTAKE (PHYSICAL INVENTORY COUNT & RECONCILIATION — v8.6.0)
+# =====================================================================
+@inventory_bp.route("/stocktake", methods=["GET"])
+@require_permission("inventory", "READ")
+def stocktake_workspace():
+    """Render the Bin Stocktake (Physical Count) workspace for a selected storage bin."""
+    from flask_login import current_user
+
+    bins = db.session.scalars(
+        db.select(InventoryBin)
+        .filter_by(is_active=True)
+        .order_by(InventoryBin.location_id.asc(), InventoryBin.name.asc())
+    ).all()
+    items = db.session.scalars(
+        db.select(InventoryItem)
+        .filter_by(is_active=True)
+        .order_by(InventoryItem.name.asc())
+    ).all()
+
+    selected_bin_id = request.args.get("bin_id", type=int) or getattr(current_user, "default_bin_id", None)
+    if not selected_bin_id and bins:
+        selected_bin_id = bins[0].id
+
+    selected_bin = db.session.get(InventoryBin, selected_bin_id) if selected_bin_id else None
+    active_stocktake = None
+    book_quantities: dict[int, Decimal] = {}
+    reconciliation_rows: list[dict] = []
+
+    if selected_bin:
+        active_stocktake = db.session.scalar(
+            db.select(InventoryStocktake).filter_by(bin_id=selected_bin.id, status="OPEN")
+        )
+        book_quantities = get_bin_book_quantities(selected_bin.id)
+
+        counted_lines_by_item = (
+            {ln.item_id: ln for ln in active_stocktake.lines}
+            if active_stocktake
+            else {}
+        )
+        all_item_ids = sorted(
+            set(book_quantities.keys()) | set(counted_lines_by_item.keys()),
+            key=lambda iid: (db.session.get(InventoryItem, iid).name.lower() if db.session.get(InventoryItem, iid) else ""),
+        )
+        for iid in all_item_ids:
+            it_obj = db.session.get(InventoryItem, iid)
+            if not it_obj:
+                continue
+            b_qty = book_quantities.get(iid, Decimal("0.00"))
+            ln_obj = counted_lines_by_item.get(iid)
+            c_qty = Decimal(str(ln_obj.counted_quantity)) if ln_obj else Decimal("0.00")
+            reconciliation_rows.append(
+                {
+                    "item": it_obj,
+                    "book_qty": b_qty,
+                    "line": ln_obj,
+                    "is_counted": ln_obj is not None,
+                    "counted_qty": c_qty,
+                    "delta": c_qty - b_qty,
+                }
+            )
+
+    recent_stocktakes = db.session.scalars(
+        db.select(InventoryStocktake)
+        .order_by(InventoryStocktake.created_at.desc(), InventoryStocktake.id.desc())
+        .limit(15)
+    ).all()
+
+    return render_template(
+        "inventory/stocktake.html",
+        bins=bins,
+        items=items,
+        selected_bin=selected_bin,
+        active_stocktake=active_stocktake,
+        reconciliation_rows=reconciliation_rows,
+        recent_stocktakes=recent_stocktakes,
+    )
+
+
+@inventory_bp.route("/stocktake/start", methods=["POST"])
+@require_permission("inventory", "WRITE")
+def stocktake_start():
+    """Start or resume an OPEN stocktake session for a storage bin."""
+    bin_id = request.form.get("bin_id", type=int)
+    note = request.form.get("note", "").strip() or None
+    if not bin_id:
+        flash("Please select a storage bin to start stocktake.", "warning")
+        return redirect(url_for("inventory.stocktake_workspace"))
+
+    try:
+        st = start_or_get_open_stocktake(bin_id=bin_id, note=note)
+        flash(f"Stocktake #{st.id} opened for '{st.bin.location.name} > {st.bin.name}'.", "success")
+    except InventoryServiceError as exc:
+        flash(str(exc), "danger")
+
+    return redirect(url_for("inventory.stocktake_workspace", bin_id=bin_id))
+
+
+@inventory_bp.route("/stocktake/<int:stocktake_id>/line", methods=["POST"])
+@require_permission("inventory", "WRITE")
+def stocktake_record_line(stocktake_id: int):
+    """Add or update a counted item in the active stocktake worksheet."""
+    st = db.session.get(InventoryStocktake, stocktake_id)
+    if st is None:
+        abort(404)
+
+    try:
+        item_id = request.form.get("item_id", type=int)
+        counted_quantity = request.form.get("counted_quantity", "0").strip()
+        mode = request.form.get("mode", "set").strip().lower()
+        note = request.form.get("note", "").strip() or None
+
+        if not item_id or counted_quantity == "":
+            raise InventoryServiceError("Item and counted quantity are required.")
+
+        line = record_stocktake_line(
+            stocktake_id=stocktake_id,
+            item_id=item_id,
+            counted_quantity=counted_quantity,
+            mode=mode,
+            note=note,
+        )
+        flash(f"Recorded count for '{line.item.name}': {line.counted_quantity} {line.item.unit.code}.", "success")
+    except (InventoryServiceError, ValueError) as exc:
+        flash(f"Could not record count: {exc}", "danger")
+
+    return redirect(url_for("inventory.stocktake_workspace", bin_id=st.bin_id))
+
+
+@inventory_bp.route("/stocktake/line/<int:line_id>/delete", methods=["POST"])
+@require_permission("inventory", "WRITE")
+def stocktake_delete_line(line_id: int):
+    """Delete a recorded count line from an OPEN stocktake."""
+    line = db.session.get(InventoryStocktakeLine, line_id)
+    if line is None:
+        abort(404)
+    bin_id = line.stocktake.bin_id
+    try:
+        remove_stocktake_line(line_id)
+        flash("Removed counted line from stocktake.", "info")
+    except InventoryServiceError as exc:
+        flash(str(exc), "danger")
+    return redirect(url_for("inventory.stocktake_workspace", bin_id=bin_id))
+
+
+@inventory_bp.route("/stocktake/<int:stocktake_id>/complete", methods=["POST"])
+@require_permission("inventory", "WRITE")
+def stocktake_complete(stocktake_id: int):
+    """Complete the stocktake session and post +/- inventory adjustment transactions."""
+    st = db.session.get(InventoryStocktake, stocktake_id)
+    if st is None:
+        abort(404)
+    bin_id = st.bin_id
+    try:
+        summary = complete_stocktake(stocktake_id)
+        flash(
+            f"Stocktake #{stocktake_id} completed! Reconciled '{st.bin.location.name} > {st.bin.name}' "
+            f"({summary['plus_transactions']} surplus [+] and {summary['minus_transactions']} shortage [-] transactions posted).",
+            "success",
+        )
+    except InventoryServiceError as exc:
+        flash(f"Could not complete stocktake: {exc}", "danger")
+
+    return redirect(url_for("inventory.stocktake_workspace", bin_id=bin_id))

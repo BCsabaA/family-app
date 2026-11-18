@@ -19,6 +19,8 @@ from app.models.inventory import (
     InventoryLocation,
     InventoryTransaction,
     InventoryUnit,
+    InventoryStocktake,
+    InventoryStocktakeLine,
 )
 from app.models.permission import ACCESS_NONE, ACCESS_READ, ACCESS_WRITE, Permission
 from app.models.shopping import (

@@ -270,3 +270,78 @@ class InventoryTransaction(db.Model):
 
     def __repr__(self) -> str:
         return f"<InventoryTransaction {self.movement_type} item_id={self.item_id} qty={self.quantity}>"
+
+class InventoryStocktake(db.Model):
+    """Represents a physical bin stocktake (count session) for a specific storage bin (v8.6.0)."""
+
+    __tablename__ = "inv_stocktakes"
+
+    id = db.Column(db.Integer, primary_key=True)
+    bin_id = db.Column(
+        db.Integer,
+        db.ForeignKey("inv_bins.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    status = db.Column(db.String(16), nullable=False, default="OPEN", index=True)  # OPEN, COMPLETED, CANCELLED
+    note = db.Column(db.String(255), nullable=True)
+    created_by_id = db.Column(
+        db.Integer,
+        db.ForeignKey("core_users.id", ondelete="SET NULL", use_alter=True),
+        nullable=True,
+    )
+    created_at = db.Column(
+        db.DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+    completed_at = db.Column(db.DateTime(timezone=True), nullable=True)
+
+    bin = db.relationship("InventoryBin")
+    created_by = db.relationship("User", foreign_keys=[created_by_id])
+    lines = db.relationship(
+        "InventoryStocktakeLine",
+        back_populates="stocktake",
+        cascade="all, delete-orphan",
+        order_by="InventoryStocktakeLine.id.asc()",
+    )
+
+    def __repr__(self) -> str:
+        return f"<InventoryStocktake #{self.id} bin_id={self.bin_id} status={self.status}>"
+
+
+class InventoryStocktakeLine(db.Model):
+    """Represents a counted item quantity recorded during a bin stocktake session (v8.6.0)."""
+
+    __tablename__ = "inv_stocktake_lines"
+    __table_args__ = (
+        db.UniqueConstraint("stocktake_id", "item_id", name="uq_inv_stocktake_lines_session_item"),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    stocktake_id = db.Column(
+        db.Integer,
+        db.ForeignKey("inv_stocktakes.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    item_id = db.Column(
+        db.Integer,
+        db.ForeignKey("inv_items.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    counted_quantity = db.Column(db.Numeric(10, 2), nullable=False, default=0.00)
+    note = db.Column(db.String(255), nullable=True)
+    updated_at = db.Column(
+        db.DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+
+    stocktake = db.relationship("InventoryStocktake", back_populates="lines")
+    item = db.relationship("InventoryItem")
+
+    def __repr__(self) -> str:
+        return f"<InventoryStocktakeLine stocktake_id={self.stocktake_id} item_id={self.item_id} counted={self.counted_quantity}>"
