@@ -70,7 +70,9 @@ def _normalize_url(raw_url: str) -> str:
 
 
 def _get_pending_review_counts() -> dict[str, int]:
-    """Return counts of pending transactions, inbox tasks, and unassigned notes."""
+    """Return counts of pending transactions, inbox tasks, unassigned notes, and uncategorized active items."""
+    from app.models.inventory import InventoryItem
+
     pending_txns = (
         db.session.scalar(
             db.select(db.func.count(Transaction.id)).filter(
@@ -96,12 +98,23 @@ def _get_pending_review_counts() -> dict[str, int]:
         )
         or 0
     )
+    uncategorized_items = (
+        db.session.scalar(
+            db.select(db.func.count(InventoryItem.id)).filter(
+                InventoryItem.is_active.is_(True),
+                InventoryItem.category_id.is_(None),
+            )
+        )
+        or 0
+    )
     return {
         "transactions": pending_txns,
         "tasks": inbox_tasks,
         "notes": unassigned_notes,
-        "total": pending_txns + inbox_tasks + unassigned_notes,
+        "items": uncategorized_items,
+        "total": pending_txns + inbox_tasks + unassigned_notes + uncategorized_items,
     }
+
 
 
 @desktop_bp.route("/", methods=["GET"])
@@ -219,7 +232,9 @@ def index():
 @desktop_bp.route("/inbox", methods=["GET"])
 @login_required
 def inbox_review():
-    """Render the Evening Summary & Pending Review workspace across Finance, Tasks, and Notes."""
+    """Render the Evening Summary & Pending Review workspace across Finance, Tasks, Notes, and Catalog Items."""
+    from app.models.inventory import InventoryCategory, InventoryItem
+
     pending_txns = db.session.scalars(
         db.select(Transaction)
         .filter(Transaction.is_pending_review.is_(True))
@@ -238,6 +253,12 @@ def inbox_review():
         .order_by(Note.updated_at.desc(), Note.id.desc())
     ).all()
 
+    uncategorized_items = db.session.scalars(
+        db.select(InventoryItem)
+        .filter(InventoryItem.is_active.is_(True), InventoryItem.category_id.is_(None))
+        .order_by(InventoryItem.name.asc())
+    ).all()
+
     wallets = db.session.scalars(
         db.select(Wallet).filter_by(is_active=True).order_by(Wallet.name.asc())
     ).all()
@@ -246,6 +267,9 @@ def inbox_review():
     ).all()
     fin_categories = db.session.scalars(
         db.select(FinanceCategory).filter_by(is_active=True).order_by(FinanceCategory.name.asc())
+    ).all()
+    inv_categories = db.session.scalars(
+        db.select(InventoryCategory).filter_by(is_active=True).order_by(InventoryCategory.name.asc())
     ).all()
     projects = db.session.scalars(
         db.select(TaskProject).filter_by(is_active=True).order_by(TaskProject.code.asc())
@@ -262,9 +286,11 @@ def inbox_review():
         pending_txns=pending_txns,
         inbox_tasks=inbox_tasks,
         unassigned_notes=unassigned_notes,
+        uncategorized_items=uncategorized_items,
         wallets=wallets,
         payees=payees,
         fin_categories=fin_categories,
+        inv_categories=inv_categories,
         projects=projects,
         all_tags=all_tags,
         users=users,
@@ -390,6 +416,29 @@ def assign_inbox_note(note_id: int):
             tag_ids=tag_ids,
         )
         flash(f"Note '{note.title}' assigned to project.", "success")
+    return redirect(url_for("desktop.inbox_review"))
+
+@desktop_bp.route("/inbox/items/<int:item_id>/categorize", methods=["POST"])
+@login_required
+def categorize_inbox_item(item_id: int):
+    """Assign an InventoryCategory (and optional stocked flag) to an uncategorized active catalog item."""
+    from app.models.inventory import InventoryItem
+
+    item = db.session.get(InventoryItem, item_id)
+    if item is None:
+        abort(404)
+
+    category_id = request.form.get("category_id", type=int) or None
+    if "is_stocked" in request.form:
+        item.is_stocked = request.form.get("is_stocked") == "1"
+
+    if category_id:
+        item.category_id = category_id
+        db.session.commit()
+        flash(f"Catalog item '{item.name}' assigned to category.", "success")
+    else:
+        flash("Please select a product category.", "warning")
+
     return redirect(url_for("desktop.inbox_review"))
 
 

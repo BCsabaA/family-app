@@ -43,10 +43,12 @@
             </div>
             <div class="col-md-2">
                 <label class="form-label small mb-1 opacity-75">Category</label>
+                {% set sel_cat = request.args.get('category_id', '') %}
                 <select class="form-select form-select-sm" name="category_id">
                     <option value="">All Categories</option>
+                    <option value="none" {% if sel_cat in ('none', '0') %}selected{% endif %}>— None (Uncategorized) —</option>
                     {% for ic in inv_categories %}
-                    <option value="{{ ic.id }}" {% if request.args.get('category_id')|int == ic.id %}selected{% endif %}>{{ ic.name }}</option>
+                    <option value="{{ ic.id }}" {% if sel_cat == (ic.id ~ '') %}selected{% endif %}>{{ ic.name }}</option>
                     {% endfor %}
                 </select>
             </div>

@@ -389,6 +389,80 @@
             }, delay);
         });
     });
+            // Universal Collapsible Filter Panel with Active/Total Filter Counter (v9.0.0)
+        document.querySelectorAll('form[method="GET"], form[method="get"]').forEach(function (formEl, idx) {
+            // Skip single-field bin/list switchers that are not filter bars
+            if (formEl.action && formEl.action.indexOf('/stocktake') !== -1) return;
+
+            const controls = Array.from(formEl.querySelectorAll('input:not([type="hidden"]):not([type="submit"]):not([type="button"]), select')).filter(function (el) {
+                return el.name && el.name !== 'list_id' && !el.classList.contains('searchable-select-input');
+            });
+            if (controls.length < 2) return;
+
+            let totalCount = controls.length;
+            let activeCount = 0;
+
+            controls.forEach(function (ctrl) {
+                if (ctrl.type === 'checkbox' || ctrl.type === 'radio') {
+                    // On shopping lists, show_uncategorized is checked by default; only count if other filters or notes pinned switch
+                    if (ctrl.name === 'show_uncategorized') {
+                        if (!ctrl.checked) activeCount++;
+                    } else if (ctrl.checked) {
+                        activeCount++;
+                    }
+                } else {
+                    const val = (ctrl.value || '').trim().toLowerCase();
+                    if (ctrl.name === 'store_id' && val === '0') {
+                        // Default 'All Stores' option
+                    } else if (val !== '' && val !== 'all') {
+                        activeCount++;
+                    }
+                }
+            });
+
+            const collapseId = 'collapsibleFilterPanel_' + idx;
+            const isInitiallyOpen = activeCount > 0;
+
+            // Create toggle toolbar above the form controls
+            const headerBar = document.createElement('div');
+            headerBar.className = 'd-flex flex-wrap align-items-center justify-content-between gap-2';
+
+            const toggleBtn = document.createElement('button');
+            toggleBtn.type = 'button';
+            toggleBtn.className = 'btn btn-sm ' + (activeCount > 0 ? 'btn-warning text-dark fw-bold' : 'btn-outline-info fw-semibold') + ' d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill filter-panel-toggle-btn';
+            toggleBtn.setAttribute('aria-expanded', isInitiallyOpen ? 'true' : 'false');
+            toggleBtn.setAttribute('data-filter-active', String(activeCount));
+            toggleBtn.setAttribute('data-filter-total', String(totalCount));
+            toggleBtn.innerHTML =
+                '<i class="bi bi-funnel-fill"></i>' +
+                '<span>Filters</span>' +
+                '<span class="badge ' + (activeCount > 0 ? 'bg-dark text-warning' : 'bg-secondary text-light') + ' rounded-pill">' +
+                activeCount + ' / ' + totalCount +
+                '</span>' +
+                '<i class="bi ' + (isInitiallyOpen ? 'bi-chevron-up' : 'bi-chevron-down') + ' small ms-1 filter-chevron"></i>';
+
+            headerBar.appendChild(toggleBtn);
+
+            // Wrap the form inside a collapsible container
+            const wrapper = document.createElement('div');
+            wrapper.id = collapseId;
+            wrapper.className = isInitiallyOpen ? 'mt-3' : 'mt-3 d-none';
+
+            const parent = formEl.parentElement;
+            parent.insertBefore(headerBar, formEl);
+            parent.insertBefore(wrapper, formEl);
+            wrapper.appendChild(formEl);
+
+            toggleBtn.addEventListener('click', function () {
+                const hidden = wrapper.classList.toggle('d-none');
+                toggleBtn.setAttribute('aria-expanded', hidden ? 'false' : 'true');
+                const chev = toggleBtn.querySelector('.filter-chevron');
+                if (chev) {
+                    chev.className = 'bi ' + (hidden ? 'bi-chevron-down' : 'bi-chevron-up') + ' small ms-1 filter-chevron';
+                }
+            });
+        });
+
     </script>
     {% block extra_scripts %}{% endblock %}
 </body>

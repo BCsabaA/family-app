@@ -345,49 +345,45 @@
                 <h5 class="modal-title"><i class="bi bi-card-checklist me-2 text-info"></i>Checklist: {{ t.title }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body">
-                {% if t.subtasks %}
-                {% set pending_subs = t.subtasks | rejectattr('is_completed') | sort(attribute='title') %}
-                {% set completed_subs = t.subtasks | selectattr('is_completed') | sort(attribute='title') %}
-                {% set ordered_subs = pending_subs + completed_subs %}
-                <ul class="list-group list-group-flush mb-3">
-                    {% for sub in ordered_subs %}
+         <div class="modal-body">
+             <form method="POST" action="{{ url_for('tasks.add_task_subtask', task_id=t.id) }}" class="d-flex gap-2 mb-3 pb-3 border-bottom border-secondary">
+                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                 <input type="hidden" name="next" value="{{ request.full_path }}">
+                 <input type="text" class="form-control form-control-sm checklist-add-input" name="title" required maxlength="255" placeholder="Add new checklist step...">
+                 <button type="submit" class="btn btn-sm btn-primary px-3 fw-semibold">Add</button>
+             </form>
+             {% if t.subtasks %}
+             {% set pending_subs = t.subtasks | rejectattr('is_completed') | sort(attribute='title') %}
+             {% set completed_subs = t.subtasks | selectattr('is_completed') | sort(attribute='title') %}
+             {% set ordered_subs = pending_subs + completed_subs %}
+             <ul class="list-group list-group-flush mb-0">
+                 {% for sub in ordered_subs %}
+                 <li class="list-group-item bg-transparent text-light border-secondary d-flex align-items-center justify-content-between px-1">
+                     <form method="POST" action="{{ url_for('tasks.toggle_task_subtask', subtask_id=sub.id) }}" class="d-flex align-items-center gap-2 m-0">
+                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                         <input type="hidden" name="next" value="{{ request.full_path }}">
+                         <button type="submit" class="btn btn-sm {% if sub.is_completed %}btn-success{% else %}btn-outline-secondary{% endif %} py-0 px-2">
+                             <i class="bi {% if sub.is_completed %}bi-check-lg{% else %}bi-square{% endif %}"></i>
+                         </button>
+                         <span class="{% if sub.is_completed %}text-decoration-line-through opacity-50{% endif %}">
+                             {{ sub.title }}
+                         </span>
+                     </form>
+                     <form method="POST" action="{{ url_for('tasks.delete_task_subtask', subtask_id=sub.id) }}" class="m-0">
+                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                         <input type="hidden" name="next" value="{{ request.full_path }}">
+                         <button type="submit" class="btn btn-sm btn-link text-danger p-0" title="Remove">
+                             <i class="bi bi-x-lg"></i>
+                         </button>
+                     </form>
+                 </li>
+                 {% endfor %}
+             </ul>
+             {% else %}
+             <p class="small opacity-75 mb-0">No checklist items yet.</p>
+             {% endif %}
+         </div>
 
-                            <li class="list-group-item bg-transparent text-light border-secondary d-flex align-items-center justify-content-between px-1">
-                                <form method="POST" action="{{ url_for('tasks.toggle_task_subtask', subtask_id=sub.id) }}" class="d-flex align-items-center gap-2 m-0">
-                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <input type="hidden" name="next" value="{{ request.full_path }}">
-                                    <input type="hidden" name="next" value="{{ request.full_path }}">
-                                    <button type="submit" class="btn btn-sm {% if sub.is_completed %}btn-success{% else %}btn-outline-secondary{% endif %} py-0 px-2">
-                                        <i class="bi {% if sub.is_completed %}bi-check-lg{% else %}bi-square{% endif %}"></i>
-                                    </button>
-                                    <span class="{% if sub.is_completed %}text-decoration-line-through opacity-50{% endif %}">
-                                        {{ sub.title }}
-                                    </span>
-                                </form>
-                                <form method="POST" action="{{ url_for('tasks.delete_task_subtask', subtask_id=sub.id) }}" class="m-0">
-                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <input type="hidden" name="next" value="{{ request.full_path }}">
-                                    <input type="hidden" name="next" value="{{ request.full_path }}">
-                                    <button type="submit" class="btn btn-sm btn-link text-danger p-0" title="Remove">
-                                        <i class="bi bi-x-lg"></i>
-                                    </button>
-                                </form>
-                            </li>
-                        {% endfor %}
-                    </ul>
-                {% else %}
-                    <p class="small opacity-75 mb-3">No checklist items added to this task yet.</p>
-                {% endif %}
-
-                <form method="POST" action="{{ url_for('tasks.add_task_subtask', task_id=t.id) }}" class="d-flex gap-2">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <input type="hidden" name="next" value="{{ request.full_path }}">
-                    <input type="hidden" name="next" value="{{ request.full_path }}">
-                    <input type="text" class="form-control form-control-sm checklist-add-input" name="title" required maxlength="255" placeholder="Add new checklist step...">
-                    <button type="submit" class="btn btn-sm btn-primary px-3">Add</button>
-                </form>
-            </div>
             <div class="modal-footer border-secondary py-2">
                 <button type="button" class="btn btn-sm btn-secondary px-3" data-bs-dismiss="modal">Done / Close</button>
             </div>
@@ -522,22 +518,27 @@
 document.addEventListener('DOMContentLoaded', function () {
     const params = new URLSearchParams(window.location.search);
     const openChecklistId = params.get('open_checklist');
+    const shouldFocus = params.get('focus_checklist') === '1';
     if (openChecklistId && window.bootstrap && bootstrap.Modal) {
-        const modalEl = document.getElementById('checklistModal-' + openChecklistId);
+        const modalEl = document.getElementById('boardChecklistModal-' + openChecklistId);
         if (modalEl) {
             modalEl.classList.remove('fade');
             const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
             modal.show();
             modalEl.classList.add('fade');
-            const addInput = modalEl.querySelector('.checklist-add-input');
-            if (addInput) addInput.focus();
+            if (shouldFocus) {
+                const addInput = modalEl.querySelector('.checklist-add-input');
+                if (addInput) addInput.focus();
+            }
         }
         params.delete('open_checklist');
+        params.delete('focus_checklist');
         const cleanQuery = params.toString();
         const cleanUrl = window.location.pathname + (cleanQuery ? '?' + cleanQuery : '');
         window.history.replaceState({}, '', cleanUrl);
     }
 });
+
 </script>
 
 {% endblock %}

@@ -226,11 +226,22 @@ def remove_store_aisle(store_id: int, category_id: int):
 def catalog():
     """Render Unified Item Catalog (both Stocked and Non-Stocked Shopping items)."""
     mode_filter = request.args.get("mode", "").strip().lower()
+    raw_cat = request.args.get("category_id", "").strip().lower()
+    q = request.args.get("q", "").strip()
+
     stmt = db.select(InventoryItem).filter_by(is_active=True).order_by(InventoryItem.name.asc())
     if mode_filter == "stocked":
         stmt = stmt.filter_by(is_stocked=True)
     elif mode_filter == "non_stocked":
         stmt = stmt.filter_by(is_stocked=False)
+
+    if raw_cat in ("none", "0"):
+        stmt = stmt.filter(InventoryItem.category_id.is_(None))
+    elif raw_cat.isdigit():
+        stmt = stmt.filter(InventoryItem.category_id == int(raw_cat))
+
+    if q:
+        stmt = stmt.filter(InventoryItem.name.ilike(f"%{q}%"))
 
     items = db.session.scalars(stmt).all()
     categories = db.session.scalars(
@@ -250,8 +261,9 @@ def catalog():
         units=units,
         bins=bins,
         selected_mode=mode_filter,
+        selected_category=raw_cat,
+        search_query=q,
     )
-
 
 @shopping_bp.route("/catalog/add", methods=["POST"])
 @require_permission("shopping", "WRITE")

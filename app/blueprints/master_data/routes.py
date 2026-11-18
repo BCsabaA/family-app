@@ -490,7 +490,7 @@ def toggle_finance_category(category_id: int):
 def items_list():
     """List and filter all Catalog Items across all attributes + audit fields."""
     q = request.args.get("q", "").strip()
-    category_id = request.args.get("category_id", type=int)
+    raw_category = request.args.get("category_id", "").strip().lower()
     unit_id = request.args.get("unit_id", type=int)
     default_bin_id = request.args.get("default_bin_id", type=int)
     stocked_flag = request.args.get("is_stocked", "all").strip().lower()
@@ -505,8 +505,10 @@ def items_list():
                 InventoryItem.notes.ilike(like_q),
             )
         )
-    if category_id:
-        stmt = stmt.filter(InventoryItem.category_id == category_id)
+    if raw_category in ("none", "0"):
+        stmt = stmt.filter(InventoryItem.category_id.is_(None))
+    elif raw_category.isdigit():
+        stmt = stmt.filter(InventoryItem.category_id == int(raw_category))
     if unit_id:
         stmt = stmt.filter(InventoryItem.unit_id == unit_id)
     if default_bin_id:

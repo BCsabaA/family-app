@@ -44,6 +44,39 @@
         </div>
     </div>
 
+ <!-- Filter Bar -->
+ <div class="glass-panel rounded-4 p-3 mb-4">
+     <form method="GET" action="{{ url_for('shopping.catalog') }}" class="row g-2 align-items-end">
+         <div class="col-md-4">
+             <label class="form-label small mb-1 opacity-75">Item Name</label>
+             <input type="text" class="form-control form-control-sm" name="q" value="{{ search_query or '' }}" placeholder="Search item name...">
+         </div>
+         <div class="col-md-3">
+             <label class="form-label small mb-1 opacity-75">Category</label>
+             {% set sel_cat = selected_category or request.args.get('category_id', '') %}
+             <select class="form-select form-select-sm" name="category_id">
+                 <option value="">All Categories</option>
+                 <option value="none" {% if sel_cat in ('none', '0') %}selected{% endif %}>— None (Uncategorized) —</option>
+                 {% for c in categories %}
+                 <option value="{{ c.id }}" {% if sel_cat == (c.id ~ '') %}selected{% endif %}>{{ c.name }}</option>
+                 {% endfor %}
+             </select>
+         </div>
+         <div class="col-md-3">
+             <label class="form-label small mb-1 opacity-75">Tracking Mode</label>
+             <select class="form-select form-select-sm" name="mode">
+                 <option value="">All Modes</option>
+                 <option value="stocked" {% if selected_mode == 'stocked' %}selected{% endif %}>Stocked</option>
+                 <option value="non_stocked" {% if selected_mode == 'non_stocked' %}selected{% endif %}>Shopping-Only</option>
+             </select>
+         </div>
+         <div class="col-md-2 d-flex gap-2">
+             <button type="submit" class="btn btn-sm btn-primary flex-grow-1"><i class="bi bi-funnel me-1"></i>Filter</button>
+             <a href="{{ url_for('shopping.catalog') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+         </div>
+     </form>
+ </div>
+
     <!-- Catalog Table -->
     <section class="glass-panel rounded-4 p-4">
         <div class="table-responsive">

@@ -6,6 +6,14 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [9.0.0] - 2026-11-18
+### Added
+- Moved the Checklist "Add step" input bar to the top of Checklist modals across Kanban Board and Task Workspace, and restricted automatic input focus (`focus_checklist=1`) strictly to adding a new item (toggling or deleting a step no longer triggers keyboard focus).
+- Added `— None (Uncategorized) —` (`category_id=none`) filtering for Catalog Items in Master Data (`/master-data/items`) and Unified Catalog (`/shopping/catalog`).
+- Added Section 4 (**Uncategorized Active Catalog Items**) to the Evening Review & Inbox workspace (`/inbox`) with inline `Searchable Select (+)` categorization (`POST /inbox/items/<id>/categorize`).
+- Added universal collapsible Filter Panels (`Filters (active / total)`) across all filterable pages (`app/templates/base.html`).
+- Added integration test suite (`tests/test_v900_release.py`).
+
 ## [8.6.0] - 2026-11-18
 ### Added
 - Added Inventory Bin Stocktake (Leltár) module (`InventoryStocktake` and `InventoryStocktakeLine` models in `app/models/inventory.py`, reconciliation logic in `app/services/inventory_service.py`, `/inventory/stocktake` routes in `app/blueprints/inventory/routes.py`, and `app/templates/inventory/stocktake.html`).

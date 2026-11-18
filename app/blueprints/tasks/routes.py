@@ -33,6 +33,7 @@ from app.services.task_service import (
 def _redirect_back(
     default_endpoint: str = "tasks.task_list",
     open_checklist_id: int | None = None,
+    focus_checklist_input: bool = False,
 ):
     """Redirect to the 'next' form/query target if safe, preserving open_checklist modal state."""
     from urllib.parse import urlencode, urlparse, urlunparse, parse_qsl
@@ -44,9 +45,14 @@ def _redirect_back(
         parsed = urlparse(target)
         query_params = dict(parse_qsl(parsed.query))
         query_params["open_checklist"] = str(open_checklist_id)
+        if focus_checklist_input:
+            query_params["focus_checklist"] = "1"
+        else:
+            query_params.pop("focus_checklist", None)
         target = urlunparse(parsed._replace(query=urlencode(query_params)))
 
     return redirect(target)
+
 
 @tasks_bp.route("", methods=["GET"])
 @tasks_bp.route("/", methods=["GET"])
@@ -478,7 +484,8 @@ def add_task_subtask(task_id: int):
     except TaskServiceError as exc:
         flash(f"Could not add checklist item: {exc}", "danger")
 
-    return _redirect_back("tasks.task_list", open_checklist_id=task_id)
+    return _redirect_back("tasks.task_list", open_checklist_id=task_id, focus_checklist_input=True)
+
 
 
 @tasks_bp.route("/subtasks/<int:subtask_id>/toggle", methods=["POST"])
@@ -492,7 +499,7 @@ def toggle_task_subtask(subtask_id: int):
     except TaskServiceError as exc:
         flash(f"Could not update checklist item: {exc}", "danger")
 
-    return _redirect_back("tasks.task_list", open_checklist_id=task_id)
+    return _redirect_back("tasks.task_list", open_checklist_id=task_id, focus_checklist_input=False)
 
 
 @tasks_bp.route("/subtasks/<int:subtask_id>/delete", methods=["POST"])
@@ -509,7 +516,7 @@ def delete_task_subtask(subtask_id: int):
     except TaskServiceError as exc:
         flash(f"Could not delete checklist item: {exc}", "danger")
 
-    return _redirect_back("tasks.task_list", open_checklist_id=task_id)
+    return _redirect_back("tasks.task_list", open_checklist_id=task_id, focus_checklist_input=False)
 
 
 @tasks_bp.route("/quick-add", methods=["POST"])
