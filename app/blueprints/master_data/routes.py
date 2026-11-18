@@ -604,7 +604,23 @@ def save_item():
         flash(f"Item '{item.name}' created.", "success")
 
     db.session.commit()
+
+    photo_file = request.files.get("photo")
+    if photo_file and photo_file.filename:
+        from app.services.attachment_service import AttachmentServiceError, save_uploaded_attachment
+        try:
+            save_uploaded_attachment(
+                file_storage=photo_file,
+                entity_type="inventory_item",
+                entity_id=item.id,
+                display_name=f"{item.name} Photo",
+                uploaded_by_id=current_user.id,
+            )
+        except AttachmentServiceError as att_exc:
+            flash(f"Photo upload failed: {att_exc}", "warning")
+
     return _redirect_back("master_data.items_list")
+
 
 
 @master_data_bp.route("/items/<int:item_id>/toggle", methods=["POST"])

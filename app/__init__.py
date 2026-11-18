@@ -62,7 +62,7 @@ def create_app(config_name: str | None = None) -> Flask:
     app.register_blueprint(finance_bp, url_prefix="/finance")
     app.register_blueprint(notes_bp)
 
-    # Register global Jinja helper for macro-accessible attachment lookups
+    # Register global Jinja helpers for macro-accessible attachment & thumbnail lookups
     def _get_attachments_for(entity_type: str, entity_id: int):
         from app.models.attachment import Attachment
 
@@ -72,7 +72,15 @@ def create_app(config_name: str | None = None) -> Flask:
             .order_by(Attachment.created_at.desc(), Attachment.id.desc())
         ).all()
 
+    def _get_primary_image_for(entity_type: str, entity_id: int):
+        for att in _get_attachments_for(entity_type, entity_id):
+            if att.is_image:
+                return att
+        return None
+
     app.jinja_env.globals["get_attachments_for"] = _get_attachments_for
+    app.jinja_env.globals["get_primary_image_for"] = _get_primary_image_for
+
 
     # Inject accessible apps and active app sublinks into all templates for the global bottom taskbar
     @app.context_processor

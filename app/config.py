@@ -11,7 +11,7 @@ class Config:
     """Base configuration."""
 
     APP_NAME = "family-app"
-    APP_VERSION = "8.4.0"
+    APP_VERSION = "8.5.0"
     SECRET_KEY = os.getenv("SECRET_KEY", "dev-insecure-secret-key-change-me")
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_DATABASE_URI = os.getenv(

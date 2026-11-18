@@ -256,15 +256,17 @@ def catalog():
 @shopping_bp.route("/catalog/add", methods=["POST"])
 @require_permission("shopping", "WRITE")
 def add_catalog_item_route():
-    """Create a new item in the unified catalog from the Shopping module."""
+    """Create a new item in the unified catalog (stocked or shopping-only) with optional photo upload."""
+    from app.services.attachment_service import AttachmentServiceError, save_uploaded_attachment
+
     try:
         name = request.form.get("name", "")
         unit_id = request.form.get("unit_id", type=int)
         category_id = request.form.get("category_id", type=int) or None
-        is_stocked = str(request.form.get("is_stocked", "0")).lower() in ("1", "true", "on", "yes")
+        is_stocked = request.form.get("is_stocked", "0") == "1"
         sku = request.form.get("sku", "") or None
         default_bin_id = request.form.get("default_bin_id", type=int) or None
-        min_quantity = request.form.get("min_quantity", "0") or 0
+        min_quantity = request.form.get("min_stock_quantity", request.form.get("min_quantity", "0")) or 0
         notes = request.form.get("notes", "") or None
 
         item = create_catalog_item(
@@ -277,10 +279,24 @@ def add_catalog_item_route():
             min_quantity=min_quantity,
             notes=notes,
         )
+
+        photo_file = request.files.get("photo")
+        if photo_file and photo_file.filename:
+            try:
+                save_uploaded_attachment(
+                    file_storage=photo_file,
+                    entity_type="inventory_item",
+                    entity_id=item.id,
+                    display_name=f"{item.name} Photo",
+                    uploaded_by_id=current_user.id,
+                )
+            except AttachmentServiceError as att_exc:
+                flash(f"Item created, but photo upload failed: {att_exc}", "warning")
+
         mode_str = "Stocked" if item.is_stocked else "Shopping-Only"
-        flash(f"Added '{item.name}' ({mode_str}) to unified catalog.", "success")
+        flash(f"Added '{item.name}' ({mode_str}) to the unified catalog.", "success")
     except (ShoppingServiceError, ValueError) as exc:
-        flash(f"Could not create catalog item: {exc}", "danger")
+        flash(f"Could not add catalog item: {exc}", "danger")
 
     return _redirect_back("shopping.catalog")
 
@@ -288,7 +304,9 @@ def add_catalog_item_route():
 @shopping_bp.route("/catalog/<int:item_id>/edit", methods=["POST"])
 @require_permission("shopping", "WRITE")
 def edit_catalog_item_route(item_id: int):
-    """Edit an existing item in the unified catalog."""
+    """Update an existing catalog item's properties, stock-tracking switch, and optional photo."""
+    from app.services.attachment_service import AttachmentServiceError, save_uploaded_attachment
+
     if db.session.get(InventoryItem, item_id) is None:
         abort(404)
 
@@ -296,10 +314,10 @@ def edit_catalog_item_route(item_id: int):
         name = request.form.get("name", "")
         unit_id = request.form.get("unit_id", type=int)
         category_id = request.form.get("category_id", type=int) or None
-        is_stocked = str(request.form.get("is_stocked", "0")).lower() in ("1", "true", "on", "yes")
+        is_stocked = request.form.get("is_stocked", "0") == "1"
         sku = request.form.get("sku", "") or None
         default_bin_id = request.form.get("default_bin_id", type=int) or None
-        min_quantity = request.form.get("min_quantity", "0") or 0
+        min_quantity = request.form.get("min_stock_quantity", request.form.get("min_quantity", "0")) or 0
         notes = request.form.get("notes", "") or None
 
         item = update_catalog_item(
@@ -313,11 +331,26 @@ def edit_catalog_item_route(item_id: int):
             min_quantity=min_quantity,
             notes=notes,
         )
+
+        photo_file = request.files.get("photo")
+        if photo_file and photo_file.filename:
+            try:
+                save_uploaded_attachment(
+                    file_storage=photo_file,
+                    entity_type="inventory_item",
+                    entity_id=item.id,
+                    display_name=f"{item.name} Photo",
+                    uploaded_by_id=current_user.id,
+                )
+            except AttachmentServiceError as att_exc:
+                flash(f"Item updated, but photo upload failed: {att_exc}", "warning")
+
         flash(f"Updated catalog item '{item.name}'.", "success")
     except (ShoppingServiceError, ValueError) as exc:
         flash(f"Could not update catalog item: {exc}", "danger")
 
     return _redirect_back("shopping.catalog")
+
 
 
 # =====================================================================

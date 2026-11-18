@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 
 {% from "components/_searchable_select.html" import render_searchable_select, render_searchable_select_scripts %}
+{% from "components/_attachment_modal.html" import render_item_thumbnail, render_item_image_lightbox_modal %}
 
 {% block title %}Shopping Lists - family-app{% endblock %}
 
@@ -173,23 +174,29 @@
                                 <div class="small text-info mt-1"><code>{{ row.aisle_label }}</code></div>
                             {% endif %}
                         </td>
-                        <td>
-                            <div class="fw-semibold {% if ln.status == 'IN_CART' %}text-decoration-line-through{% endif %}">
-                                {{ ln.item.name }}
-                            </div>
-                            {% if ln.note %}
-                                <div class="small opacity-75">{{ ln.note }}</div>
-                            {% endif %}
-                            {% if ln.tags %}
-                                <div class="d-flex flex-wrap gap-1 mt-1">
-                                    {% for tag in ln.tags %}
-                                        <span class="badge rounded-pill" style="background-color: {{ tag.color_code }}; font-size: 0.65rem;">
-                                            #{{ tag.slug }}
-                                        </span>
-                                    {% endfor %}
-                                </div>
-                            {% endif %}
-                        </td>
+                     <td>
+                         <div class="d-flex align-items-center gap-2">
+                             {{ render_item_thumbnail(ln.item.id, ln.item.name, 40) }}
+                             <div>
+                                 <div class="fw-semibold {% if ln.status == 'IN_CART' %}text-decoration-line-through{% endif %}">
+                                     {{ ln.item.name }}
+                                 </div>
+                                 {% if ln.note %}
+                                 <div class="small opacity-75">{{ ln.note }}</div>
+                                 {% endif %}
+                                 {% if ln.tags %}
+                                 <div class="d-flex flex-wrap gap-1 mt-1">
+                                     {% for tag in ln.tags %}
+                                     <span class="badge rounded-pill" style="background-color: {{ tag.color_code }}; font-size: 0.65rem;">
+                                         #{{ tag.slug }}
+                                     </span>
+                                     {% endfor %}
+                                 </div>
+                                 {% endif %}
+                             </div>
+                         </div>
+                     </td>
+
                         <td>
                             <span class="fw-bold fs-6 text-info">{{ ln.planned_quantity }}</span>
                             <code>{{ ln.item.unit.code }}</code>
@@ -588,5 +595,7 @@
     </div>
 </div>
 
+{{ render_item_image_lightbox_modal() }}
 {{ render_searchable_select_scripts() }}
+
 {% endblock %}

@@ -6,6 +6,12 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [8.5.0] - 2026-11-17
+### Added
+- Added direct Product Photo upload (`photo` file input) to Catalog Item creation and edit modals across Unified Catalog (`app/templates/shopping/catalog.html`, `app/blueprints/shopping/routes.py`) and Master Data Hub (`app/templates/master_data/items.html`, `app/blueprints/master_data/routes.py`).
+- Added clickable product photo thumbnails (`render_item_thumbnail`) and a full-size image lightbox modal (`render_item_image_lightbox_modal` in `app/templates/components/_attachment_modal.html`) on In-Store Shopping Lists (`/shopping/lists`), Unified Catalog (`/shopping/catalog`), and Master Data Items (`/master-data/items`).
+- Added integration test suite (`tests/test_v850_item_photos_and_thumbnails.py`).
+
 ## [8.4.0] - 2026-11-17
 ### Added
 - Completed system-wide rollout of the reusable `Searchable Select (+)` component across remaining model-reference dropdowns:

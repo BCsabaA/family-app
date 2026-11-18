@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "components/_searchable_select.html" import render_searchable_select, render_searchable_select_scripts %}
-{% from "components/_attachment_modal.html" import render_attachment_button, render_attachment_modal %}
+{% from "components/_attachment_modal.html" import render_attachment_button, render_attachment_modal, render_item_thumbnail, render_item_image_lightbox_modal %}
 
 {% block title %}Unified Item Catalog - family-app{% endblock %}
 
@@ -62,10 +62,15 @@
                     {% for item in items %}
                     <tr>
                         <td class="fw-semibold">
-                            {{ item.name }}
-                            {% if item.notes %}
-                            <div class="small opacity-75">{{ item.notes }}</div>
-                            {% endif %}
+                            <div class="d-flex align-items-center gap-2">
+                                {{ render_item_thumbnail(item.id, item.name, 36) }}
+                                <div>
+                                    {{ item.name }}
+                                    {% if item.notes %}
+                                    <div class="small opacity-75">{{ item.notes }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
                         </td>
                         <td>
                             {% if item.is_stocked %}
@@ -117,7 +122,7 @@
     </section>
 </div>
 
-<!-- Add Catalog Item Modal (Upgraded to Searchable Select in v8.4.0) -->
+<!-- Add Catalog Item Modal (Upgraded to Searchable Select & Photo Upload in v8.5.0) -->
 <div class="modal fade" id="addCatalogItemModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
@@ -125,7 +130,7 @@
                 <h5 class="modal-title"><i class="bi bi-plus-circle-fill me-2 text-primary"></i>Add Item to Unified Catalog</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form method="POST" action="{{ url_for('shopping.add_catalog_item_route') }}">
+            <form method="POST" action="{{ url_for('shopping.add_catalog_item_route') }}" enctype="multipart/form-data">
                 <div class="modal-body">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="mb-3">
@@ -198,6 +203,10 @@
                             <input type="text" class="form-control" name="notes" maxlength="255">
                         </div>
                     </div>
+                    <div class="mt-3">
+                        <label class="form-label small"><i class="bi bi-camera-fill text-info me-1"></i>Product Photo / Image <span class="opacity-50">(optional .jpg, .png, .webp)</span></label>
+                        <input type="file" class="form-control form-control-sm" name="photo" accept="image/*">
+                    </div>
                 </div>
                 <div class="modal-footer border-secondary">
                     <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
@@ -208,7 +217,7 @@
     </div>
 </div>
 
-<!-- Edit Catalog Item Modals (Upgraded to Searchable Select in v8.4.0) -->
+<!-- Edit Catalog Item Modals (Upgraded to Searchable Select & Photo Upload in v8.5.0) -->
 {% for item in items %}
 {{ render_attachment_modal('inventory_item', item.id, item.name) }}
 <div class="modal fade" id="editCatalogItemModal-{{ item.id }}" tabindex="-1" aria-hidden="true">
@@ -218,7 +227,7 @@
                 <h5 class="modal-title"><i class="bi bi-pencil-square me-2 text-info"></i>Edit Catalog Item: {{ item.name }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form method="POST" action="{{ url_for('shopping.edit_catalog_item_route', item_id=item.id) }}">
+            <form method="POST" action="{{ url_for('shopping.edit_catalog_item_route', item_id=item.id) }}" enctype="multipart/form-data">
                 <div class="modal-body">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="mb-3">
@@ -290,6 +299,10 @@
                             <input type="text" class="form-control" name="notes" value="{{ item.notes or '' }}" maxlength="255">
                         </div>
                     </div>
+                    <div class="mt-3">
+                        <label class="form-label small"><i class="bi bi-camera-fill text-info me-1"></i>Upload New Product Photo <span class="opacity-50">(optional .jpg, .png, .webp)</span></label>
+                        <input type="file" class="form-control form-control-sm" name="photo" accept="image/*">
+                    </div>
                 </div>
                 <div class="modal-footer border-secondary">
                     <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
@@ -301,5 +314,6 @@
 </div>
 {% endfor %}
 
+{{ render_item_image_lightbox_modal() }}
 {{ render_searchable_select_scripts() }}
 {% endblock %}
