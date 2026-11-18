@@ -18,8 +18,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy project files
 COPY . .
 
-# Make entrypoint executable and set non-root user
-RUN chmod +x /app/docker-entrypoint.sh && \
+# Pre-create persistent volume directories and assign ownership to non-root appuser
+RUN mkdir -p /app/data/notes /app/data/attachments /app/instance/attachments && \
+    chmod +x /app/docker-entrypoint.sh && \
     useradd -m appuser && chown -R appuser:appuser /app
 USER appuser
 

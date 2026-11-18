@@ -6,6 +6,11 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [8.5.1] - 2026-11-18
+### Fixed
+- Pre-created persistent volume directories (`/app/data/notes`, `/app/data/attachments`, `/app/instance/attachments`) with `appuser:appuser` ownership in `Dockerfile` to prevent `PermissionError` on Docker volume mounts.
+- Added writable `instance/attachments` fallback handling in `get_attachments_storage_dir()` (`app/services/attachment_service.py`) to guard against read-only or root-owned mount paths.
+
 ## [8.5.0] - 2026-11-17
 ### Added
 - Added direct Product Photo upload (`photo` file input) to Catalog Item creation and edit modals across Unified Catalog (`app/templates/shopping/catalog.html`, `app/blueprints/shopping/routes.py`) and Master Data Hub (`app/templates/master_data/items.html`, `app/blueprints/master_data/routes.py`).

@@ -31,7 +31,7 @@ class AttachmentServiceError( ValueError):
 
 
 def get_attachments_storage_dir(entity_type: str = "") -> Path:
-    """Ensure and return the directory path where attachments are stored."""
+    """Ensure and return a writable directory path where attachments are stored."""
     base_raw = current_app.config.get("ATTACHMENTS_STORAGE_DIR")
     if base_raw:
         base_dir = Path(base_raw)
@@ -39,8 +39,15 @@ def get_attachments_storage_dir(entity_type: str = "") -> Path:
         base_dir = Path(current_app.instance_path) / "attachments"
 
     target = base_dir / entity_type if entity_type else base_dir
-    target.mkdir(parents=True, exist_ok=True)
-    return target
+    try:
+        target.mkdir(parents=True, exist_ok=True)
+        return target
+    except OSError:
+        fallback_base = Path(current_app.instance_path) / "attachments"
+        fallback_target = fallback_base / entity_type if entity_type else fallback_base
+        fallback_target.mkdir(parents=True, exist_ok=True)
+        return fallback_target
+
 
 
 def get_attachment_file_path(attachment: Attachment) -> Path:
