@@ -58,6 +58,12 @@ class TaskItem(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     project_id = db.Column(db.Integer, db.ForeignKey("task_projects.id", ondelete="SET NULL"), nullable=True, index=True)
+    document_id = db.Column(
+        db.Integer,
+        db.ForeignKey("doc_records.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
     title = db.Column(db.String(200), nullable=False, index=True)
     description = db.Column(db.Text, nullable=True)
     status = db.Column(db.String(20), nullable=False, default="TODO", index=True)  # TODO, IN_PROGRESS, BLOCKED, DONE, CANCELLED
@@ -82,6 +88,7 @@ class TaskItem(db.Model):
     )
 
     project = db.relationship("TaskProject", back_populates="tasks")
+    document = db.relationship("DocumentRecord", back_populates="tasks")
     creator = db.relationship("User", foreign_keys=[creator_id])
     assignee = db.relationship("User", foreign_keys=[assignee_id])
     subtasks = db.relationship("TaskSubtask", back_populates="task", cascade="all, delete-orphan")

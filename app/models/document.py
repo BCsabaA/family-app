@@ -108,6 +108,11 @@ class DocumentRecord(db.Model):
         cascade="all, delete-orphan",
         order_by="DocumentFile.created_at.asc(), DocumentFile.id.asc()",
     )
+    tasks = db.relationship(
+        "TaskItem",
+        back_populates="document",
+        order_by="TaskItem.due_date.asc().nullslast(), TaskItem.id.desc()",
+    )
 
     @property
     def scans(self) -> list["DocumentFile"]:

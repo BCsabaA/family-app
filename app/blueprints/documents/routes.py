@@ -1,5 +1,5 @@
 """Routes for Documents Vault (Iratok): CRUD, filtering, 2-group uploads, inline scan view, and ZIP download (v9.1.0)."""
-from datetime import date
+from datetime import date, timedelta
 from flask import abort, flash, redirect, render_template, request, send_file, url_for
 from flask_login import current_user
 from app.blueprints.documents import documents_bp
@@ -9,7 +9,7 @@ from app.models.document import DocumentFile, DocumentRecord, DocumentType
 from app.models.inventory import InventoryBin, InventoryLocation
 from app.models.note import Note
 from app.models.tag import GlobalTag
-from app.models.task import TaskProject
+from app.models.task import TaskProject, TaskItem
 from app.models.user import User
 from app.services.document_service import (
     DocumentServiceError,
@@ -204,6 +204,11 @@ def detail(doc_id: int):
     bins = db.session.scalars(db.select(InventoryBin).filter_by(is_active=True).order_by(InventoryBin.location_id.asc(), InventoryBin.name.asc())).all()
     notes_list = db.session.scalars(db.select(Note).order_by(Note.updated_at.desc())).all()
 
+    default_reminder_date = None
+    if doc.valid_until:
+        alert_days = doc.doc_type.default_alert_days if doc.doc_type else 30
+        default_reminder_date = doc.valid_until - timedelta(days=alert_days)
+
     return render_template(
         "documents/detail.html",
         doc=doc,
@@ -213,7 +218,10 @@ def detail(doc_id: int):
         tags=tags,
         bins=bins,
         notes_list=notes_list,
+        default_reminder_date=default_reminder_date,
+        today_iso=date.today().isoformat(),
     )
+
 
 
 @documents_bp.route("/<int:doc_id>/edit", methods=["POST"])
@@ -384,3 +392,99 @@ def download_zip(doc_id: int):
         as_attachment=True,
         download_name=zip_name,
     )
+
+@documents_bp.route("/<int:doc_id>/reminders/add", methods=["POST"])
+@require_permission("documents", "WRITE")
+def add_reminder_task(doc_id: int):
+    """Create a linked TaskItem reminder / renewal task for this DocumentRecord (v9.2.0)."""
+    doc = db.session.get(DocumentRecord, doc_id)
+    if doc is None:
+        abort(404)
+
+    title = (request.form.get("title") or "").strip() or f"Megújítás: {doc.title}"
+    due_date = _parse_date(request.form.get("due_date"))
+    priority = (request.form.get("priority") or "HIGH").strip().upper()
+    assignee_id = request.form.get("assignee_id", type=int) or doc.owner_id or current_user.id
+    project_id = request.form.get("project_id", type=int) or doc.project_id
+    recurrence_rule = (request.form.get("recurrence_rule") or "").strip().upper() or None
+    description = (request.form.get("description") or "").strip() or (
+        f"Kapcsolódó irat: {doc.title}" + (f" ({doc.document_number})" if doc.document_number else "")
+    )
+
+    task = TaskItem(
+        title=title[:200],
+        description=description,
+        status="TODO",
+        priority=priority if priority in ("LOW", "MEDIUM", "HIGH", "URGENT") else "HIGH",
+        due_date=due_date,
+        project_id=project_id,
+        document_id=doc.id,
+        creator_id=current_user.id,
+        assignee_id=assignee_id,
+        recurrence_rule=recurrence_rule,
+    )
+    # Copy document tags onto the reminder task
+    for tag in doc.tags:
+        task.tags.append(tag)
+
+    db.session.add(task)
+    db.session.commit()
+    flash(f"Reminder task '{task.title}' created and linked to '{doc.title}'.", "success")
+    return redirect(url_for("documents.detail", doc_id=doc.id))
+
+
+@documents_bp.route("/<int:doc_id>/renew", methods=["POST"])
+@require_permission("documents", "WRITE")
+def renew_document(doc_id: int):
+    """Archive the current document and create a new ACTIVE renewed version inheriting metadata (v9.2.0)."""
+    old_doc = db.session.get(DocumentRecord, doc_id)
+    if old_doc is None:
+        abort(404)
+
+    new_title = (request.form.get("title") or old_doc.title).strip()[:160]
+    new_doc_number = (request.form.get("document_number") or "").strip()[:100] or None
+    valid_from = _parse_date(request.form.get("valid_from")) or date.today()
+    valid_until = _parse_date(request.form.get("valid_until"))
+    notes_text = (request.form.get("notes") or old_doc.notes or "").strip() or None
+
+    # Archive old record
+    old_doc.status = "ARCHIVED"
+
+    # Create renewed record
+    new_doc = DocumentRecord(
+        title=new_title,
+        doc_type_id=old_doc.doc_type_id,
+        document_number=new_doc_number,
+        owner_id=old_doc.owner_id,
+        valid_from=valid_from,
+        valid_until=valid_until,
+        project_id=old_doc.project_id,
+        note_id=old_doc.note_id,
+        storage_bin_id=old_doc.storage_bin_id,
+        status="ACTIVE",
+        notes=notes_text,
+        created_by_id=current_user.id,
+    )
+    for tag in old_doc.tags:
+        new_doc.tags.append(tag)
+
+    db.session.add(new_doc)
+    db.session.commit()
+
+    # Optional initial scan files on renewal
+    scan_tag = (request.form.get("scan_label_tag") or "").strip() or None
+    for f in request.files.getlist("scan_files"):
+        if f and f.filename:
+            try:
+                save_document_file(
+                    document_id=new_doc.id,
+                    file_storage=f,
+                    file_kind="SCAN",
+                    label_tag=scan_tag,
+                    uploaded_by_id=current_user.id,
+                )
+            except DocumentServiceError as exc:
+                flash(f"Scan upload warning ({f.filename}): {exc}", "warning")
+
+    flash(f"Archived previous version and created renewed document '{new_doc.title}'.", "success")
+    return redirect(url_for("documents.detail", doc_id=new_doc.id))

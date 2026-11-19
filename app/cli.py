@@ -138,6 +138,15 @@ def ensure_schema_upgrades() -> None:
                 if "shop_store_categories" in tables:
                     db.session.execute(text("DELETE FROM shop_store_categories"))
             db.session.commit()
+            
+        if "task_items" in tables:
+            task_columns = {col["name"] for col in inspector.get_columns("task_items")}
+            if "document_id" not in task_columns:
+                db.session.execute(
+                    text("ALTER TABLE task_items ADD COLUMN document_id INTEGER REFERENCES doc_records(id) ON DELETE SET NULL")
+                )
+            db.session.commit()
+
 
 
         # v7.1.0 Master Data Audit & Lifecycle columns

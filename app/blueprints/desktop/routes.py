@@ -22,6 +22,8 @@ from app.services.finance_service import (
     get_net_worth_by_currency,
     get_or_create_monthly_budget,
 )
+from app.models.document import DocumentRecord
+
 
 AVAILABLE_THEMES = {
     "default-dark": "Midnight Slate (Default)",
@@ -107,12 +109,23 @@ def _get_pending_review_counts() -> dict[str, int]:
         )
         or 0
     )
+    
+    from app.models.document import DocumentRecord
+
+    active_docs = db.session.scalars(
+        db.select(DocumentRecord).filter_by(status="ACTIVE")
+    ).all()
+    expiring_docs_count = sum(
+        1 for d in active_docs if d.expiry_state in ("EXPIRED", "EXPIRING_SOON")
+    )
+
     return {
         "transactions": pending_txns,
         "tasks": inbox_tasks,
         "notes": unassigned_notes,
         "items": uncategorized_items,
-        "total": pending_txns + inbox_tasks + unassigned_notes + uncategorized_items,
+        "documents": expiring_docs_count,
+        "total": pending_txns + inbox_tasks + unassigned_notes + uncategorized_items + expiring_docs_count,
     }
 
 
@@ -280,6 +293,17 @@ def inbox_review():
     users = db.session.scalars(
         db.select(User).filter_by(is_active=True).order_by(User.display_name.asc())
     ).all()
+    
+
+    expiring_docs = [
+        d for d in db.session.scalars(
+            db.select(DocumentRecord)
+            .filter_by(status="ACTIVE")
+            .order_by(DocumentRecord.valid_until.asc().nullslast())
+        ).all()
+        if d.expiry_state in ("EXPIRED", "EXPIRING_SOON")
+    ]
+
 
     return render_template(
         "desktop/inbox.html",
@@ -287,6 +311,7 @@ def inbox_review():
         inbox_tasks=inbox_tasks,
         unassigned_notes=unassigned_notes,
         uncategorized_items=uncategorized_items,
+        expiring_docs=expiring_docs,
         wallets=wallets,
         payees=payees,
         fin_categories=fin_categories,

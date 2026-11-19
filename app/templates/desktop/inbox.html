@@ -58,6 +58,10 @@
          <span class="badge bg-primary px-3 py-2">
              <i class="bi bi-box-seam me-1"></i>{{ uncategorized_items|length }} Uncategorized Items
          </span>
+       <span class="badge {% if expiring_docs %}bg-danger{% else %}bg-secondary{% endif %} px-3 py-2">
+           <i class="bi bi-file-earmark-lock2 me-1"></i>{{ expiring_docs|length }} Expiring Docs
+       </span>
+
 
         </div>
     </div>
@@ -326,6 +330,46 @@
      {% endif %}
  </div>
 
+<!-- ================================================================= -->
+<!-- SECTION 5: EXPIRING & EXPIRED DOCUMENTS (v9.2.0)                  -->
+<!-- ================================================================= -->
+<div class="glass-panel rounded-4 p-4 mt-4 border border-danger border-opacity-50">
+<div class="mb-3">
+<h2 class="h5 fw-bold text-danger mb-0">
+<i class="bi bi-file-earmark-lock2-fill me-2"></i>5. Expiring & Expired Documents ({{ expiring_docs|length }})
+</h2>
+<p class="small opacity-75 mb-0">Official documents approaching expiry or already expired — open to renew or schedule a task</p>
+</div>
+​{% if expiring_docs %}
+<div class="d-flex flex-column gap-2">
+{% for d in expiring_docs %}
+<div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary d-flex flex-wrap align-items-center justify-content-between gap-2">
+<div>
+<span class="badge me-2" style="background-color: {{ d.doc_type.color_code }};">{{ d.doc_type.name }}</span>
+<strong>{{ d.title }}</strong>
+{% if d.document_number %}<code class="small text-info ms-2">{{ d.document_number }}</code>{% endif %}
+<div class="small opacity-75 mt-1">
+Owner: {{ d.owner.display_name if d.owner else '—' }} •
+Valid until: <code>{{ d.valid_until }}</code>
+{% if d.expiry_state == 'EXPIRED' %}
+<span class="badge bg-danger ms-1">Expired ({{ d.days_until_expiry|abs }}d ago)</span>
+{% else %}
+<span class="badge bg-warning text-dark ms-1">In {{ d.days_until_expiry }} days</span>
+{% endif %}
+</div>
+</div>
+<a href="{{ url_for('documents.detail', doc_id=d.id) }}" class="btn btn-sm btn-outline-warning fw-semibold px-3">
+Open & Renew →
+</a>
+</div>
+{% endfor %}
+</div>
+{% else %}
+<div class="text-center py-3 opacity-75 small">
+<i class="bi bi-check-circle-fill text-success me-1"></i> No expiring or expired documents!
+</div>
+{% endif %}
+</div>
 {% include "notes/_editor_modal.html" %}
 {{ render_searchable_select_scripts() }}
 {% endblock %}

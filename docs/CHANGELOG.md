@@ -6,6 +6,13 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [9.2.0] - 2026-11-19
+### Added
+- Added 1-click Reminder / Renewal Task generator (`POST /documents/<id>/reminders/add`) linking `TaskItem` (`document_id`) to `DocumentRecord`, pre-filling due date, project, tags, and optional recurrence.
+- Added Document Renewal workflow (`POST /documents/<id>/renew`) that archives the previous version and creates a new `ACTIVE` document inheriting metadata.
+- Added Section 5 (**Expiring & Expired Documents**) to the Evening Review & Inbox workspace (`/inbox`).
+- Added idempotent `task_items.document_id` schema upgrade in `app/cli.py` and integration test suite (`tests/test_v920_documents_reminders_and_renewal.py`).
+
 ## [9.1.0] - 2026-11-19
 ### Added
 - Added Documents Vault (Iratok) module (`DocumentType`, `DocumentRecord`, `DocumentFile` models in `app/models/document.py`, service layer in `app/services/document_service.py`, `/documents` blueprint, and templates).

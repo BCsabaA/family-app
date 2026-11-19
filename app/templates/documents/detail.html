@@ -56,6 +56,15 @@
                 <i class="bi bi-file-earmark-zip-fill me-1"></i> Download ZIP ({{ doc.files|length }})
             </a>
             {% endif %}
+            {% if doc.status == 'ACTIVE' %}
+            <button type="button" class="btn btn-sm btn-outline-success px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#renewDocumentModal">
+                <i class="bi bi-arrow-repeat me-1"></i> Renew
+            </button>
+            {% endif %}
+            <button type="button" class="btn btn-sm btn-outline-primary px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#addReminderTaskModal">
+                <i class="bi bi-bell-fill me-1"></i> + Reminder Task
+            </button>
+
             <button type="button" class="btn btn-sm btn-outline-info px-3" data-bs-toggle="modal" data-bs-target="#editDocumentModal">
                 <i class="bi bi-pencil me-1"></i> Edit Metadata
             </button>
@@ -236,6 +245,44 @@
             </div>
         </div>
     </div>
+    
+    <!-- RELATED REMINDER & RENEWAL TASKS (v9.2.0) -->
+    <div class="glass-panel rounded-4 p-4 mt-4 border border-primary border-opacity-50">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <h2 class="h5 fw-bold text-primary mb-0">
+                <i class="bi bi-bell-fill me-2"></i>Related Reminders &amp; Renewal Tasks
+                <span class="badge bg-primary ms-1">{{ doc.tasks|length }}</span>
+            </h2>
+            <button type="button" class="btn btn-sm btn-primary fw-semibold px-3" data-bs-toggle="modal" data-bs-target="#addReminderTaskModal">
+                <i class="bi bi-plus-lg me-1"></i> Create Reminder Task
+            </button>
+        </div>
+
+        {% if doc.tasks %}
+        <div class="list-group list-group-flush rounded-3 border border-secondary overflow-hidden">
+            {% for t in doc.tasks %}
+            <div class="list-group-item bg-dark bg-opacity-50 text-light border-secondary d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 px-3">
+                <div>
+                    <span class="badge {% if t.status == 'DONE' %}bg-success{% elif t.status == 'IN_PROGRESS' %}bg-info text-dark{% else %}bg-warning text-dark{% endif %} me-2">
+                        {{ t.status }}
+                    </span>
+                    <strong class="{% if t.status == 'DONE' %}text-decoration-line-through opacity-50{% endif %}">{{ t.title }}</strong>
+                    {% if t.recurrence_rule %}
+                    <span class="badge bg-dark border border-info text-info ms-1"><i class="bi bi-arrow-repeat me-1"></i>{{ t.recurrence_rule }}</span>
+                    {% endif %}
+                </div>
+                <div class="d-flex align-items-center gap-2 small">
+                    {% if t.due_date %}<span class="opacity-75"><i class="bi bi-calendar-event me-1"></i><code>{{ t.due_date }}</code></span>{% endif %}
+                    <a href="{{ url_for('tasks.kanban_board') }}" class="btn btn-sm btn-outline-light py-0 px-2">Open Board &rarr;</a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="small opacity-50 mb-0">No reminder or renewal tasks linked to this document yet.</p>
+        {% endif %}
+    </div>
+    
 </div>
 
 <!-- Edit Document Metadata Modal -->
@@ -353,6 +400,115 @@
                 <div class="modal-footer border-secondary">
                     <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-sm btn-primary fw-bold">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Add Reminder / Renewal Task Modal (v9.2.0) -->
+<div class="modal fade" id="addReminderTaskModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-panel border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title"><i class="bi bi-bell-fill text-primary me-2"></i>Create Reminder / Renewal Task</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('documents.add_reminder_task', doc_id=doc.id) }}">
+                <div class="modal-body">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Task Title</label>
+                        <input type="text" class="form-control form-control-sm" name="title" value="Megújítás: {{ doc.title }}" required maxlength="200">
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small">Due Date</label>
+                            <input type="date" class="form-control form-control-sm" name="due_date" value="{{ default_reminder_date.isoformat() if default_reminder_date else '' }}">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small">Priority</label>
+                            <select class="form-select form-select-sm" name="priority">
+                                <option value="LOW">LOW</option>
+                                <option value="MEDIUM">MEDIUM</option>
+                                <option value="HIGH" selected>HIGH</option>
+                                <option value="URGENT">URGENT</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small">Assignee</label>
+                            <select class="form-select form-select-sm" name="assignee_id">
+                                {% for u in users %}
+                                <option value="{{ u.id }}" {% if (doc.owner_id or current_user.id) == u.id %}selected{% endif %}>{{ u.display_name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small">Recurrence (Optional)</label>
+                            <select class="form-select form-select-sm" name="recurrence_rule">
+                                <option value="">One-time</option>
+                                <option value="MONTHLY">Monthly</option>
+                                <option value="YEARLY">Yearly (Annual fee/renewal)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small">Description</label>
+                        <textarea class="form-control form-control-sm" name="description" rows="2">Kapcsolódó irat: {{ doc.title }}{% if doc.document_number %} ({{ doc.document_number }}){% endif %}</textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-primary fw-bold">Create Task</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Renew Document Modal (Archives old & creates new ACTIVE version — v9.2.0) -->
+<div class="modal fade" id="renewDocumentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-panel border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title"><i class="bi bi-arrow-repeat text-success me-2"></i>Renew Document (Archive Old &amp; Create New)</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('documents.renew_document', doc_id=doc.id) }}" enctype="multipart/form-data">
+                <div class="modal-body">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="alert alert-info py-2 px-3 small mb-3">
+                        The current record (<strong>{{ doc.document_number or doc.title }}</strong>) will be marked <code>ARCHIVED</code>, and a new <code>ACTIVE</code> document will inherit its type, owner, project, archive bin, and tags.
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">New Document Title</label>
+                        <input type="text" class="form-control form-control-sm" name="title" value="{{ doc.title }}" required maxlength="160">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">New Official Document #</label>
+                        <input type="text" class="form-control form-control-sm" name="document_number" maxlength="100" placeholder="Enter new ID / contract number...">
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small">New Valid From</label>
+                            <input type="date" class="form-control form-control-sm" name="valid_from" value="{{ today_iso }}">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small">New Valid Until</label>
+                            <input type="date" class="form-control form-control-sm" name="valid_until">
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small">Upload New Scan(s) <span class="opacity-50">(optional PDF/Images)</span></label>
+                        <input type="text" class="form-control form-control-sm mb-1" name="scan_label_tag" placeholder="Tag (e.g. Előlap)">
+                        <input type="file" class="form-control form-control-sm" name="scan_files" accept=".pdf,image/*" multiple>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-success fw-bold">Archive Old &amp; Create Renewed</button>
                 </div>
             </form>
         </div>
