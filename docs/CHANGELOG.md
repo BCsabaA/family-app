@@ -6,6 +6,13 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [9.1.0] - 2026-11-19
+### Added
+- Added Documents Vault (Iratok) module (`DocumentType`, `DocumentRecord`, `DocumentFile` models in `app/models/document.py`, service layer in `app/services/document_service.py`, `/documents` blueprint, and templates).
+- Implemented two-group file storage in a flat timestamped directory (`/app/data/documents`): viewable & taggable Official Scans (`SCAN`: PDF/images) and download-only Helper Attachments (`ATTACHMENT`: forms, letters, spreadsheets).
+- Added one-click ZIP archive download (`/documents/<id>/download-zip`), official document number quick-copy button, KPI expiry alerts, collapsible filter bar, and `doc_type` Searchable Select (`+`) support.
+- Added persistent `family_documents_data` Docker volume and integration test suite (`tests/test_v910_documents.py`).
+
 ## [9.0.0] - 2026-11-18
 ### Added
 - Moved the Checklist "Add step" input bar to the top of Checklist modals across Kanban Board and Task Workspace, and restricted automatic input focus (`focus_checklist=1`) strictly to adding a new item (toggling or deleting a step no longer triggers keyboard focus).

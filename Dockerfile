@@ -19,7 +19,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 
 # Pre-create persistent volume directories and assign ownership to non-root appuser
-RUN mkdir -p /app/data/notes /app/data/attachments /app/instance/attachments && \
+RUN mkdir -p /app/data/notes /app/data/attachments /app/data/documents /app/instance/attachments /app/instance/documents && \
     chmod +x /app/docker-entrypoint.sh && \
     useradd -m appuser && chown -R appuser:appuser /app
 USER appuser

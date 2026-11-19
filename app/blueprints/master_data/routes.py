@@ -1975,6 +1975,28 @@ def quick_create_entity():
             db.session.add(item)
             db.session.commit()
             return jsonify({"status": "ok", "id": item.id, "label": item.name}), 200
+        
+        elif entity_type == "doc_type":
+            from app.models.document import DocumentType
+
+            existing = db.session.scalar(
+                db.select(DocumentType).filter(func.lower(DocumentType.name) == raw_name.lower())
+            )
+            if existing:
+                return jsonify({"status": "ok", "id": existing.id, "label": existing.name}), 200
+
+            dt = DocumentType(
+                name=raw_name[:100],
+                icon_class="bi-file-earmark-text",
+                color_code="#6f42c1",
+                default_alert_days=30,
+                is_active=True,
+                created_by_id=current_user.id,
+            )
+            db.session.add(dt)
+            db.session.commit()
+            return jsonify({"status": "ok", "id": dt.id, "label": dt.name}), 200
+  
 
         return jsonify({"status": "error", "error": f"Unsupported entity_type: {entity_type}"}), 400
     except Exception as exc:

@@ -49,6 +49,7 @@ def create_app(config_name: str | None = None) -> Flask:
     from app.blueprints.notes import notes_bp
     from app.blueprints.master_data import master_data_bp
     from app.blueprints.attachments import attachments_bp
+    from app.blueprints.documents import documents_bp
 
     app.register_blueprint(master_data_bp)
     app.register_blueprint(attachments_bp)
@@ -61,6 +62,7 @@ def create_app(config_name: str | None = None) -> Flask:
     app.register_blueprint(shopping_bp, url_prefix="/shopping")
     app.register_blueprint(finance_bp, url_prefix="/finance")
     app.register_blueprint(notes_bp)
+    app.register_blueprint(documents_bp)
 
     # Register global Jinja helpers for macro-accessible attachment & thumbnail lookups
     def _get_attachments_for(entity_type: str, entity_id: int):
@@ -209,6 +211,15 @@ def create_app(config_name: str | None = None) -> Flask:
                     ("Documentation Hub", url_for("docs.index"), "bi-journal-code"),
                 ],
             },
+            "/documents": {
+                "name": "Documents Vault",
+                "icon": "bi-file-earmark-lock2-fill",
+                "color": "#6f42c1",
+                "links": [
+                    ("All Documents (Iratok)", url_for("documents.index"), "bi-file-earmark-lock2"),
+                ],
+            },
+
         }
 
         for prefix, nav_data in app_submenus.items():

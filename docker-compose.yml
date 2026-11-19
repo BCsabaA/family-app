@@ -12,6 +12,7 @@ services:
     environment:
       NOTES_STORAGE_DIR: /app/data/notes
       ATTACHMENTS_STORAGE_DIR: /app/data/attachments
+      DOCUMENTS_STORAGE_DIR: /app/data/documents
     volumes:
       - family_notes_data:/app/data/notes
       - family_attachments_data:/app/data/attachments
@@ -34,6 +35,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-family_app}
       NOTES_STORAGE_DIR: /app/data/notes
       ATTACHMENTS_STORAGE_DIR: /app/data/attachments
+      DOCUMENTS_STORAGE_DIR: /app/data/documents
     volumes:
       - family_db_data:/var/lib/postgresql/data
     networks:
@@ -47,3 +49,4 @@ volumes:
   family_db_data:
   family_notes_data:
   family_attachments_data:
+  family_documents_data:

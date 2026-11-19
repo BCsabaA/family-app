@@ -11,7 +11,7 @@ class Config:
     """Base configuration."""
 
     APP_NAME = "family-app"
-    APP_VERSION = "9.0.0"
+    APP_VERSION = "9.1.0"
     SECRET_KEY = os.getenv("SECRET_KEY", "dev-insecure-secret-key-change-me")
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_DATABASE_URI = os.getenv(
@@ -29,7 +29,12 @@ class Config:
     ATTACHMENTS_STORAGE_DIR = os.getenv(
     "ATTACHMENTS_STORAGE_DIR",
     str(BASE_DIR / "instance" / "attachments"),
-)
+    )
+    DOCUMENTS_STORAGE_DIR = os.getenv(
+        "DOCUMENTS_STORAGE_DIR",
+        str(BASE_DIR / "instance" / "documents"),
+    )
+
 MAX_CONTENT_LENGTH = int(os.getenv("MAX_ATTACHMENT_BYTES", str(20 * 1024 * 1024)))  # 20 MB default
 
 

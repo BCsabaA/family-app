@@ -92,6 +92,17 @@ DEFAULT_CORE_APPS = [
         "icon_color": "#0dcaf0",
         "default_sort_order": 80,
     },
+    {
+        "slug": "documents",
+        "name": "Documents Vault",
+        "description": "Manage official IDs, contracts, warranties, scans, and helper attachments",
+        "app_type": "internal",
+        "target_url": "/documents/",
+        "icon_class": "bi-file-earmark-lock2-fill",
+        "icon_color": "#6f42c1",
+        "default_sort_order": 55,
+    },
+
 ]
 
 
@@ -212,6 +223,9 @@ def ensure_default_apps() -> list[Application]:
                 created_apps.append(new_app)
         if created_apps:
             db.session.commit()
+            from app.services.document_service import ensure_default_document_types
+            ensure_default_document_types()
+
     except (OperationalError, ProgrammingError):
         db.session.rollback()
     return created_apps

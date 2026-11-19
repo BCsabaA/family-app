@@ -1,0 +1,390 @@
+{% extends "base.html" %}
+{% from "components/_searchable_select.html" import render_searchable_select, render_searchable_select_scripts %}
+
+{% block title %}Documents Vault (Iratok) — family-app{% endblock %}
+
+{% block content %}
+{% set doctype_opts = [] %}
+{% for dt in doc_types %}
+    {% set _ = doctype_opts.append({'id': dt.id, 'label': dt.name}) %}
+{% endfor %}
+
+{% set proj_opts = [] %}
+{% for p in projects %}
+    {% set _ = proj_opts.append({'id': p.id, 'label': '[' ~ p.code ~ '] ' ~ p.name}) %}
+{% endfor %}
+
+{% set bin_opts = [] %}
+{% for b in bins %}
+    {% set _ = bin_opts.append({'id': b.id, 'label': b.location.name ~ ' > ' ~ b.name}) %}
+{% endfor %}
+
+{% set note_opts = [] %}
+{% for n in notes_list %}
+    {% set _ = note_opts.append({'id': n.id, 'label': n.title}) %}
+{% endfor %}
+
+<div class="container-fluid py-4 px-3 px-lg-5">
+    <!-- Top Header & KPI Bar -->
+    <div class="glass-panel rounded-4 p-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="rounded-4 d-flex align-items-center justify-content-center text-white shadow" style="width: 52px; height: 52px; background-color: #6f42c1;">
+                <i class="bi bi-file-earmark-lock2-fill fs-3"></i>
+            </div>
+            <div>
+                <h1 class="h4 fw-bold mb-1">Documents Vault (Iratok)</h1>
+                <p class="small opacity-75 mb-0">Official IDs, contracts, warranties, scans &amp; helper attachments in one place</p>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <a href="{{ url_for('documents.index') }}" class="badge bg-dark border border-secondary text-light text-decoration-none px-3 py-2">
+                Active: {{ kpi.total_active }}
+            </a>
+            <a href="{{ url_for('documents.index', expiry_state='EXPIRING_SOON') }}" class="badge {% if kpi.expiring_soon > 0 %}bg-warning text-dark{% else %}bg-dark border border-secondary text-light{% endif %} text-decoration-none px-3 py-2">
+                <i class="bi bi-exclamation-triangle-fill me-1"></i>Expiring Soon: {{ kpi.expiring_soon }}
+            </a>
+            <a href="{{ url_for('documents.index', expiry_state='EXPIRED') }}" class="badge {% if kpi.expired > 0 %}bg-danger text-white{% else %}bg-dark border border-secondary text-light{% endif %} text-decoration-none px-3 py-2">
+                <i class="bi bi-x-octagon-fill me-1"></i>Expired: {{ kpi.expired }}
+            </a>
+            <button type="button" class="btn btn-sm btn-primary px-3 py-2 fw-semibold" data-bs-toggle="modal" data-bs-target="#addDocumentModal">
+                <i class="bi bi-plus-circle-fill me-1"></i> New Document
+            </button>
+        </div>
+    </div>
+
+    <!-- Collapsible Multi-Criteria Filter Bar (auto-enhanced by v9.0.0 base.html script) -->
+    <div class="glass-panel rounded-4 p-3 mb-4">
+        <form method="GET" action="{{ url_for('documents.index') }}" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small mb-1 opacity-75">Search (Title / Doc # / Notes)</label>
+                <input type="text" class="form-control form-control-sm" name="q" value="{{ request.args.get('q', '') }}" placeholder="Search...">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1 opacity-75">Document Type</label>
+                <select class="form-select form-select-sm" name="doc_type_id">
+                    <option value="">All Types</option>
+                    {% for dt in doc_types %}
+                    <option value="{{ dt.id }}" {% if request.args.get('doc_type_id')|int == dt.id %}selected{% endif %}>{{ dt.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1 opacity-75">Family Member</label>
+                <select class="form-select form-select-sm" name="owner_id">
+                    <option value="">All Members</option>
+                    {% for u in users %}
+                    <option value="{{ u.id }}" {% if request.args.get('owner_id')|int == u.id %}selected{% endif %}>{{ u.display_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1 opacity-75">Project</label>
+                <select class="form-select form-select-sm" name="project_id">
+                    <option value="">All Projects</option>
+                    {% for p in projects %}
+                    <option value="{{ p.id }}" {% if request.args.get('project_id')|int == p.id %}selected{% endif %}>[{{ p.code }}] {{ p.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small mb-1 opacity-75">Archive Location / Bin</label>
+                <select class="form-select form-select-sm" name="storage_bin_id">
+                    <option value="">All Archive Bins</option>
+                    {% for b in bins %}
+                    <option value="{{ b.id }}" {% if request.args.get('storage_bin_id')|int == b.id %}selected{% endif %}>{{ b.location.name }} &gt; {{ b.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1 opacity-75">Tag</label>
+                <select class="form-select form-select-sm" name="tag_id">
+                    <option value="">All Tags</option>
+                    {% for t in tags %}
+                    <option value="{{ t.id }}" {% if request.args.get('tag_id')|int == t.id %}selected{% endif %}>#{{ t.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1 opacity-75">Expiry State</label>
+                <select class="form-select form-select-sm" name="expiry_state">
+                    <option value="">All</option>
+                    <option value="VALID" {% if request.args.get('expiry_state') == 'VALID' %}selected{% endif %}>Valid</option>
+                    <option value="EXPIRING_SOON" {% if request.args.get('expiry_state') == 'EXPIRING_SOON' %}selected{% endif %}>Expiring Soon</option>
+                    <option value="EXPIRED" {% if request.args.get('expiry_state') == 'EXPIRED' %}selected{% endif %}>Expired</option>
+                    <option value="NO_EXPIRY" {% if request.args.get('expiry_state') == 'NO_EXPIRY' %}selected{% endif %}>No Expiry</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1 opacity-75">Status</label>
+                <select class="form-select form-select-sm" name="status">
+                    <option value="ACTIVE" {% if request.args.get('status', 'ACTIVE') == 'ACTIVE' %}selected{% endif %}>Active</option>
+                    <option value="ARCHIVED" {% if request.args.get('status') == 'ARCHIVED' %}selected{% endif %}>Archived</option>
+                    <option value="ALL" {% if request.args.get('status') == 'ALL' %}selected{% endif %}>All</option>
+                </select>
+            </div>
+            <div class="col-md-6 d-flex gap-2 justify-content-end">
+                <button type="submit" class="btn btn-sm btn-primary px-4"><i class="bi bi-funnel me-1"></i>Filter</button>
+                <a href="{{ url_for('documents.index') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Documents Table -->
+    <section class="glass-panel rounded-4 p-4">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr class="small text-uppercase opacity-75">
+                        <th>Type &amp; Title</th>
+                        <th>Document #</th>
+                        <th>Member</th>
+                        <th>Validity</th>
+                        <th>Archive / Links</th>
+                        <th>Files</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for doc in documents %}
+                    <tr class="{% if doc.status == 'ARCHIVED' %}opacity-50{% endif %}">
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="badge rounded-3 p-2" style="background-color: {{ doc.doc_type.color_code }};">
+                                    <i class="bi {{ doc.doc_type.icon_class }}"></i>
+                                </span>
+                                <div>
+                                    <a href="{{ url_for('documents.detail', doc_id=doc.id) }}" class="fw-bold text-light text-decoration-none">
+                                        {{ doc.title }}
+                                    </a>
+                                    <div class="small opacity-75">
+                                        {{ doc.doc_type.name }}
+                                        {% for tag in doc.tags %}
+                                        <span class="badge rounded-pill ms-1" style="background-color: {{ tag.color_code }}; font-size: 0.65rem;">#{{ tag.name }}</span>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            {% if doc.document_number %}
+                            <div class="d-inline-flex align-items-center gap-1">
+                                <code class="text-info">{{ doc.document_number }}</code>
+                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1" onclick="copyDocNumber(this, {{ doc.document_number | tojson }})" title="Copy Document Number">
+                                    <i class="bi bi-clipboard"></i>
+                                </button>
+                            </div>
+                            {% else %}
+                            <span class="opacity-50">—</span>
+                            {% endif %}
+                        </td>
+                        <td class="small">{{ doc.owner.display_name if doc.owner else '—' }}</td>
+                        <td class="small">
+                            {% if doc.valid_until %}
+                                <div><code>{{ doc.valid_until }}</code></div>
+                                {% if doc.expiry_state == 'EXPIRED' %}
+                                <span class="badge bg-danger">Expired ({{ doc.days_until_expiry|abs }}d ago)</span>
+                                {% elif doc.expiry_state == 'EXPIRING_SOON' %}
+                                <span class="badge bg-warning text-dark">In {{ doc.days_until_expiry }}d</span>
+                                {% else %}
+                                <span class="badge bg-success-subtle text-success border border-success-subtle">Valid</span>
+                                {% endif %}
+                            {% else %}
+                                <span class="opacity-50">No expiry</span>
+                            {% endif %}
+                        </td>
+                        <td class="small">
+                            {% if doc.storage_bin %}
+                            <div><i class="bi bi-archive text-warning me-1"></i>{{ doc.storage_bin.location.name }} &gt; {{ doc.storage_bin.name }}</div>
+                            {% endif %}
+                            {% if doc.project %}
+                            <div><span class="badge bg-dark border border-secondary">[{{ doc.project.code }}] {{ doc.project.name }}</span></div>
+                            {% endif %}
+                        </td>
+                        <td class="small">
+                            <span class="badge bg-info text-dark" title="Official Scans (PDF/Images)">
+                                <i class="bi bi-file-earmark-image me-1"></i>{{ doc.scans|length }}
+                            </span>
+                            <span class="badge bg-secondary" title="Helper Attachments (Download-only)">
+                                <i class="bi bi-paperclip me-1"></i>{{ doc.helper_attachments|length }}
+                            </span>
+                        </td>
+                        <td class="text-end">
+                            <div class="d-inline-flex gap-1">
+                                {% if doc.files %}
+                                <a href="{{ url_for('documents.download_zip', doc_id=doc.id) }}" class="btn btn-sm btn-outline-warning py-0 px-2" title="Download All as ZIP">
+                                    <i class="bi bi-file-earmark-zip"></i>
+                                </a>
+                                {% endif %}
+                                <a href="{{ url_for('documents.detail', doc_id=doc.id) }}" class="btn btn-sm btn-outline-info py-0 px-2" title="Open Details &amp; Files">
+                                    <i class="bi bi-folder2-open"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center py-5 opacity-75">
+                            No documents match the current filter. Click "New Document" to add your first record.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<!-- Add Document Modal -->
+<div class="modal fade" id="addDocumentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content glass-panel border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title"><i class="bi bi-file-earmark-plus-fill text-primary me-2"></i>Add New Document</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('documents.add_document') }}" enctype="multipart/form-data">
+                <div class="modal-body" style="max-height: 76vh; overflow-y: auto;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-7">
+                            <label class="form-label small fw-bold">Document Title</label>
+                            <input type="text" class="form-control form-control-sm" name="title" required maxlength="160" placeholder="e.g. Személyi igazolvány — Csabi">
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label small fw-bold">Document Type</label>
+                            {{ render_searchable_select(
+                                'doc_add_type',
+                                'doc_type_id',
+                                doctype_opts,
+                                selected_id=doc_types[0].id if doc_types else None,
+                                selected_label=doc_types[0].name if doc_types else '',
+                                placeholder='Type (or + create)...',
+                                entity_type='doc_type',
+                                allow_empty=False,
+                                required=True
+                            ) }}
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label small">Official Document #</label>
+                            <input type="text" class="form-control form-control-sm" name="document_number" maxlength="100" placeholder="e.g. 123456AB">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small">Valid From</label>
+                            <input type="date" class="form-control form-control-sm" name="valid_from">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small">Valid Until (Expiry)</label>
+                            <input type="date" class="form-control form-control-sm" name="valid_until">
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label small">Family Member (Owner)</label>
+                            <select class="form-select form-select-sm" name="owner_id">
+                                {% for u in users %}
+                                <option value="{{ u.id }}" {% if u.id == current_user.id %}selected{% endif %}>{{ u.display_name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small">Project <span class="opacity-50">(optional)</span></label>
+                            {{ render_searchable_select(
+                                'doc_add_project',
+                                'project_id',
+                                proj_opts,
+                                selected_id=None,
+                                selected_label='',
+                                placeholder='Project (or + create)...',
+                                entity_type='project',
+                                allow_empty=True
+                            ) }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small">Archive Location &gt; Bin <span class="opacity-50">(optional)</span></label>
+                            {{ render_searchable_select(
+                                'doc_add_bin',
+                                'storage_bin_id',
+                                bin_opts,
+                                selected_id=None,
+                                selected_label='',
+                                placeholder='Archive bin (or + create)...',
+                                entity_type='bin',
+                                allow_empty=True
+                            ) }}
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small">Linked Note <span class="opacity-50">(optional)</span></label>
+                            {{ render_searchable_select(
+                                'doc_add_note',
+                                'note_id',
+                                note_opts,
+                                selected_id=None,
+                                selected_label='',
+                                placeholder='Link existing note...',
+                                entity_type='',
+                                allow_empty=True
+                            ) }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small">Inline Tags <span class="opacity-50">(comma-separated)</span></label>
+                            <input type="text" class="form-control form-control-sm" name="inline_tags" placeholder="e.g. Hivatalos, Autó">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small">Short Notes</label>
+                        <textarea class="form-control form-control-sm" name="notes" rows="2" placeholder="Optional details..."></textarea>
+                    </div>
+
+                    <!-- Group 1: Official Scans (PDF/Images) -->
+                    <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-info border-opacity-50 mb-3">
+                        <label class="form-label small fw-bold text-info mb-1">
+                            <i class="bi bi-file-earmark-image me-1"></i>1. Official Scans (PDF / Images — Viewable)
+                        </label>
+                        <div class="row g-2">
+                            <div class="col-md-4">
+                                <input type="text" class="form-control form-control-sm" name="scan_label_tag" placeholder="Tag (e.g. Előlap, Hátlap)">
+                            </div>
+                            <div class="col-md-8">
+                                <input type="file" class="form-control form-control-sm" name="scan_files" accept=".pdf,image/*" multiple>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Group 2: Helper Attachments (Download-only) -->
+                    <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary">
+                        <label class="form-label small fw-bold text-warning mb-1">
+                            <i class="bi bi-paperclip me-1"></i>2. Helper Attachments (Forms, Letters, .docx/.xlsx — Download-only)
+                        </label>
+                        <input type="file" class="form-control form-control-sm" name="attachment_files" multiple>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-primary fw-bold px-3">Save Document</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function copyDocNumber(btn, textVal) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(textVal).then(function() {
+            const orig = btn.innerHTML;
+            btn.innerHTML = '<i class="bi bi-check-lg text-success"></i>';
+            setTimeout(function() { btn.innerHTML = orig; }, 1400);
+        });
+    }
+}
+</script>
+{{ render_searchable_select_scripts() }}
+{% endblock %}

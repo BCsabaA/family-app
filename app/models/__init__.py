@@ -35,6 +35,8 @@ from app.models.note import Note, note_tags
 from app.models.tag import GlobalTag
 from app.models.task import TaskItem, TaskProject, TaskSubtask
 from app.models.user import User
+from app.models.document import DocumentFile, DocumentRecord, DocumentType
+
 
 __all__ = [
     "ACCESS_NONE",
