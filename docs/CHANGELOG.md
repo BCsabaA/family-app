@@ -6,6 +6,12 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [9.3.0] - 2026-11-19
+### Added
+- Added Document Types management (`/master-data/document-types`) to the Master Data Hub (`app/blueprints/master_data/routes.py`, `app/templates/master_data/document_types.html`, `app/templates/master_data/index.html`, and taskbar submenu).
+- Upgraded Family Member (`owner_id`) selector on Document creation and edit modals to `Searchable Select (+)` with inline `family_member` creation (supports managing documents for non-login family members such as children).
+- Added integration test suite (`tests/test_v930_doc_types_and_family_members.py`).
+
 ## [9.2.0] - 2026-11-19
 ### Added
 - Added 1-click Reminder / Renewal Task generator (`POST /documents/<id>/reminders/add`) linking `TaskItem` (`document_id`) to `DocumentRecord`, pre-filling due date, project, tags, and optional recurrence.

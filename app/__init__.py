@@ -174,6 +174,7 @@ def create_app(config_name: str | None = None) -> Flask:
                     ("All Notes", url_for("notes.index"), "bi-journal-text"),
                 ],
             },
+            
             "/master-data": {
                 "name": "Master Data Hub",
                 "icon": "bi-database-fill-gear",
@@ -193,6 +194,7 @@ def create_app(config_name: str | None = None) -> Flask:
                     ("Currencies", url_for("master_data.currencies_list"), "bi-currency-exchange"),
                     ("Projects", url_for("master_data.projects_list"), "bi-kanban"),
                     ("Global Tags", url_for("master_data.tags_list"), "bi-tags"),
+                    ("Document Types", url_for("master_data.document_types_list"), "bi-file-earmark-lock2"),
                 ],
             },
             "/admin": {

@@ -239,9 +239,27 @@
                 </div>
             </div>
         </div>
+
+        <div class="col-md-6 col-lg-4">
+            <a href="{{ url_for('master_data.document_types_list') }}" class="text-decoration-none">
+                <div class="glass-panel rounded-4 p-4 h-100 border border-secondary d-flex align-items-center justify-content-between">
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="rounded-3 d-inline-flex align-items-center justify-content-center text-white" style="width: 44px; height: 44px; background-color: #6f42c1;">
+                            <i class="bi bi-file-earmark-lock2-fill fs-5"></i>
+                        </span>
+                        <div>
+                            <h2 class="h6 fw-bold text-light mb-0">Document Types</h2>
+                            <small class="text-secondary">IDs, contracts, warranties, alert days</small>
+                        </div>
+                    </div>
+                    <span class="badge bg-info text-dark fs-6">{{ counts.document_types.active }} / {{ counts.document_types.total }}</span>
+                </div>
+            </a>
+        </div>
+
     </div>
 
-    
+
 <!-- Quick Add Payee Modal -->
 <div class="modal fade" id="quickAddPayeeModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">

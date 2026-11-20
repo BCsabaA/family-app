@@ -1,7 +1,7 @@
 """Application registry model definition (core_applications)."""
 from app.extensions import db
 
-
+#app
 class Application(db.Model):
     """Represents an internal Flask module or admin-shared external link."""
 

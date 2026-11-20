@@ -24,6 +24,11 @@
     {% set _ = note_opts.append({'id': n.id, 'label': n.title}) %}
 {% endfor %}
 
+{% set member_opts = [] %}
+{% for u in users %}
+    {% set _ = member_opts.append({'id': u.id, 'label': u.display_name}) %}
+{% endfor %}
+
 <div class="container-fluid py-4 px-3 px-lg-5">
     <!-- Top Header & KPI Bar -->
     <div class="glass-panel rounded-4 p-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
@@ -283,13 +288,20 @@
 
                     <div class="row g-3 mb-3">
                         <div class="col-md-4">
-                            <label class="form-label small">Family Member (Owner)</label>
-                            <select class="form-select form-select-sm" name="owner_id">
-                                {% for u in users %}
-                                <option value="{{ u.id }}" {% if u.id == current_user.id %}selected{% endif %}>{{ u.display_name }}</option>
-                                {% endfor %}
-                            </select>
+                            <label class="form-label small fw-bold">Family Member (Owner)</label>
+                            {{ render_searchable_select(
+                                'doc_add_owner',
+                                'owner_id',
+                                member_opts,
+                                selected_id=current_user.id,
+                                selected_label=current_user.display_name,
+                                placeholder='Member (or + add)...',
+                                entity_type='family_member',
+                                allow_empty=False,
+                                required=True
+                            ) }}
                         </div>
+
                         <div class="col-md-4">
                             <label class="form-label small">Project <span class="opacity-50">(optional)</span></label>
                             {{ render_searchable_select(

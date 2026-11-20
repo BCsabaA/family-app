@@ -24,6 +24,7 @@ from app.models.user import User
 from app.models.task import TaskProject
 PROJECT_STATUSES = ["PLANNED", "ACTIVE", "ON_HOLD", "COMPLETED", "ARCHIVED"]
 from app.services.task_service import resolve_tags, slugify_tag
+from app.models.document import DocumentType
 
 
 PAYEE_TYPES = ["MERCHANT", "EMPLOYER", "FINANCIAL", "UTILITY", "OTHER"]
@@ -109,6 +110,7 @@ def index():
         "currencies": _entity_counts(Currency),
         "projects": _entity_counts(TaskProject),
         "tags": _entity_counts(GlobalTag),
+        "document_types": _entity_counts(DocumentType),    
     }
 
     users = db.session.scalars(db.select(User).order_by(User.display_name.asc())).all()
@@ -133,6 +135,10 @@ def index():
     units = db.session.scalars(
         db.select(InventoryUnit).order_by(InventoryUnit.code.asc())
     ).all()
+    document_types = db.session.scalars(
+        db.select(DocumentType).order_by(DocumentType.name.asc())
+    ).all()
+    
 
     return render_template(
         "master_data/index.html",
@@ -148,6 +154,7 @@ def index():
         payee_types=PAYEE_TYPES,
         fin_category_types=FINANCE_CATEGORY_TYPES,
         popular_icons=POPULAR_ICONS,
+        document_types=document_types,
     )
 	
 
@@ -1667,6 +1674,87 @@ def toggle_tag(tag_id: int):
 
 
 # =====================================================================
+# 13B. DOCUMENT TYPES MASTER DATA (/master-data/document-types)
+# =====================================================================
+@master_data_bp.route("/document-types", methods=["GET"])
+@require_permission("documents", "READ")
+def document_types_list():
+    """List and filter Document Types in the Master Data Hub (v9.3.0)."""
+    from app.models.document import DocumentType
+
+    q = request.args.get("q", "").strip()
+    stmt = db.select(DocumentType)
+    if q:
+        stmt = stmt.filter(DocumentType.name.ilike(f"%{q}%"))
+    stmt = _apply_common_audit_filters(stmt, DocumentType)
+    doc_types = db.session.scalars(
+        stmt.order_by(DocumentType.is_active.desc(), DocumentType.name.asc())
+    ).all()
+    users = db.session.scalars(db.select(User).order_by(User.display_name.asc())).all()
+    return render_template("master_data/document_types.html", doc_types=doc_types, users=users)
+
+
+@master_data_bp.route("/document-types/save", methods=["POST"])
+@require_permission("documents", "WRITE")
+def save_document_type():
+    """Create or update a DocumentType master data record."""
+    from app.models.document import DocumentType
+
+    doc_type_id = request.form.get("doc_type_id", type=int)
+    name = request.form.get("name", "").strip()
+    icon_class = request.form.get("icon_class", "bi-file-earmark-text").strip() or "bi-file-earmark-text"
+    color_code = request.form.get("color_code", "#6f42c1").strip() or "#6f42c1"
+    default_alert_days = request.form.get("default_alert_days", 30, type=int)
+    if default_alert_days is None or default_alert_days < 0:
+        default_alert_days = 0
+
+    if not name:
+        flash("Document type name is required.", "danger")
+        return _redirect_back("master_data.document_types_list")
+
+    if doc_type_id:
+        dt = db.session.get(DocumentType, doc_type_id)
+        if not dt:
+            flash("Document type not found.", "danger")
+            return _redirect_back("master_data.document_types_list")
+        dt.name = name[:100]
+        dt.icon_class = icon_class[:64]
+        dt.color_code = color_code[:32]
+        dt.default_alert_days = default_alert_days
+        flash(f"Document type '{dt.name}' updated.", "success")
+    else:
+        dt = DocumentType(
+            name=name[:100],
+            icon_class=icon_class[:64],
+            color_code=color_code[:32],
+            default_alert_days=default_alert_days,
+            is_active=True,
+            created_by_id=current_user.id,
+        )
+        db.session.add(dt)
+        flash(f"Document type '{dt.name}' created.", "success")
+
+    db.session.commit()
+    return _redirect_back("master_data.document_types_list")
+
+
+@master_data_bp.route("/document-types/<int:doc_type_id>/toggle", methods=["POST"])
+@require_permission("documents", "WRITE")
+def toggle_document_type(doc_type_id: int):
+    """Activate or deactivate a DocumentType."""
+    from app.models.document import DocumentType
+
+    dt = db.session.get(DocumentType, doc_type_id)
+    if not dt:
+        flash("Document type not found.", "danger")
+        return _redirect_back("master_data.document_types_list")
+    dt.is_active = not dt.is_active
+    db.session.commit()
+    flash(f"Document type '{dt.name}' {'activated' if dt.is_active else 'deactivated'}.", "info")
+    return _redirect_back("master_data.document_types_list")
+
+
+# =====================================================================
 # 14. INLINE SEARCHABLE SELECT QUICK-CREATE API (/master-data/quick-create)
 # =====================================================================
 @master_data_bp.route("/quick-create", methods=["POST"])
@@ -1996,7 +2084,29 @@ def quick_create_entity():
             db.session.add(dt)
             db.session.commit()
             return jsonify({"status": "ok", "id": dt.id, "label": dt.name}), 200
-  
+
+        elif entity_type == "family_member":
+            import uuid
+
+            existing = db.session.scalar(
+                db.select(User).filter(func.lower(User.display_name) == raw_name.lower())
+            )
+            if existing:
+                return jsonify({"status": "ok", "id": existing.id, "label": existing.display_name}), 200
+
+            slug = re.sub(r"[^a-z0-9]+", "_", raw_name.lower()).strip("_") or "member"
+            username = f"{slug[:24]}_{uuid.uuid4().hex[:4]}"
+            member = User(
+                username=username,
+                display_name=raw_name[:100],
+                is_admin=False,
+                is_active=False,  # Non-login family member profile (e.g. child)
+            )
+            member.set_password(uuid.uuid4().hex)
+            db.session.add(member)
+            db.session.commit()
+            return jsonify({"status": "ok", "id": member.id, "label": member.display_name}), 200
+
 
         return jsonify({"status": "error", "error": f"Unsupported entity_type: {entity_type}"}), 400
     except Exception as exc:

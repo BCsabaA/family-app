@@ -85,7 +85,7 @@ def index():
     }
 
     doc_types = db.session.scalars(db.select(DocumentType).filter_by(is_active=True).order_by(DocumentType.name.asc())).all()
-    users = db.session.scalars(db.select(User).filter_by(is_active=True).order_by(User.display_name.asc())).all()
+    users = db.session.scalars(db.select(User).order_by(User.display_name.asc())).all()
     projects = db.session.scalars(db.select(TaskProject).filter_by(is_active=True).order_by(TaskProject.code.asc())).all()
     tags = db.session.scalars(db.select(GlobalTag).filter_by(is_active=True).order_by(GlobalTag.name.asc())).all()
     bins = db.session.scalars(db.select(InventoryBin).filter_by(is_active=True).order_by(InventoryBin.location_id.asc(), InventoryBin.name.asc())).all()
@@ -198,7 +198,7 @@ def detail(doc_id: int):
         abort(404)
 
     doc_types = db.session.scalars(db.select(DocumentType).filter_by(is_active=True).order_by(DocumentType.name.asc())).all()
-    users = db.session.scalars(db.select(User).filter_by(is_active=True).order_by(User.display_name.asc())).all()
+    users = db.session.scalars(db.select(User).order_by(User.display_name.asc())).all()
     projects = db.session.scalars(db.select(TaskProject).filter_by(is_active=True).order_by(TaskProject.code.asc())).all()
     tags = db.session.scalars(db.select(GlobalTag).filter_by(is_active=True).order_by(GlobalTag.name.asc())).all()
     bins = db.session.scalars(db.select(InventoryBin).filter_by(is_active=True).order_by(InventoryBin.location_id.asc(), InventoryBin.name.asc())).all()
