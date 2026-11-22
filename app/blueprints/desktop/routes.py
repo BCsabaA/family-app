@@ -1,5 +1,5 @@
 """Desktop interface routes (icons, personal bookmarks, theme personalization, and Evening Inbox Review)."""
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
@@ -23,6 +23,7 @@ from app.services.finance_service import (
     get_or_create_monthly_budget,
 )
 from app.models.document import DocumentRecord
+from app.services.calendar_service import get_unified_calendar_entries
 
 
 AVAILABLE_THEMES = {
@@ -218,6 +219,16 @@ def index():
         db.select(InventoryItem).filter_by(is_active=True).order_by(InventoryItem.name.asc())
     ).all()
 
+    upcoming_calendar_days = None
+    if current_user.is_admin or get_user_access_level(current_user, "calendar") >= ACCESS_READ:
+        today_d = date.today()
+        cal_map = get_unified_calendar_entries(
+            range_start=today_d,
+            range_end=today_d + timedelta(days=7),
+            layers={"events", "tasks", "documents", "finance", "holidays"},
+        )
+        upcoming_calendar_days = sorted(cal_map.items(), key=lambda kv: kv[0])
+
     return render_template(
         "desktop/index.html",
         visible_apps=visible_apps,
@@ -234,6 +245,7 @@ def index():
         fin_categories=fin_categories,
         shopping_lists=shopping_lists,
         catalog_items=catalog_items,
+        upcoming_calendar_days=upcoming_calendar_days, today_date=date.today()
     )
 
 

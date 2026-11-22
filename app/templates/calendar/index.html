@@ -116,6 +116,11 @@
             <button type="button" class="btn btn-sm btn-primary px-3 py-2 fw-semibold" onclick="openAddEventModal('{{ today.isoformat() }}')">
                 <i class="bi bi-plus-circle-fill me-1"></i> New Event
             </button>
+
+            <a href="{{ url_for('calendar.export_all_ics') }}" class="btn btn-sm btn-outline-warning px-3 py-2 fw-semibold" title="Download all events as iCalendar (.ics)">
+                <i class="bi bi-calendar-check me-1"></i>.ics
+            </a>
+
         </div>
     </div>
 
@@ -136,6 +141,8 @@
                     ('documents', 'Doc Expiries', 'bi-file-earmark-lock2-fill', '#6f42c1'),
                     ('finance', 'Finance Bills', 'bi-wallet2', '#198754'),
                     ('inventory', 'Stock Expiries', 'bi-box-seam', '#fd7e14'),
+                    ('holidays', 'HU Holidays', 'bi-flag-fill', '#dc3545'),
+
                 ] %}
                 {% for l_key, l_label, l_icon, l_col in layer_defs %}
                 <div class="form-check form-switch m-0">
@@ -222,12 +229,18 @@
                             <i class="bi {{ item.icon }}"></i>
                             <span class="text-truncate">{{ item.title }}</span>
                         </button>
-                        {% else %}
+                        {% elif item.url %}
                         <a href="{{ item.url }}" class="cal-chip" style="background-color: {{ item.color }};" title="{{ item.title }} — {{ item.subtitle }}">
                             <i class="bi {{ item.icon }}"></i>
                             <span class="text-truncate">{{ item.title }}</span>
                         </a>
+                        {% else %}
+                        <span class="cal-chip" style="background-color: {{ item.color }}; cursor: default;" title="{{ item.title }} — {{ item.subtitle }}">
+                            <i class="bi {{ item.icon }}"></i>
+                            <span class="text-truncate">{{ item.title }}</span>
+                        </span>
                         {% endif %}
+
                         {% endfor %}
                     </div>
                 </div>
@@ -270,9 +283,18 @@
                             <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" data-bs-toggle="modal" data-bs-target="#editEventModal-{{ item.event_obj.id }}">
                                 <i class="bi bi-pencil"></i> Edit
                             </button>
+                            {% elif item.url %}
+                            <a href="{{ item.url }}" class="cal-chip" style="background-color: {{ item.color }};" title="{{ item.title }} — {{ item.subtitle }}">
+                                <i class="bi {{ item.icon }}"></i>
+                                <span class="text-truncate">{{ item.title }}</span>
+                            </a>
                             {% else %}
-                            <a href="{{ item.url }}" class="btn btn-sm btn-outline-light py-0 px-2">Open &rarr;</a>
+                            <span class="cal-chip" style="background-color: {{ item.color }}; cursor: default;" title="{{ item.title }} — {{ item.subtitle }}">
+                                <i class="bi {{ item.icon }}"></i>
+                                <span class="text-truncate">{{ item.title }}</span>
+                            </span>
                             {% endif %}
+
                         </div>
                     </div>
                     {% endfor %}
@@ -549,6 +571,10 @@
                         <button type="submit" formaction="{{ url_for('calendar.create_task_from_event', event_id=ev.id) }}" class="btn btn-sm btn-outline-success" title="Create preparation task">
                             <i class="bi bi-check2-square me-1"></i>+ Create Task
                         </button>
+                        <a href="{{ url_for('calendar.export_event_ics', event_id=ev.id) }}" class="btn btn-sm btn-outline-warning" title="Download .ics">
+                            <i class="bi bi-download me-1"></i>.ics
+                        </a>
+
                         <button type="submit" formaction="{{ url_for('calendar.delete_event', event_id=ev.id) }}" class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this event?');">
                             <i class="bi bi-trash"></i>
                         </button>

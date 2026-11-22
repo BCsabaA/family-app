@@ -6,6 +6,14 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [9.5.0] - 2026-11-22
+### Added
+- Added `WEEKLY`, `MONTHLY`, and `YEARLY` recurrence expansion to Family Calendar (`app/services/calendar_service.py`) with automatic anniversary/age counter (e.g., `(4.)`) on yearly events.
+- Added built-in Hungarian public holidays layer (`holidays`, including fixed and movable Easter/Pentecost dates).
+- Added **Next 7 Days — Family Calendar** mini-widget to the Desktop dashboard (`app/blueprints/desktop/routes.py`, `app/templates/desktop/index.html`).
+- Added RFC 5545 `.ics` (iCalendar) export endpoints for both single events (`/calendar/<id>/export.ics`) and the full calendar (`/calendar/export.ics`).
+- Added integration test suite (`tests/test_v950_calendar_recurrence_holidays_ics.py`).
+
 ## [9.4.0] - 2026-11-22
 ### Added
 - Added Family Calendar (Naptár) module (`CalendarCategory` and `CalendarEvent` models, `calendar_service.py`, `/calendar` blueprint, Monthly Grid & 30-day Agenda views).

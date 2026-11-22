@@ -233,6 +233,44 @@
 </div>
 {{ render_searchable_select_scripts() }}
 
+{% if upcoming_calendar_days is not none %}
+<!-- Next 7 Days Family Calendar Mini-Widget (v9.5.0) -->
+<div class="glass-panel rounded-4 p-3 mb-4 shadow">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+        <h2 class="h6 fw-bold mb-0">
+            <i class="bi bi-calendar3 text-info me-2"></i>Next 7 Days — Family Calendar
+        </h2>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('calendar.index', view='agenda') }}" class="btn btn-sm btn-outline-info py-0 px-2 small">Agenda &rarr;</a>
+            <a href="{{ url_for('calendar.index', view='month') }}" class="btn btn-sm btn-outline-light py-0 px-2 small">Month &rarr;</a>
+        </div>
+    </div>
+    {% if upcoming_calendar_days %}
+    <div class="d-flex flex-wrap gap-2">
+        {% for d, day_items in upcoming_calendar_days %}
+        <div class="p-2 rounded-3 bg-dark bg-opacity-50 border {% if d == today_date %}border-info{% else %}border-secondary{% endif %}" style="min-width: 175px; flex: 1 1 180px;">
+            <div class="small fw-bold mb-1 {% if d == today_date %}text-info{% else %}opacity-75{% endif %}">
+                <code>{{ d.strftime('%m-%d') }}</code>
+                {% if d == today_date %}<span class="badge bg-info text-dark ms-1" style="font-size: 0.65rem;">TODAY</span>{% endif %}
+            </div>
+            <div class="d-flex flex-column gap-1">
+                {% for it in day_items[:4] %}
+                <a href="{{ it.url or url_for('calendar.index', year=d.year, month=d.month) }}" class="badge text-start text-truncate text-decoration-none py-1 px-2" style="background-color: {{ it.color }}; font-weight: 500;" title="{{ it.title }} ({{ it.time_label }})">
+                    <i class="bi {{ it.icon }} me-1"></i>{{ it.title }}
+                </a>
+                {% endfor %}
+                {% if day_items|length > 4 %}
+                <span class="small opacity-50" style="font-size: 0.7rem;">+{{ day_items|length - 4 }} more...</span>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="small opacity-50">No upcoming events, deadlines, or holidays in the next 7 days.</div>
+    {% endif %}
+</div>
+{% endif %}
 
 
 

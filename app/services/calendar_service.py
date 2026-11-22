@@ -54,6 +54,139 @@ def build_month_grid(year: int, month: int, first_weekday: int = 0) -> list[list
     cal = pycal.Calendar(firstweekday=fw)
     return cal.monthdatescalendar(year, month)
 
+def _easter_sunday(year: int) -> date:
+    """Compute Gregorian Easter Sunday using the Anonymous Gregorian algorithm."""
+    a = year % 19
+    b = year // 100
+    c = year % 100
+    d = b // 4
+    e = b % 4
+    f = (b + 8) // 25
+    g = (b - f + 1) // 3
+    h = (19 * a + b - d - g + 15) % 30
+    i = c // 4
+    k = c % 4
+    l = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * l) // 451
+    month = (h + l - 7 * m + 114) // 31
+    day = ((h + l - 7 * m + 114) % 31) + 1
+    return date(year, month, day)
+
+
+def get_hungarian_holidays(year: int) -> dict[date, str]:
+    """Return Hungarian public holidays (fixed + movable Easter/Pentecost) for `year`."""
+    easter = _easter_sunday(year)
+    return {
+        date(year, 1, 1): "Újév",
+        date(year, 3, 15): "Nemzeti ünnep",
+        easter - timedelta(days=2): "Nagypéntek",
+        easter: "Húsvétvasárnap",
+        easter + timedelta(days=1): "Húsvéthétfő",
+        date(year, 5, 1): "A munka ünnepe",
+        easter + timedelta(days=49): "Pünkösdvasárnap",
+        easter + timedelta(days=50): "Pünkösdhétfő",
+        date(year, 8, 20): "Államalapítás ünnepe",
+        date(year, 10, 23): "1956-os forradalom ünnepe",
+        date(year, 11, 1): "Mindenszentek",
+        date(year, 12, 25): "Karácsony (1. nap)",
+        date(year, 12, 26): "Karácsony (2. nap)",
+    }
+
+
+def _expand_event_occurrences(ev: CalendarEvent, range_start: date, range_end: date) -> list[tuple[date, date, int | None]]:
+    """Expand a CalendarEvent into `(occ_start, occ_end, anniversary_years)` tuples overlapping `[range_start, range_end]`."""
+    s_date = ev.start_date
+    e_date = ev.end_date or s_date
+    if not s_date:
+        return []
+    duration = max((e_date - s_date).days, 0)
+    rule = (ev.recurrence_rule or "").strip().upper()
+
+    if rule not in ("WEEKLY", "MONTHLY", "YEARLY"):
+        if e_date < range_start or s_date > range_end:
+            return []
+        return [(s_date, e_date, None)]
+
+    occurrences: list[tuple[date, date, int | None]] = []
+
+    if rule == "WEEKLY":
+        if s_date > range_end:
+            return []
+        cur = s_date
+        if cur + timedelta(days=duration) < range_start:
+            skip_weeks = (range_start - (cur + timedelta(days=duration))).days // 7
+            cur += timedelta(days=skip_weeks * 7)
+        while cur <= range_end:
+            occ_end = cur + timedelta(days=duration)
+            if occ_end >= range_start:
+                occurrences.append((cur, occ_end, None))
+            cur += timedelta(days=7)
+
+    elif rule == "MONTHLY":
+        if s_date > range_end:
+            return []
+        yr, mo = max((s_date.year, s_date.month), (range_start.year, range_start.month))
+        # Step back 1 month in case a multi-day event started at the end of previous month
+        if (yr, mo) > (s_date.year, s_date.month):
+            yr, mo = (yr - 1, 12) if mo == 1 else (yr, mo - 1)
+        while (yr, mo) <= (range_end.year, range_end.month):
+            last_d = pycal.monthrange(yr, mo)[1]
+            occ_start = date(yr, mo, min(s_date.day, last_d))
+            occ_end = occ_start + timedelta(days=duration)
+            if occ_start >= s_date and occ_end >= range_start and occ_start <= range_end:
+                occurrences.append((occ_start, occ_end, None))
+            yr, mo = (yr + 1, 1) if mo == 12 else (yr, mo + 1)
+
+    elif rule == "YEARLY":
+        if s_date > range_end:
+            return []
+        for yr in range(max(s_date.year, range_start.year - 1), range_end.year + 1):
+            last_d = pycal.monthrange(yr, s_date.month)[1]
+            occ_start = date(yr, s_date.month, min(s_date.day, last_d))
+            occ_end = occ_start + timedelta(days=duration)
+            if occ_start >= s_date and occ_end >= range_start and occ_start <= range_end:
+                years_elapsed = yr - s_date.year
+                occurrences.append((occ_start, occ_end, years_elapsed if years_elapsed > 0 else None))
+
+    return occurrences
+
+
+def _ics_escape(val: str) -> str:
+    return (val or "").replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
+
+
+def build_ics_calendar(events: list[CalendarEvent], cal_name: str = "family-app Calendar") -> str:
+    """Serialize one or more CalendarEvent records into an RFC 5545 iCalendar (.ics) string."""
+    lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//family-app//Family Calendar//HU",
+        f"X-WR-CALNAME:{_ics_escape(cal_name)}",
+    ]
+    for ev in events:
+        if not ev.start_at:
+            continue
+        lines.append("BEGIN:VEVENT")
+        lines.append(f"UID:family-app-event-{ev.id}@local")
+        if ev.is_all_day:
+            s_d = ev.start_date
+            e_d = (ev.end_date or s_d) + timedelta(days=1)
+            lines.append(f"DTSTART;VALUE=DATE:{s_d.strftime('%Y%m%d')}")
+            lines.append(f"DTEND;VALUE=DATE:{e_d.strftime('%Y%m%d')}")
+        else:
+            lines.append(f"DTSTART:{ev.start_at.strftime('%Y%m%dT%H%M%S')}")
+            end_dt = ev.end_at or (ev.start_at + timedelta(hours=1))
+            lines.append(f"DTEND:{end_dt.strftime('%Y%m%dT%H%M%S')}")
+        lines.append(f"SUMMARY:{_ics_escape(ev.title)}")
+        if ev.location:
+            lines.append(f"LOCATION:{_ics_escape(ev.location)}")
+        if ev.description:
+            lines.append(f"DESCRIPTION:{_ics_escape(ev.description)}")
+        if ev.recurrence_rule in ("WEEKLY", "MONTHLY", "YEARLY"):
+            lines.append(f"RRULE:FREQ={ev.recurrence_rule}")
+        lines.append("END:VEVENT")
+    lines.append("END:VCALENDAR")
+    return "\r\n".join(lines) + "\r\n"
 
 def _iter_dates(start_d: date, end_d: date, clip_start: date, clip_end: date):
     """Yield each date in [start_d, end_d] clipped to [clip_start, clip_end]."""
@@ -103,28 +236,27 @@ def get_unified_calendar_entries(
         for ev in events:
             if q_low and q_low not in (ev.title or "").lower() and q_low not in (ev.location or "").lower() and q_low not in (ev.description or "").lower():
                 continue
-            s_date = ev.start_date
-            e_date = ev.end_date or s_date
-            if not s_date or e_date < range_start or s_date > range_end:
-                continue
             time_label = "All day" if ev.is_all_day else ev.start_at.strftime("%H:%M")
             color = ev.category.color_code if ev.category else "#0d6efd"
             icon = ev.category.icon_class if ev.category else "bi-calendar-event"
-            for day in _iter_dates(s_date, e_date, range_start, range_end):
-                _add(
-                    day,
-                    {
-                        "layer": "events",
-                        "id": ev.id,
-                        "title": ev.title,
-                        "time_label": time_label,
-                        "color": color,
-                        "icon": icon,
-                        "subtitle": ev.location or (ev.category.name if ev.category else "Event"),
-                        "url": None,
-                        "event_obj": ev,
-                    },
-                )
+            for occ_start, occ_end, anniv_years in _expand_event_occurrences(ev, range_start, range_end):
+                disp_title = f"{ev.title} ({anniv_years}.)" if anniv_years else ev.title
+                for day in _iter_dates(occ_start, occ_end, range_start, range_end):
+                    _add(
+                        day,
+                        {
+                            "layer": "events",
+                            "id": ev.id,
+                            "title": disp_title,
+                            "time_label": time_label,
+                            "color": color,
+                            "icon": icon,
+                            "subtitle": ev.location or (ev.category.name if ev.category else "Event"),
+                            "url": None,
+                            "event_obj": ev,
+                        },
+                    )
+
 
     # 2. TASKS LAYER (incomplete tasks with due_date)
     if "tasks" in layers and not category_id:
@@ -253,5 +385,26 @@ def get_unified_calendar_entries(
                     "event_obj": None,
                 },
             )
+
+    # 6. HUNGARIAN PUBLIC HOLIDAYS LAYER
+    if "holidays" in layers and not category_id and not member_id and not project_id and not tag_id:
+        for yr in range(range_start.year, range_end.year + 1):
+            for h_date, h_name in get_hungarian_holidays(yr).items():
+                if q_low and q_low not in h_name.lower():
+                    continue
+                _add(
+                    h_date,
+                    {
+                        "layer": "holidays",
+                        "id": f"hu-{h_date.isoformat()}",
+                        "title": h_name,
+                        "time_label": "Ünnepnap",
+                        "color": "#dc3545",
+                        "icon": "bi-flag-fill",
+                        "subtitle": "Magyar munkaszüneti nap",
+                        "url": None,
+                        "event_obj": None,
+                    },
+                )
 
     return by_day

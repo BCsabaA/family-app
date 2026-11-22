@@ -1,6 +1,5 @@
 """Routes for Family Calendar (Naptár): Monthly Grid, Agenda View, 5-Layer Timeline, Event CRUD, and 1-Click Task Spawn (v9.4.0)."""
 from datetime import date, datetime, time, timedelta
-from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 from app.blueprints.calendar import calendar_bp
 from app.decorators import require_permission
@@ -11,15 +10,20 @@ from app.models.note import Note
 from app.models.tag import GlobalTag
 from app.models.task import TaskItem, TaskProject
 from app.models.user import User
+from app.services.task_service import resolve_tags
+from flask import Response, abort, flash, redirect, render_template, request, url_for
+
+
 from app.services.calendar_service import (
+    build_ics_calendar,
     build_month_grid,
     get_unified_calendar_entries,
     get_weekday_headers,
 )
-from app.services.task_service import resolve_tags
 
-ALL_LAYERS = ("events", "tasks", "documents", "finance", "inventory")
-DEFAULT_LAYERS = {"events", "tasks", "documents", "finance"}
+
+ALL_LAYERS = ("events", "tasks", "documents", "finance", "inventory", "holidays")
+DEFAULT_LAYERS = {"events", "tasks", "documents", "finance", "holidays"}
 
 
 def _parse_event_datetimes(start_date_str: str, start_time_str: str, end_date_str: str, end_time_str: str, is_all_day: bool):
@@ -296,3 +300,32 @@ def create_task_from_event(event_id: int):
     db.session.commit()
     flash(f"Preparation task '{task.title}' created in Task Manager.", "success")
     return redirect(url_for("calendar.index", year=ev.start_at.year, month=ev.start_at.month))
+
+@calendar_bp.route("/export.ics", methods=["GET"])
+@require_permission("calendar", "READ")
+def export_all_ics():
+    """Export all Family Calendar events as a downloadable .ics (iCalendar) file (v9.5.0)."""
+    events = db.session.scalars(
+        db.select(CalendarEvent).order_by(CalendarEvent.start_at.asc())
+    ).all()
+    ics_text = build_ics_calendar(events, cal_name="family-app Family Calendar")
+    return Response(
+        ics_text,
+        mimetype="text/calendar; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="family_calendar.ics"'},
+    )
+
+
+@calendar_bp.route("/<int:event_id>/export.ics", methods=["GET"])
+@require_permission("calendar", "READ")
+def export_event_ics(event_id: int):
+    """Export a single CalendarEvent as a downloadable .ics file (v9.5.0)."""
+    ev = db.session.get(CalendarEvent, event_id)
+    if ev is None:
+        abort(404)
+    ics_text = build_ics_calendar([ev], cal_name=ev.title)
+    return Response(
+        ics_text,
+        mimetype="text/calendar; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="event_{ev.id}.ics"'},
+    )
