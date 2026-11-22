@@ -102,6 +102,16 @@ DEFAULT_CORE_APPS = [
         "icon_color": "#6f42c1",
         "default_sort_order": 55,
     },
+    {
+        "slug": "calendar",
+        "name": "Family Calendar",
+        "description": "Unified family calendar with events, tasks, document expiries, and recurring bills",
+        "app_type": "internal",
+        "target_url": "/calendar/",
+        "icon_class": "bi-calendar3",
+        "icon_color": "#0ea5e9",
+        "default_sort_order": 45,
+    },
 
 ]
 
@@ -137,6 +147,11 @@ def ensure_schema_upgrades() -> None:
                 # One-time reset of legacy store aisle mappings on upgrade to v8.3.0
                 if "shop_store_categories" in tables:
                     db.session.execute(text("DELETE FROM shop_store_categories"))
+            if "week_start_day" not in user_columns:
+                db.session.execute(
+                    text("ALTER TABLE core_users ADD COLUMN week_start_day INTEGER NOT NULL DEFAULT 0")
+                )
+
             db.session.commit()
             
         if "task_items" in tables:
@@ -234,6 +249,9 @@ def ensure_default_apps() -> list[Application]:
             db.session.commit()
             from app.services.document_service import ensure_default_document_types
             ensure_default_document_types()
+            from app.services.calendar_service import ensure_default_calendar_categories
+            ensure_default_calendar_categories()
+
 
     except (OperationalError, ProgrammingError):
         db.session.rollback()

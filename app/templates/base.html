@@ -278,11 +278,16 @@
                 </div>
                 {% endif %}
             </div>
-
-            <!-- Right Side: Clock -->
+        
+            <!-- Right Side: Clock (Clickable shortcut to Family Calendar — v9.4.0) -->
             <div class="d-flex align-items-center gap-2 text-light small pe-1">
-                <span id="taskbarClock" class="fw-semibold px-2 py-1 rounded-3 bg-dark border border-secondary" style="font-variant-numeric: tabular-nums;">--:--</span>
+                <a href="{{ url_for('calendar.index') }}"
+                   id="taskbarClock"
+                   class="fw-semibold px-2 py-1 rounded-3 bg-dark border border-secondary text-light text-decoration-none"
+                   style="font-variant-numeric: tabular-nums;"
+                   title="Open Family Calendar">--:--</a>
             </div>
+
         </div>
     </nav>
 
@@ -421,7 +426,8 @@
             });
 
             const collapseId = 'collapsibleFilterPanel_' + idx;
-            const isInitiallyOpen = activeCount > 0;
+            // const isInitiallyOpen = activeCount > 0;
+            const isInitiallyOpen = 0;
 
             // Create toggle toolbar above the form controls
             const headerBar = document.createElement('div');

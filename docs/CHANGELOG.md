@@ -6,6 +6,15 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [9.4.0] - 2026-11-22
+### Added
+- Added Family Calendar (Naptár) module (`CalendarCategory` and `CalendarEvent` models, `calendar_service.py`, `/calendar` blueprint, Monthly Grid & 30-day Agenda views).
+- Added 5 toggleable unified timeline layers: Family Events, Task Deadlines, Document Expiries, Recurring Finance Bills, and Inventory Stock Expiries.
+- Added 1-click preparation Task creation from calendar events (`POST /calendar/<id>/create-task`).
+- Added `Calendar Categories` management (`/master-data/calendar-categories`) to Master Data Hub and `calendar_category` inline quick-create (`+`).
+- Made the taskbar clock a direct link to `/calendar/` (`app/templates/base.html`) and added `week_start_day` preference (`Monday` / `Sunday` / `Saturday`) in User Preferences (`/settings`).
+- Added integration test suite (`tests/test_v940_calendar.py`).
+
 ## [9.3.0] - 2026-11-19
 ### Added
 - Added Document Types management (`/master-data/document-types`) to the Master Data Hub (`app/blueprints/master_data/routes.py`, `app/templates/master_data/document_types.html`, `app/templates/master_data/index.html`, and taskbar submenu).

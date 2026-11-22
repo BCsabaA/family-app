@@ -147,6 +147,18 @@
                             </select>
                         </div>
                     </div>
+                    
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label class="form-label small">Calendar Week Starts On (Hét kezdőnapja)</label>
+                            {% set user_ws = current_user.week_start_day or 0 %}
+                            <select class="form-select form-select-sm" name="week_start_day">
+                                <option value="0" {% if user_ws == 0 %}selected{% endif %}>Monday (Hétfő)</option>
+                                <option value="6" {% if user_ws == 6 %}selected{% endif %}>Sunday (Vasárnap)</option>
+                                <option value="5" {% if user_ws == 5 %}selected{% endif %}>Saturday (Szombat)</option>
+                            </select>
+                        </div>
+                    </div>
 
                     <h2 class="h6 fw-bold text-secondary text-uppercase mb-3">Quick Capture Pending Rules</h2>
                     <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary mb-4 d-flex flex-column gap-2">

@@ -1,0 +1,584 @@
+{% extends "base.html" %}
+{% from "components/_searchable_select.html" import render_searchable_select, render_searchable_select_scripts %}
+
+{% block title %}Family Calendar (Naptár) — family-app{% endblock %}
+
+{% block extra_head %}
+<style>
+.cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+}
+.cal-day-cell {
+    min-height: 112px;
+    border-radius: 0.75rem;
+    padding: 6px;
+    background: rgba(15, 23, 42, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    transition: border-color 0.15s ease;
+}
+.cal-day-cell:hover {
+    border-color: rgba(56, 189, 248, 0.65);
+}
+.cal-day-cell.cal-other-month {
+    opacity: 0.45;
+}
+.cal-day-cell.cal-today {
+    border: 2px solid #0dcaf0;
+    background: rgba(13, 202, 240, 0.12);
+}
+.cal-chip {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.72rem;
+    padding: 2px 6px;
+    border-radius: 6px;
+    color: #fff;
+    text-decoration: none;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    border: 0;
+    width: 100%;
+    text-align: left;
+}
+.cal-chip:hover {
+    filter: brightness(1.15);
+    color: #fff;
+}
+@media (max-width: 767px) {
+    .cal-day-cell { min-height: 78px; padding: 4px; }
+    .cal-chip { font-size: 0.66rem; padding: 1px 4px; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+{% set cat_opts = [] %}
+{% for c in categories %}
+    {% set _ = cat_opts.append({'id': c.id, 'label': c.name}) %}
+{% endfor %}
+
+{% set member_opts = [] %}
+{% for u in users %}
+    {% set _ = member_opts.append({'id': u.id, 'label': u.display_name}) %}
+{% endfor %}
+
+{% set proj_opts = [] %}
+{% for p in projects %}
+    {% set _ = proj_opts.append({'id': p.id, 'label': '[' ~ p.code ~ '] ' ~ p.name}) %}
+{% endfor %}
+
+{% set note_opts = [] %}
+{% for n in notes_list %}
+    {% set _ = note_opts.append({'id': n.id, 'label': n.title}) %}
+{% endfor %}
+
+{% set doc_opts = [] %}
+{% for d in documents_list %}
+    {% set _ = doc_opts.append({'id': d.id, 'label': d.title}) %}
+{% endfor %}
+
+<div class="container-fluid py-4 px-3 px-lg-5">
+    <!-- Top Header: Month Navigation, View Mode Switcher & New Event -->
+    <div class="glass-panel rounded-4 p-4 mb-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="rounded-4 d-flex align-items-center justify-content-center text-white shadow" style="width: 52px; height: 52px; background-color: #0ea5e9;">
+                <i class="bi bi-calendar3 fs-3"></i>
+            </div>
+            <div>
+                <h1 class="h4 fw-bold mb-1">Family Calendar (Naptár)</h1>
+                <p class="small opacity-75 mb-0">Unified timeline for family events, tasks, document expiries, bills &amp; stock</p>
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            {% if view_mode == 'month' %}
+            <div class="btn-group btn-group-sm">
+                <a href="{{ url_for('calendar.index', year=prev_year, month=prev_month, view='month') }}" class="btn btn-outline-light" title="Previous Month"><i class="bi bi-chevron-left"></i></a>
+                <a href="{{ url_for('calendar.index', year=today.year, month=today.month, view='month') }}" class="btn btn-outline-info fw-semibold px-3">{{ month_label }}</a>
+                <a href="{{ url_for('calendar.index', year=next_year, month=next_month, view='month') }}" class="btn btn-outline-light" title="Next Month"><i class="bi bi-chevron-right"></i></a>
+            </div>
+            {% endif %}
+
+            <div class="btn-group btn-group-sm">
+                <a href="{{ url_for('calendar.index', year=year, month=month, view='month') }}" class="btn {% if view_mode == 'month' %}btn-info text-dark fw-bold{% else %}btn-outline-light{% endif %}">
+                    <i class="bi bi-calendar3 me-1"></i>Month
+                </a>
+                <a href="{{ url_for('calendar.index', year=year, month=month, view='agenda') }}" class="btn {% if view_mode == 'agenda' %}btn-info text-dark fw-bold{% else %}btn-outline-light{% endif %}">
+                    <i class="bi bi-list-ul me-1"></i>Agenda (30d)
+                </a>
+            </div>
+
+            <button type="button" class="btn btn-sm btn-primary px-3 py-2 fw-semibold" onclick="openAddEventModal('{{ today.isoformat() }}')">
+                <i class="bi bi-plus-circle-fill me-1"></i> New Event
+            </button>
+        </div>
+    </div>
+
+    <!-- Collapsible Filter & Layer Toggle Bar (auto-enhanced by base.html v9.0.0) -->
+    <div class="glass-panel rounded-4 p-3 mb-4">
+        <form method="GET" action="{{ url_for('calendar.index') }}" class="row g-2 align-items-end">
+            <input type="hidden" name="year" value="{{ year }}">
+            <input type="hidden" name="month" value="{{ month }}">
+            <input type="hidden" name="view" value="{{ view_mode }}">
+            <input type="hidden" name="layers_submitted" value="1">
+
+            <!-- Layer Toggles Row -->
+            <div class="col-12 pb-2 mb-1 border-bottom border-secondary d-flex flex-wrap align-items-center gap-3">
+                <span class="small fw-bold text-uppercase opacity-75">Active Layers:</span>
+                {% set layer_defs = [
+                    ('events', 'Events', 'bi-calendar-event', '#0ea5e9'),
+                    ('tasks', 'Tasks', 'bi-check2-square', '#20c997'),
+                    ('documents', 'Doc Expiries', 'bi-file-earmark-lock2-fill', '#6f42c1'),
+                    ('finance', 'Finance Bills', 'bi-wallet2', '#198754'),
+                    ('inventory', 'Stock Expiries', 'bi-box-seam', '#fd7e14'),
+                ] %}
+                {% for l_key, l_label, l_icon, l_col in layer_defs %}
+                <div class="form-check form-switch m-0">
+                    <input class="form-check-input" type="checkbox" name="layer" value="{{ l_key }}" id="layerSwitch_{{ l_key }}" {% if l_key in active_layers %}checked{% endif %}>
+                    <label class="form-check-label small fw-semibold" for="layerSwitch_{{ l_key }}">
+                        <i class="bi {{ l_icon }} me-1" style="color: {{ l_col }};"></i>{{ l_label }}
+                    </label>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label small mb-1 opacity-75">Search (Title / Location)</label>
+                <input type="text" class="form-control form-control-sm" name="q" value="{{ request.args.get('q', '') }}" placeholder="Search...">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1 opacity-75">Category</label>
+                <select class="form-select form-select-sm" name="category_id">
+                    <option value="">All Categories</option>
+                    {% for c in categories %}
+                    <option value="{{ c.id }}" {% if request.args.get('category_id')|int == c.id %}selected{% endif %}>{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1 opacity-75">Family Member</label>
+                <select class="form-select form-select-sm" name="member_id">
+                    <option value="">All Members</option>
+                    {% for u in users %}
+                    <option value="{{ u.id }}" {% if request.args.get('member_id')|int == u.id %}selected{% endif %}>{{ u.display_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1 opacity-75">Project</label>
+                <select class="form-select form-select-sm" name="project_id">
+                    <option value="">All Projects</option>
+                    {% for p in projects %}
+                    <option value="{{ p.id }}" {% if request.args.get('project_id')|int == p.id %}selected{% endif %}>[{{ p.code }}] {{ p.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-1">
+                <label class="form-label small mb-1 opacity-75">Tag</label>
+                <select class="form-select form-select-sm" name="tag_id">
+                    <option value="">All</option>
+                    {% for t in tags %}
+                    <option value="{{ t.id }}" {% if request.args.get('tag_id')|int == t.id %}selected{% endif %}>#{{ t.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary flex-grow-1"><i class="bi bi-funnel me-1"></i>Apply</button>
+                <a href="{{ url_for('calendar.index', year=year, month=month, view=view_mode) }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+            </div>
+        </form>
+    </div>
+
+    {% if view_mode == 'month' %}
+    <!-- MONTHLY GRID VIEW -->
+    <section class="glass-panel rounded-4 p-3">
+        <div class="cal-grid mb-2 text-center small fw-bold text-uppercase opacity-75">
+            {% for wh in weekday_headers %}
+            <div class="py-1">{{ wh }}</div>
+            {% endfor %}
+        </div>
+
+        <div class="d-flex flex-column gap-2">
+            {% for week in weeks %}
+            <div class="cal-grid">
+                {% for d in week %}
+                {% set day_entries = entries_by_day.get(d, []) %}
+                <div class="cal-day-cell {% if d.month != month %}cal-other-month{% endif %} {% if d == today %}cal-today{% endif %}">
+                    <div class="d-flex align-items-center justify-content-between mb-1">
+                        <span class="small fw-bold {% if d == today %}text-info{% endif %}">{{ d.day }}</span>
+                        <button type="button" class="btn btn-link btn-sm p-0 text-secondary" onclick="openAddEventModal('{{ d.isoformat() }}')" title="Add Event on {{ d.isoformat() }}">
+                            <i class="bi bi-plus-circle" style="font-size: 0.78rem;"></i>
+                        </button>
+                    </div>
+                    <div class="d-flex flex-column gap-1">
+                        {% for item in day_entries %}
+                        {% if item.event_obj %}
+                        <button type="button" class="cal-chip" style="background-color: {{ item.color }};" data-bs-toggle="modal" data-bs-target="#editEventModal-{{ item.event_obj.id }}" title="{{ item.title }} ({{ item.time_label }})">
+                            <i class="bi {{ item.icon }}"></i>
+                            <span class="text-truncate">{{ item.title }}</span>
+                        </button>
+                        {% else %}
+                        <a href="{{ item.url }}" class="cal-chip" style="background-color: {{ item.color }};" title="{{ item.title }} — {{ item.subtitle }}">
+                            <i class="bi {{ item.icon }}"></i>
+                            <span class="text-truncate">{{ item.title }}</span>
+                        </a>
+                        {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% else %}
+    <!-- AGENDA LIST VIEW (Next 30 Days — Mobile-Friendly) -->
+    <section class="glass-panel rounded-4 p-4">
+        <h2 class="h5 fw-bold mb-3"><i class="bi bi-list-ul text-info me-2"></i>Upcoming Agenda (Next 30 Days)</h2>
+        {% if agenda_days %}
+        <div class="d-flex flex-column gap-3">
+            {% for d in agenda_days %}
+            <div class="p-3 rounded-3 bg-dark bg-opacity-50 border {% if d == today %}border-info{% else %}border-secondary{% endif %}">
+                <div class="d-flex align-items-center justify-content-between pb-2 mb-2 border-bottom border-secondary">
+                    <div class="fw-bold {% if d == today %}text-info{% endif %}">
+                        <code>{{ d.isoformat() }}</code>
+                        {% if d == today %}<span class="badge bg-info text-dark ms-2">TODAY</span>{% endif %}
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" onclick="openAddEventModal('{{ d.isoformat() }}')">
+                        <i class="bi bi-plus-lg"></i> Add
+                    </button>
+                </div>
+                <div class="d-flex flex-column gap-2">
+                    {% for item in entries_by_day[d] %}
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-1">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge rounded-3 p-2" style="background-color: {{ item.color }};">
+                                <i class="bi {{ item.icon }}"></i>
+                            </span>
+                            <div>
+                                <div class="fw-semibold">{{ item.title }}</div>
+                                <div class="small opacity-75">{{ item.time_label }} &bull; {{ item.subtitle }}</div>
+                            </div>
+                        </div>
+                        <div>
+                            {% if item.event_obj %}
+                            <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" data-bs-toggle="modal" data-bs-target="#editEventModal-{{ item.event_obj.id }}">
+                                <i class="bi bi-pencil"></i> Edit
+                            </button>
+                            {% else %}
+                            <a href="{{ item.url }}" class="btn btn-sm btn-outline-light py-0 px-2">Open &rarr;</a>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-5 opacity-75">
+            No upcoming items in the next 30 days for the selected layers and filters.
+        </div>
+        {% endif %}
+    </section>
+    {% endif %}
+</div>
+
+<!-- Add Event Modal -->
+<div class="modal fade" id="addEventModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content glass-panel border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title"><i class="bi bi-calendar-plus-fill text-info me-2"></i>New Calendar Event</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('calendar.add_event') }}">
+                <div class="modal-body" style="max-height: 76vh; overflow-y: auto;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-7">
+                            <label class="form-label small fw-bold">Event Title</label>
+                            <input type="text" class="form-control form-control-sm" name="title" required maxlength="160" placeholder="e.g. Fogorvos / Születésnap / Nyaralás">
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label small fw-bold">Category</label>
+                            {{ render_searchable_select(
+                                'cal_add_category',
+                                'category_id',
+                                cat_opts,
+                                selected_id=categories[0].id if categories else None,
+                                selected_label=categories[0].name if categories else '',
+                                placeholder='Category (or + create)...',
+                                entity_type='calendar_category',
+                                allow_empty=True
+                            ) }}
+                        </div>
+                    </div>
+
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" name="is_all_day" value="1" id="addEventAllDay" checked onchange="toggleTimeFields('addEventTimeRow', this.checked)">
+                        <label class="form-check-label small fw-semibold" for="addEventAllDay">All-Day Event (Egész napos)</label>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small">Start Date</label>
+                            <input type="date" class="form-control form-control-sm" name="start_date" id="addEventStartDate" value="{{ today.isoformat() }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small">End Date <span class="opacity-50">(optional multi-day)</span></label>
+                            <input type="date" class="form-control form-control-sm" name="end_date" id="addEventEndDate">
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-3 d-none" id="addEventTimeRow">
+                        <div class="col-6">
+                            <label class="form-label small">Start Time</label>
+                            <input type="time" class="form-control form-control-sm" name="start_time" value="09:00">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small">End Time</label>
+                            <input type="time" class="form-control form-control-sm" name="end_time" value="10:00">
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-5">
+                            <label class="form-label small">Primary Family Member</label>
+                            {{ render_searchable_select(
+                                'cal_add_owner',
+                                'owner_id',
+                                member_opts,
+                                selected_id=current_user.id,
+                                selected_label=current_user.display_name,
+                                placeholder='Member (or + add)...',
+                                entity_type='family_member',
+                                allow_empty=False
+                            ) }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small">Location</label>
+                            <input type="text" class="form-control form-control-sm" name="location" maxlength="200" placeholder="Address / Venue...">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small">Recurrence</label>
+                            <select class="form-select form-select-sm" name="recurrence_rule">
+                                <option value="">One-time</option>
+                                <option value="WEEKLY">Weekly</option>
+                                <option value="MONTHLY">Monthly</option>
+                                <option value="YEARLY">Yearly</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small d-block">Additional Participants</label>
+                        <div class="d-flex flex-wrap gap-2">
+                            {% for u in users %}
+                            <div class="form-check form-check-inline m-0">
+                                <input class="form-check-input" type="checkbox" name="participant_ids" value="{{ u.id }}" id="addPart_{{ u.id }}">
+                                <label class="form-check-label small" for="addPart_{{ u.id }}">{{ u.display_name }}</label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label small">Project</label>
+                            {{ render_searchable_select('cal_add_proj', 'project_id', proj_opts, placeholder='Project...', entity_type='project', allow_empty=True) }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small">Linked Note</label>
+                            {{ render_searchable_select('cal_add_note', 'note_id', note_opts, placeholder='Link note...', entity_type='', allow_empty=True) }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small">Linked Document</label>
+                            {{ render_searchable_select('cal_add_doc', 'document_id', doc_opts, placeholder='Link document...', entity_type='', allow_empty=True) }}
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-2">
+                        <div class="col-md-5">
+                            <label class="form-label small">Inline Tags</label>
+                            <input type="text" class="form-control form-control-sm" name="inline_tags" placeholder="e.g. Család, Utazás">
+                        </div>
+                        <div class="col-md-7">
+                            <label class="form-label small">Notes / Description</label>
+                            <input type="text" class="form-control form-control-sm" name="description" placeholder="Optional details...">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-primary fw-bold px-3">Save Event</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Event Modals -->
+{% for ev in visible_events %}
+{% set ev_part_ids = ev.participants | map(attribute='id') | list %}
+<div class="modal fade" id="editEventModal-{{ ev.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content glass-panel border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title"><i class="bi bi-pencil-square text-info me-2"></i>{{ ev.title }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('calendar.edit_event', event_id=ev.id) }}">
+                <div class="modal-body" style="max-height: 72vh; overflow-y: auto;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-7">
+                            <label class="form-label small fw-bold">Event Title</label>
+                            <input type="text" class="form-control form-control-sm" name="title" value="{{ ev.title }}" required maxlength="160">
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label small fw-bold">Category</label>
+                            {{ render_searchable_select(
+                                'cal_edit_cat_' ~ ev.id,
+                                'category_id',
+                                cat_opts,
+                                selected_id=ev.category_id,
+                                selected_label=ev.category.name if ev.category else '',
+                                placeholder='Category...',
+                                entity_type='calendar_category',
+                                allow_empty=True
+                            ) }}
+                        </div>
+                    </div>
+
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" name="is_all_day" value="1" id="editAllDay_{{ ev.id }}" {% if ev.is_all_day %}checked{% endif %} onchange="toggleTimeFields('editTimeRow_{{ ev.id }}', this.checked)">
+                        <label class="form-check-label small fw-semibold" for="editAllDay_{{ ev.id }}">All-Day Event</label>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small">Start Date</label>
+                            <input type="date" class="form-control form-control-sm" name="start_date" value="{{ ev.start_date.isoformat() }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small">End Date</label>
+                            <input type="date" class="form-control form-control-sm" name="end_date" value="{{ ev.end_date.isoformat() if ev.end_date else '' }}">
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-3 {% if ev.is_all_day %}d-none{% endif %}" id="editTimeRow_{{ ev.id }}">
+                        <div class="col-6">
+                            <label class="form-label small">Start Time</label>
+                            <input type="time" class="form-control form-control-sm" name="start_time" value="{{ ev.start_at.strftime('%H:%M') }}">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small">End Time</label>
+                            <input type="time" class="form-control form-control-sm" name="end_time" value="{{ ev.end_at.strftime('%H:%M') if ev.end_at else '' }}">
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-5">
+                            <label class="form-label small">Primary Family Member</label>
+                            {{ render_searchable_select(
+                                'cal_edit_owner_' ~ ev.id,
+                                'owner_id',
+                                member_opts,
+                                selected_id=ev.owner_id,
+                                selected_label=ev.owner.display_name if ev.owner else '',
+                                placeholder='Member...',
+                                entity_type='family_member',
+                                allow_empty=False
+                            ) }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small">Location</label>
+                            <input type="text" class="form-control form-control-sm" name="location" value="{{ ev.location or '' }}" maxlength="200">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small">Recurrence</label>
+                            <select class="form-select form-select-sm" name="recurrence_rule">
+                                <option value="" {% if not ev.recurrence_rule %}selected{% endif %}>One-time</option>
+                                <option value="WEEKLY" {% if ev.recurrence_rule == 'WEEKLY' %}selected{% endif %}>Weekly</option>
+                                <option value="MONTHLY" {% if ev.recurrence_rule == 'MONTHLY' %}selected{% endif %}>Monthly</option>
+                                <option value="YEARLY" {% if ev.recurrence_rule == 'YEARLY' %}selected{% endif %}>Yearly</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small d-block">Participants</label>
+                        <div class="d-flex flex-wrap gap-2">
+                            {% for u in users %}
+                            <div class="form-check form-check-inline m-0">
+                                <input class="form-check-input" type="checkbox" name="participant_ids" value="{{ u.id }}" id="editPart_{{ ev.id }}_{{ u.id }}" {% if u.id in ev_part_ids %}checked{% endif %}>
+                                <label class="form-check-label small" for="editPart_{{ ev.id }}_{{ u.id }}">{{ u.display_name }}</label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label small">Project</label>
+                            {{ render_searchable_select('cal_edit_proj_' ~ ev.id, 'project_id', proj_opts, selected_id=ev.project_id, selected_label=('[' ~ ev.project.code ~ '] ' ~ ev.project.name) if ev.project else '', placeholder='Project...', entity_type='project', allow_empty=True) }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small">Linked Note</label>
+                            {{ render_searchable_select('cal_edit_note_' ~ ev.id, 'note_id', note_opts, selected_id=ev.note_id, selected_label=ev.linked_note.title if ev.linked_note else '', placeholder='Link note...', entity_type='', allow_empty=True) }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small">Linked Document</label>
+                            {{ render_searchable_select('cal_edit_doc_' ~ ev.id, 'document_id', doc_opts, selected_id=ev.document_id, selected_label=ev.linked_document.title if ev.linked_document else '', placeholder='Link document...', entity_type='', allow_empty=True) }}
+                        </div>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label small">Description</label>
+                        <textarea class="form-control form-control-sm" name="description" rows="2">{{ ev.description or '' }}</textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary d-flex justify-content-between">
+                    <div class="d-flex gap-2">
+                        <button type="submit" formaction="{{ url_for('calendar.create_task_from_event', event_id=ev.id) }}" class="btn btn-sm btn-outline-success" title="Create preparation task">
+                            <i class="bi bi-check2-square me-1"></i>+ Create Task
+                        </button>
+                        <button type="submit" formaction="{{ url_for('calendar.delete_event', event_id=ev.id) }}" class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this event?');">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-sm btn-primary fw-bold">Save Changes</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+<script>
+function openAddEventModal(isoDate) {
+    const startInput = document.getElementById('addEventStartDate');
+    const endInput = document.getElementById('addEventEndDate');
+    if (startInput && isoDate) startInput.value = isoDate;
+    if (endInput) endInput.value = '';
+    const modalEl = document.getElementById('addEventModal');
+    if (modalEl && window.bootstrap && bootstrap.Modal) {
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    }
+}
+function toggleTimeFields(rowId, isAllDay) {
+    const row = document.getElementById(rowId);
+    if (row) row.classList.toggle('d-none', isAllDay);
+}
+</script>
+{{ render_searchable_select_scripts() }}
+{% endblock %}

@@ -95,6 +95,10 @@ def user_settings():
             current_user.quick_task_pending = bool(request.form.get("quick_task_pending"))
             current_user.quick_transaction_pending = bool(request.form.get("quick_transaction_pending"))
             current_user.quick_receive_pending = bool(request.form.get("quick_receive_pending"))
+            
+            week_start = request.form.get("week_start_day", type=int)
+            if week_start in range(7):
+                current_user.week_start_day = week_start
 
             db.session.commit()
             flash("User preferences updated successfully.", "success")

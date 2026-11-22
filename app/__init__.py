@@ -50,7 +50,9 @@ def create_app(config_name: str | None = None) -> Flask:
     from app.blueprints.master_data import master_data_bp
     from app.blueprints.attachments import attachments_bp
     from app.blueprints.documents import documents_bp
+    from app.blueprints.calendar import calendar_bp
 
+    app.register_blueprint(calendar_bp)
     app.register_blueprint(master_data_bp)
     app.register_blueprint(attachments_bp)
     app.register_blueprint(auth_bp)
@@ -195,6 +197,8 @@ def create_app(config_name: str | None = None) -> Flask:
                     ("Projects", url_for("master_data.projects_list"), "bi-kanban"),
                     ("Global Tags", url_for("master_data.tags_list"), "bi-tags"),
                     ("Document Types", url_for("master_data.document_types_list"), "bi-file-earmark-lock2"),
+                    ("Calendar Categories", url_for("master_data.calendar_categories_list"), "bi-calendar3"),
+                    
                 ],
             },
             "/admin": {
@@ -219,6 +223,15 @@ def create_app(config_name: str | None = None) -> Flask:
                 "color": "#6f42c1",
                 "links": [
                     ("All Documents (Iratok)", url_for("documents.index"), "bi-file-earmark-lock2"),
+                ],
+            },
+            "/calendar": {
+                "name": "Family Calendar",
+                "icon": "bi-calendar3",
+                "color": "#0ea5e9",
+                "links": [
+                    ("Monthly View", url_for("calendar.index", view="month"), "bi-calendar3"),
+                    ("Agenda (30 Days)", url_for("calendar.index", view="agenda"), "bi-list-ul"),
                 ],
             },
 

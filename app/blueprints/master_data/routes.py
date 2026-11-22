@@ -25,6 +25,7 @@ from app.models.task import TaskProject
 PROJECT_STATUSES = ["PLANNED", "ACTIVE", "ON_HOLD", "COMPLETED", "ARCHIVED"]
 from app.services.task_service import resolve_tags, slugify_tag
 from app.models.document import DocumentType
+from app.models.calendar import CalendarCategory
 
 
 PAYEE_TYPES = ["MERCHANT", "EMPLOYER", "FINANCIAL", "UTILITY", "OTHER"]
@@ -110,7 +111,9 @@ def index():
         "currencies": _entity_counts(Currency),
         "projects": _entity_counts(TaskProject),
         "tags": _entity_counts(GlobalTag),
-        "document_types": _entity_counts(DocumentType),    
+        "document_types": _entity_counts(DocumentType),
+        "calendar_categories": _entity_counts(CalendarCategory),
+        
     }
 
     users = db.session.scalars(db.select(User).order_by(User.display_name.asc())).all()
@@ -1755,6 +1758,74 @@ def toggle_document_type(doc_type_id: int):
 
 
 # =====================================================================
+# 13C. CALENDAR CATEGORIES MASTER DATA (/master-data/calendar-categories)
+# =====================================================================
+@master_data_bp.route("/calendar-categories", methods=["GET"])
+@require_permission("calendar", "READ")
+def calendar_categories_list():
+    """List and filter Calendar Categories in the Master Data Hub (v9.4.0)."""
+    q = request.args.get("q", "").strip()
+    stmt = db.select(CalendarCategory)
+    if q:
+        stmt = stmt.filter(CalendarCategory.name.ilike(f"%{q}%"))
+    stmt = _apply_common_audit_filters(stmt, CalendarCategory)
+    categories = db.session.scalars(
+        stmt.order_by(CalendarCategory.is_active.desc(), CalendarCategory.name.asc())
+    ).all()
+    return render_template("master_data/calendar_categories.html", categories=categories)
+
+
+@master_data_bp.route("/calendar-categories/save", methods=["POST"])
+@require_permission("calendar", "WRITE")
+def save_calendar_category():
+    """Create or update a CalendarCategory."""
+    cat_id = request.form.get("cat_id", type=int)
+    name = request.form.get("name", "").strip()
+    icon_class = request.form.get("icon_class", "bi-calendar-event").strip() or "bi-calendar-event"
+    color_code = request.form.get("color_code", "#0ea5e9").strip() or "#0ea5e9"
+    if not name:
+        flash("Category name is required.", "danger")
+        return _redirect_back("master_data.calendar_categories_list")
+
+    if cat_id:
+        cat = db.session.get(CalendarCategory, cat_id)
+        if not cat:
+            flash("Calendar category not found.", "danger")
+            return _redirect_back("master_data.calendar_categories_list")
+        cat.name = name[:100]
+        cat.icon_class = icon_class[:64]
+        cat.color_code = color_code[:32]
+        flash(f"Calendar category '{cat.name}' updated.", "success")
+    else:
+        cat = CalendarCategory(
+            name=name[:100],
+            icon_class=icon_class[:64],
+            color_code=color_code[:32],
+            is_active=True,
+            created_by_id=current_user.id,
+        )
+        db.session.add(cat)
+        flash(f"Calendar category '{cat.name}' created.", "success")
+
+    db.session.commit()
+    return _redirect_back("master_data.calendar_categories_list")
+
+
+@master_data_bp.route("/calendar-categories/<int:cat_id>/toggle", methods=["POST"])
+@require_permission("calendar", "WRITE")
+def toggle_calendar_category(cat_id: int):
+    """Activate or deactivate a CalendarCategory."""
+    cat = db.session.get(CalendarCategory, cat_id)
+    if not cat:
+        flash("Calendar category not found.", "danger")
+        return _redirect_back("master_data.calendar_categories_list")
+    cat.is_active = not cat.is_active
+    db.session.commit()
+    flash(f"Calendar category '{cat.name}' {'activated' if cat.is_active else 'deactivated'}.", "info")
+    return _redirect_back("master_data.calendar_categories_list")
+
+
+# =====================================================================
 # 14. INLINE SEARCHABLE SELECT QUICK-CREATE API (/master-data/quick-create)
 # =====================================================================
 @master_data_bp.route("/quick-create", methods=["POST"])
@@ -2107,6 +2178,23 @@ def quick_create_entity():
             db.session.commit()
             return jsonify({"status": "ok", "id": member.id, "label": member.display_name}), 200
 
+        elif entity_type == "calendar_category":
+            existing = db.session.scalar(
+                db.select(CalendarCategory).filter(func.lower(CalendarCategory.name) == raw_name.lower())
+            )
+            if existing:
+                return jsonify({"status": "ok", "id": existing.id, "label": existing.name}), 200
+
+            cat = CalendarCategory(
+                name=raw_name[:100],
+                icon_class="bi-calendar-event",
+                color_code="#0ea5e9",
+                is_active=True,
+                created_by_id=current_user.id,
+            )
+            db.session.add(cat)
+            db.session.commit()
+            return jsonify({"status": "ok", "id": cat.id, "label": cat.name}), 200
 
         return jsonify({"status": "error", "error": f"Unsupported entity_type: {entity_type}"}), 400
     except Exception as exc:
