@@ -6,6 +6,15 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [9.5.1] - 2026-11-22
+### Added
+- Added `Payee` Searchable Select (`+`) picker to the Finance Transactions Quick Entry bar and `Date From` / `Date To` range filters to the Transactions filter panel (`app/templates/finance/transactions.html`, `app/blueprints/finance/routes.py`).
+- Updated Family Calendar 30-day Agenda view to display all days including empty days (compact date + weekday + `+ Add` button) for faster mobile/tablet event capture (`app/blueprints/calendar/routes.py`, `app/templates/calendar/index.html`).
+- Added integration test suite (`tests/test_v951_fixes_and_agenda.py`).
+
+### Fixed
+- Fixed empty Assignee dropdown in Evening Review (`/inbox`) Inbox Tasks section by listing all users without the broken `is_active` filter (`app/blueprints/desktop/routes.py`).
+
 ## [9.5.0] - 2026-11-22
 ### Added
 - Added `WEEKLY`, `MONTHLY`, and `YEARLY` recurrence expansion to Family Calendar (`app/services/calendar_service.py`) with automatic anniversary/age counter (e.g., `(4.)`) on yearly events.

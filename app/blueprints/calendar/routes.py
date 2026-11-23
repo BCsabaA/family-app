@@ -95,7 +95,7 @@ def index():
         tag_id=tag_id,
     )
 
-    agenda_days = sorted(entries_by_day.keys())
+    agenda_days = [today + timedelta(days=i) for i in range(31)]
 
     # Prev / Next month navigation helpers
     prev_year, prev_month = (year - 1, 12) if month == 1 else (year, month - 1)

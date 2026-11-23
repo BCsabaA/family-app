@@ -303,9 +303,9 @@ def inbox_review():
         db.select(GlobalTag).filter_by(is_active=True).order_by(GlobalTag.name.asc())
     ).all()
     users = db.session.scalars(
-        db.select(User).filter_by(is_active=True).order_by(User.display_name.asc())
+        db.select(User).order_by(User.display_name.asc())
     ).all()
-    
+   
 
     expiring_docs = [
         d for d in db.session.scalars(

@@ -250,6 +250,18 @@ def transactions_list():
         stmt = stmt.filter_by(is_pending_review=True)
     if category_id:
         stmt = stmt.join(TransactionSplit).filter(TransactionSplit.category_id == category_id)
+    raw_date_from = request.args.get("date_from", "").strip()
+    raw_date_to = request.args.get("date_to", "").strip()
+    if raw_date_from:
+        try:
+            stmt = stmt.filter(Transaction.transaction_date >= date.fromisoformat(raw_date_from))
+        except ValueError:
+            pass
+    if raw_date_to:
+        try:
+            stmt = stmt.filter(Transaction.transaction_date <= date.fromisoformat(raw_date_to))
+        except ValueError:
+            pass
 
     transactions = db.session.scalars(stmt.limit(100)).all()
     wallets = db.session.scalars(db.select(Wallet).filter_by(is_active=True).order_by(Wallet.name.asc())).all()

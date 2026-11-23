@@ -250,24 +250,28 @@
         </div>
     </section>
     {% else %}
-    <!-- AGENDA LIST VIEW (Next 30 Days — Mobile-Friendly) -->
+    
+    <!-- AGENDA LIST VIEW (Next 30 Days — Including Empty Days for Quick Add — v9.5.1) -->
     <section class="glass-panel rounded-4 p-4">
         <h2 class="h5 fw-bold mb-3"><i class="bi bi-list-ul text-info me-2"></i>Upcoming Agenda (Next 30 Days)</h2>
-        {% if agenda_days %}
-        <div class="d-flex flex-column gap-3">
+        {% set hu_days = ['Hétfő', 'Kedd', 'Szerda', 'Csütörtök', 'Péntek', 'Szombat', 'Vasárnap'] %}
+        <div class="d-flex flex-column gap-2">
             {% for d in agenda_days %}
-            <div class="p-3 rounded-3 bg-dark bg-opacity-50 border {% if d == today %}border-info{% else %}border-secondary{% endif %}">
-                <div class="d-flex align-items-center justify-content-between pb-2 mb-2 border-bottom border-secondary">
-                    <div class="fw-bold {% if d == today %}text-info{% endif %}">
+            {% set day_items = entries_by_day.get(d, []) %}
+            <div class="p-3 rounded-3 bg-dark {% if day_items %}bg-opacity-50{% else %}bg-opacity-25{% endif %} border {% if d == today %}border-info{% else %}border-secondary{% endif %}">
+                <div class="d-flex align-items-center justify-content-between {% if day_items %}pb-2 mb-2 border-bottom border-secondary{% endif %}">
+                    <div class="fw-bold {% if d == today %}text-info{% elif not day_items %}opacity-75{% endif %}">
                         <code>{{ d.isoformat() }}</code>
+                        <span class="small fw-normal opacity-75 ms-1">({{ hu_days[d.weekday()] }})</span>
                         {% if d == today %}<span class="badge bg-info text-dark ms-2">TODAY</span>{% endif %}
                     </div>
                     <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" onclick="openAddEventModal('{{ d.isoformat() }}')">
                         <i class="bi bi-plus-lg"></i> Add
                     </button>
                 </div>
+                {% if day_items %}
                 <div class="d-flex flex-column gap-2">
-                    {% for item in entries_by_day[d] %}
+                    {% for item in day_items %}
                     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-1">
                         <div class="d-flex align-items-center gap-2">
                             <span class="badge rounded-3 p-2" style="background-color: {{ item.color }};">
@@ -284,29 +288,16 @@
                                 <i class="bi bi-pencil"></i> Edit
                             </button>
                             {% elif item.url %}
-                            <a href="{{ item.url }}" class="cal-chip" style="background-color: {{ item.color }};" title="{{ item.title }} — {{ item.subtitle }}">
-                                <i class="bi {{ item.icon }}"></i>
-                                <span class="text-truncate">{{ item.title }}</span>
-                            </a>
-                            {% else %}
-                            <span class="cal-chip" style="background-color: {{ item.color }}; cursor: default;" title="{{ item.title }} — {{ item.subtitle }}">
-                                <i class="bi {{ item.icon }}"></i>
-                                <span class="text-truncate">{{ item.title }}</span>
-                            </span>
+                            <a href="{{ item.url }}" class="btn btn-sm btn-outline-light py-0 px-2">Open &rarr;</a>
                             {% endif %}
-
                         </div>
                     </div>
                     {% endfor %}
                 </div>
+                {% endif %}
             </div>
             {% endfor %}
         </div>
-        {% else %}
-        <div class="text-center py-5 opacity-75">
-            No upcoming items in the next 30 days for the selected layers and filters.
-        </div>
-        {% endif %}
     </section>
     {% endif %}
 </div>
