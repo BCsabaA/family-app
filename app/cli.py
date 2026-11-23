@@ -160,6 +160,11 @@ def ensure_schema_upgrades() -> None:
                 db.session.execute(
                     text("ALTER TABLE task_items ADD COLUMN document_id INTEGER REFERENCES doc_records(id) ON DELETE SET NULL")
                 )
+            if "is_reviewed" not in task_columns:
+                db.session.execute(
+                    text("ALTER TABLE task_items ADD COLUMN is_reviewed BOOLEAN NOT NULL DEFAULT FALSE")
+                )
+
             db.session.commit()
 
 

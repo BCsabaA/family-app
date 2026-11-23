@@ -89,6 +89,7 @@ def _get_pending_review_counts() -> dict[str, int]:
             db.select(db.func.count(TaskItem.id)).filter(
                 TaskItem.project_id.is_(None),
                 TaskItem.status != "DONE",
+                TaskItem.is_reviewed.is_(False),
             )
         )
         or 0
@@ -268,7 +269,11 @@ def inbox_review():
 
     inbox_tasks = db.session.scalars(
         db.select(TaskItem)
-        .filter(TaskItem.project_id.is_(None), TaskItem.status != "DONE")
+        .filter(
+            TaskItem.project_id.is_(None),
+            TaskItem.status != "DONE",
+            TaskItem.is_reviewed.is_(False),
+        )
         .order_by(TaskItem.created_at.desc(), TaskItem.id.desc())
     ).all()
 
@@ -425,7 +430,7 @@ def assign_inbox_task(task_id: int):
             task.due_date = datetime.strptime(raw_due, "%Y-%m-%d").date()
         except ValueError:
             pass
-
+    task.is_reviewed = True
     db.session.commit()
     flash(f"Task '{task.title}' organized.", "success")
     return redirect(url_for("desktop.inbox_review"))

@@ -6,6 +6,11 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [9.5.2] - 2026-11-23
+### Fixed
+- Added `is_reviewed` flag to `TaskItem` (`app/models/task.py`, `app/cli.py`) so Inbox tasks (such as project-less document renewal reminders) are properly dismissed from Evening Review (`/inbox`) when approved, even without assigning a project (`app/blueprints/desktop/routes.py`).
+- Added integration test (`tests/test_v952_inbox_task_review.py`).
+
 ## [9.5.1] - 2026-11-22
 ### Added
 - Added `Payee` Searchable Select (`+`) picker to the Finance Transactions Quick Entry bar and `Date From` / `Date To` range filters to the Transactions filter panel (`app/templates/finance/transactions.html`, `app/blueprints/finance/routes.py`).

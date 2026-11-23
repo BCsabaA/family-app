@@ -64,6 +64,8 @@ class TaskItem(db.Model):
         nullable=True,
         index=True,
     )
+    is_reviewed = db.Column(db.Boolean, nullable=False, default=False, index=True)
+
     title = db.Column(db.String(200), nullable=False, index=True)
     description = db.Column(db.Text, nullable=True)
     status = db.Column(db.String(20), nullable=False, default="TODO", index=True)  # TODO, IN_PROGRESS, BLOCKED, DONE, CANCELLED
