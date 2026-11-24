@@ -316,11 +316,136 @@ def get_low_stock_alerts() -> list[dict]:
             )
     return alerts
 
+def get_expiry_alert_days() -> int:
+    """Return global expiry alert lead days from SystemSetting or app Config (default 14)."""
+    from flask import current_app
+    from app.models.application import SystemSetting
 
-def get_expiring_batches(days_ahead: int = 14) -> list[dict]:
+    setting = db.session.get(SystemSetting, "expiry_alert_days")
+    if setting and str(setting.value).strip().isdigit():
+        return int(setting.value)
+    return int(current_app.config.get("EXPIRY_ALERT_DAYS", 14))
+
+
+def set_expiry_alert_days(days: int) -> int:
+    """Persist global expiry alert lead days in SystemSetting."""
+    from app.models.application import SystemSetting
+
+    clean_days = max(0, min(int(days), 3650))
+    setting = db.session.get(SystemSetting, "expiry_alert_days")
+    if setting:
+        setting.value = str(clean_days)
+    else:
+        db.session.add(SystemSetting(key="expiry_alert_days", value=str(clean_days)))
+    db.session.commit()
+    return clean_days
+
+
+def edit_batch(
+    batch_id: int,
+    expiration_date: date | None = None,
+    batch_code: str | None = None,
+    unit_cost: Decimal | float | str | None = None,
+) -> InventoryBatch:
+    """Update a batch's expiration date / LOT / unit cost, auto-merging if an identical batch exists in the same bin."""
+    batch = db.session.get(InventoryBatch, batch_id)
+    if not batch:
+        raise InventoryServiceError("Stock batch not found.")
+
+    clean_code = batch_code.strip()[:64] if batch_code and batch_code.strip() else None
+    clean_cost = (
+        Decimal(str(unit_cost))
+        if unit_cost is not None and str(unit_cost).strip() != ""
+        else batch.unit_cost
+    )
+
+    # Check if another batch in the same bin has the exact same (item_id, batch_code, expiration_date)
+    stmt = db.select(InventoryBatch).filter(
+        InventoryBatch.item_id == batch.item_id,
+        InventoryBatch.bin_id == batch.bin_id,
+        InventoryBatch.id != batch.id,
+    )
+    stmt = stmt.filter_by(batch_code=clean_code) if clean_code else stmt.filter(InventoryBatch.batch_code.is_(None))
+    stmt = stmt.filter_by(expiration_date=expiration_date) if expiration_date else stmt.filter(InventoryBatch.expiration_date.is_(None))
+
+    duplicate = db.session.scalar(stmt)
+    if duplicate:
+        duplicate.quantity = Decimal(str(duplicate.quantity)) + Decimal(str(batch.quantity))
+        if clean_cost is not None:
+            duplicate.unit_cost = clean_cost
+        db.session.delete(batch)
+        db.session.commit()
+        return duplicate
+
+    batch.expiration_date = expiration_date
+    batch.batch_code = clean_code
+    batch.unit_cost = clean_cost
+    db.session.commit()
+    return batch
+
+
+def split_batch(
+    batch_id: int,
+    split_quantity: Decimal | float | str,
+    new_expiration_date: date | None = None,
+    new_batch_code: str | None = None,
+) -> tuple[InventoryBatch, InventoryBatch]:
+    """Split `split_quantity` off an existing batch into a separate batch (e.g. with a different expiration date)."""
+    source = db.session.get(InventoryBatch, batch_id)
+    if not source:
+        raise InventoryServiceError("Source stock batch not found.")
+
+    qty = Decimal(str(split_quantity))
+    src_qty = Decimal(str(source.quantity))
+    if qty <= 0 or qty >= src_qty:
+        raise InventoryServiceError(
+            f"Split quantity must be between 0 and {src_qty} {source.item.unit.code}."
+        )
+
+    if not source.item.unit.allow_decimals and qty % 1 != 0:
+        raise InventoryServiceError(f"Unit '{source.item.unit.code}' does not allow decimal quantities.")
+
+    clean_code = (
+        new_batch_code.strip()[:64]
+        if new_batch_code is not None and new_batch_code.strip()
+        else source.batch_code
+    )
+
+    source.quantity = src_qty - qty
+
+    # Find or create matching target batch in the same bin
+    stmt = db.select(InventoryBatch).filter(
+        InventoryBatch.item_id == source.item_id,
+        InventoryBatch.bin_id == source.bin_id,
+        InventoryBatch.id != source.id,
+    )
+    stmt = stmt.filter_by(batch_code=clean_code) if clean_code else stmt.filter(InventoryBatch.batch_code.is_(None))
+    stmt = stmt.filter_by(expiration_date=new_expiration_date) if new_expiration_date else stmt.filter(InventoryBatch.expiration_date.is_(None))
+
+    target = db.session.scalar(stmt)
+    if target:
+        target.quantity = Decimal(str(target.quantity)) + qty
+    else:
+        target = InventoryBatch(
+            item_id=source.item_id,
+            bin_id=source.bin_id,
+            batch_code=clean_code,
+            expiration_date=new_expiration_date,
+            quantity=qty,
+            unit_cost=source.unit_cost,
+            received_at=datetime.now(timezone.utc),
+        )
+        db.session.add(target)
+
+    db.session.commit()
+    return source, target
+
+
+def get_expiring_batches(days_ahead: int | None = None) -> list[dict]:
     """Return active batches that are already expired or expiring within `days_ahead` days (FEFO)."""
+    eff_days = get_expiry_alert_days() if days_ahead is None else int(days_ahead)
     today = date.today()
-    cutoff = today + timedelta(days=days_ahead)
+    cutoff = today + timedelta(days=eff_days)
 
     batches = db.session.scalars(
         db.select(InventoryBatch)
@@ -344,6 +469,7 @@ def get_expiring_batches(days_ahead: int = 14) -> list[dict]:
         )
     return results
 
+
 # =====================================================================
 # BIN STOCKTAKE (PHYSICAL INVENTORY COUNT & RECONCILIATION — v8.6.0)
 # =====================================================================
@@ -358,6 +484,20 @@ def get_bin_book_quantities(bin_id: int) -> dict[int, Decimal]:
         .group_by(InventoryBatch.item_id)
     ).all()
     return {item_id: Decimal(str(total)) for item_id, total in rows}
+
+
+def get_bin_book_batches(bin_id: int) -> dict[tuple[int, date | None], Decimal]:
+    """Return {(item_id, expiration_date): total_book_quantity} currently stored in `bin_id` (v9.6.0)."""
+    rows = db.session.execute(
+        db.select(
+            InventoryBatch.item_id,
+            InventoryBatch.expiration_date,
+            db.func.coalesce(db.func.sum(InventoryBatch.quantity), 0),
+        )
+        .filter(InventoryBatch.bin_id == bin_id, InventoryBatch.quantity > 0)
+        .group_by(InventoryBatch.item_id, InventoryBatch.expiration_date)
+    ).all()
+    return {(item_id, exp_date): Decimal(str(total)) for item_id, exp_date, total in rows}
 
 
 def start_or_get_open_stocktake(bin_id: int, note: str | None = None) -> InventoryStocktake:
@@ -389,13 +529,9 @@ def record_stocktake_line(
     counted_quantity: Decimal | float | str,
     mode: str = "set",
     note: str | None = None,
+    expiration_date: date | None = None,
 ) -> InventoryStocktakeLine:
-    """Record or update a counted item inside an OPEN stocktake session.
-
-    `mode`:
-      - 'set': replaces counted_quantity with the given value
-      - 'add': adds the given value to any previously counted quantity in this session
-    """
+    """Record or update a counted (item, expiration_date) pair inside an OPEN stocktake session (v9.6.0)."""
     stocktake = db.session.get(InventoryStocktake, stocktake_id)
     if not stocktake or stocktake.status != "OPEN":
         raise InventoryServiceError("Open stocktake session not found.")
@@ -404,7 +540,6 @@ def record_stocktake_line(
     if not item or not item.is_active:
         raise InventoryServiceError("Catalog item not found or inactive.")
 
-    # If a shopping-only item is physically found in a storage bin during stocktake, promote it to stocked
     if not item.is_stocked:
         item.is_stocked = True
 
@@ -415,12 +550,16 @@ def record_stocktake_line(
     if not item.unit.allow_decimals and qty % 1 != 0:
         raise InventoryServiceError(f"Unit '{item.unit.code}' does not allow decimal quantities.")
 
-    line = db.session.scalar(
-        db.select(InventoryStocktakeLine).filter_by(
-            stocktake_id=stocktake.id,
-            item_id=item.id,
-        )
+    stmt = db.select(InventoryStocktakeLine).filter_by(
+        stocktake_id=stocktake.id,
+        item_id=item.id,
     )
+    if expiration_date:
+        stmt = stmt.filter_by(expiration_date=expiration_date)
+    else:
+        stmt = stmt.filter(InventoryStocktakeLine.expiration_date.is_(None))
+
+    line = db.session.scalar(stmt)
     clean_note = (note or "").strip()[:255] or None
 
     if line:
@@ -434,6 +573,7 @@ def record_stocktake_line(
         line = InventoryStocktakeLine(
             stocktake_id=stocktake.id,
             item_id=item.id,
+            expiration_date=expiration_date,
             counted_quantity=qty,
             note=clean_note,
         )
@@ -451,46 +591,44 @@ def remove_stocktake_line(line_id: int) -> None:
     db.session.delete(line)
     db.session.commit()
 
-
 def complete_stocktake(stocktake_id: int) -> dict[str, int]:
-    """Finalize an OPEN stocktake and reconcile the bin's stock to match counted quantities.
-
-    For every item in the bin (either previously in book stock or newly counted):
-      - If counted > book: adds difference to bin and creates 1 positive ADJUST transaction (to_bin_id=bin_id).
-      - If counted < book: subtracts difference from bin batches (FEFO) and creates 1 negative ADJUST transaction (from_bin_id=bin_id).
-      - Unlisted book items in that bin are treated as counted = 0 (full negative adjustment).
-    """
+    """Finalize an OPEN stocktake and reconcile each (item_id, expiration_date) pair in the bin (v9.6.0)."""
     stocktake = db.session.get(InventoryStocktake, stocktake_id)
     if not stocktake or stocktake.status != "OPEN":
         raise InventoryServiceError("Open stocktake session not found.")
 
     bin_id = stocktake.bin_id
-    book_map = get_bin_book_quantities(bin_id)
-    counted_map: dict[int, Decimal] = {
-        line.item_id: Decimal(str(line.counted_quantity))
+    book_map = get_bin_book_batches(bin_id)
+    counted_map: dict[tuple[int, date | None], Decimal] = {
+        (line.item_id, line.expiration_date): Decimal(str(line.counted_quantity))
         for line in stocktake.lines
     }
 
-    all_item_ids = sorted(set(book_map.keys()) | set(counted_map.keys()))
+    all_keys = sorted(
+        set(book_map.keys()) | set(counted_map.keys()),
+        key=lambda k: (k[0], k[1] or date.max),
+    )
     plus_tx_count = 0
     minus_tx_count = 0
     user_id = _get_current_user_id()
 
-    for item_id in all_item_ids:
-        book_qty = book_map.get(item_id, Decimal("0.00"))
-        counted_qty = counted_map.get(item_id, Decimal("0.00"))
+    for item_id, exp_date in all_keys:
+        book_qty = book_map.get((item_id, exp_date), Decimal("0.00"))
+        counted_qty = counted_map.get((item_id, exp_date), Decimal("0.00"))
         delta = counted_qty - book_qty
+        exp_label = f" [exp: {exp_date.isoformat()}]" if exp_date else ""
 
         if delta == 0:
             continue
 
+        b_stmt = db.select(InventoryBatch).filter_by(item_id=item_id, bin_id=bin_id)
+        if exp_date:
+            b_stmt = b_stmt.filter_by(expiration_date=exp_date)
+        else:
+            b_stmt = b_stmt.filter(InventoryBatch.expiration_date.is_(None))
+
         if delta > 0:
-            # Positive adjustment (+): add `delta` to an existing batch in this bin or create a new batch
-            target_batch = db.session.scalar(
-                db.select(InventoryBatch)
-                .filter_by(item_id=item_id, bin_id=bin_id)
-                .order_by(InventoryBatch.expiration_date.desc().nullsfirst(), InventoryBatch.id.desc())
-            )
+            target_batch = db.session.scalar(b_stmt.order_by(InventoryBatch.id.desc()))
             if target_batch:
                 target_batch.quantity = Decimal(str(target_batch.quantity)) + delta
             else:
@@ -498,6 +636,7 @@ def complete_stocktake(stocktake_id: int) -> dict[str, int]:
                     item_id=item_id,
                     bin_id=bin_id,
                     batch_code=f"ST-{stocktake.id}",
+                    expiration_date=exp_date,
                     quantity=delta,
                     received_at=datetime.now(timezone.utc),
                 )
@@ -512,20 +651,13 @@ def complete_stocktake(stocktake_id: int) -> dict[str, int]:
                 user_id=user_id,
                 movement_type="ADJUST",
                 quantity=delta,
-                note=f"Stocktake #{stocktake.id} (+) surplus reconciliation (book {book_qty} -> counted {counted_qty})",
+                note=f"Stocktake #{stocktake.id}{exp_label} (+) surplus (book {book_qty} -> counted {counted_qty})",
             )
             db.session.add(tx_plus)
             plus_tx_count += 1
-
         else:
-            # Negative adjustment (-): deduct `abs(delta)` across batches in this bin in FEFO order
             remaining_to_deduct = abs(delta)
-            batches = db.session.scalars(
-                db.select(InventoryBatch)
-                .filter_by(item_id=item_id, bin_id=bin_id)
-                .order_by(InventoryBatch.expiration_date.asc().nullslast(), InventoryBatch.id.asc())
-            ).all()
-
+            batches = db.session.scalars(b_stmt.order_by(InventoryBatch.id.asc())).all()
             last_batch_id = batches[0].id if batches else None
             for b in batches:
                 if remaining_to_deduct <= 0:
@@ -548,7 +680,7 @@ def complete_stocktake(stocktake_id: int) -> dict[str, int]:
                 user_id=user_id,
                 movement_type="ADJUST",
                 quantity=abs(delta),
-                note=f"Stocktake #{stocktake.id} (-) shortage reconciliation (book {book_qty} -> counted {counted_qty})",
+                note=f"Stocktake #{stocktake.id}{exp_label} (-) shortage (book {book_qty} -> counted {counted_qty})",
             )
             db.session.add(tx_minus)
             minus_tx_count += 1

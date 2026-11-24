@@ -26,3 +26,14 @@ class Application(db.Model):
 
     def __repr__(self) -> str:
         return f"<Application {self.slug} ({self.app_type})>"
+
+class SystemSetting(db.Model):
+    """Key-value store for admin-configurable platform settings (e.g. expiry_alert_days)."""
+
+    __tablename__ = "core_settings"
+
+    key = db.Column(db.String(64), primary_key=True)
+    value = db.Column(db.String(255), nullable=False)
+
+    def __repr__(self) -> str:
+        return f"<SystemSetting {self.key}={self.value}>"

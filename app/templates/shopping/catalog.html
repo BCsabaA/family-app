@@ -207,6 +207,11 @@
                             <option value="1">📦 Stocked Item (Track quantities &amp; putaway in bins)</option>
                         </select>
                     </div>
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" name="track_expiration" value="1" id="catAddTrackExp">
+                        <label class="form-check-label small" for="catAddTrackExp">Track Expiration Date (Lejárati idő kezelt cikk)</label>
+                    </div>
+
                     <div class="row g-2 mb-3">
                         <div class="col-6">
                             <label class="form-label small">Default Storage Bin</label>
@@ -303,6 +308,11 @@
                             <option value="0" {% if not item.is_stocked %}selected{% endif %}>🛒 Shopping-Only (Non-Stocked)</option>
                         </select>
                     </div>
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" name="track_expiration" value="1" id="catEditTrackExp-{{ item.id }}" {% if item.track_expiration %}checked{% endif %}>
+                        <label class="form-check-label small" for="catEditTrackExp-{{ item.id }}">Track Expiration Date (Lejárati idő kezelt cikk)</label>
+                    </div>
+
                     <div class="row g-2 mb-3">
                         <div class="col-6">
                             <label class="form-label small">Default Storage Bin</label>

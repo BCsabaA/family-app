@@ -33,7 +33,9 @@ def _is_truthy(val: str | None) -> bool:
 @admin_bp.route("/", methods=["GET"])
 @admin_required
 def index():
-    """Render the Admin & Settings dashboard (Users, Apps, Permission Matrix)."""
+    """Render the Admin & Settings dashboard (Users, Apps, Permission Matrix, Inventory Settings)."""
+    from app.services.inventory_service import get_expiry_alert_days
+
     users = db.session.scalars(db.select(User).order_by(User.id.asc())).all()
     applications = db.session.scalars(
         db.select(Application).order_by(
@@ -53,6 +55,7 @@ def index():
         perm_matrix=perm_matrix,
         popular_icons=POPULAR_ICONS,
         protected_slugs=PROTECTED_CORE_SLUGS,
+        expiry_alert_days=get_expiry_alert_days(),
     )
 
 
@@ -286,4 +289,19 @@ def update_permissions():
 
     db.session.commit()
     flash("Permission matrix updated successfully.", "success")
+    return redirect(url_for("admin.index"))
+
+@admin_bp.route("/settings/inventory", methods=["POST"])
+@admin_required
+def update_inventory_settings():
+    """Update global inventory settings such as expiry_alert_days (v9.6.0)."""
+    from app.services.inventory_service import set_expiry_alert_days
+
+    days = request.form.get("expiry_alert_days", type=int)
+    if days is None or days < 0:
+        flash("Please enter a valid non-negative number of days.", "warning")
+        return redirect(url_for("admin.index"))
+
+    saved = set_expiry_alert_days(days)
+    flash(f"Global expiration alert lead window updated to {saved} days.", "success")
     return redirect(url_for("admin.index"))

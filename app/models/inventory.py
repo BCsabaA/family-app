@@ -154,6 +154,8 @@ class InventoryItem(db.Model):
     min_quantity = db.Column(db.Numeric(10, 2), nullable=False, default=0.00)
     notes = db.Column(db.String(500), nullable=True)
     is_stocked = db.Column(db.Boolean, nullable=False, default=True, index=True)
+    track_expiration = db.Column(db.Boolean, nullable=False, default=False, index=True)
+
     is_active = db.Column(db.Boolean, nullable=False, default=True)
     created_by_id = db.Column(
         db.Integer,
@@ -311,12 +313,9 @@ class InventoryStocktake(db.Model):
 
 
 class InventoryStocktakeLine(db.Model):
-    """Represents a counted item quantity recorded during a bin stocktake session (v8.6.0)."""
+    """Represents a counted item + expiration_date quantity recorded during a bin stocktake session (v9.6.0)."""
 
     __tablename__ = "inv_stocktake_lines"
-    __table_args__ = (
-        db.UniqueConstraint("stocktake_id", "item_id", name="uq_inv_stocktake_lines_session_item"),
-    )
 
     id = db.Column(db.Integer, primary_key=True)
     stocktake_id = db.Column(
@@ -331,6 +330,7 @@ class InventoryStocktakeLine(db.Model):
         nullable=False,
         index=True,
     )
+    expiration_date = db.Column(db.Date, nullable=True, index=True)
     counted_quantity = db.Column(db.Numeric(10, 2), nullable=False, default=0.00)
     note = db.Column(db.String(255), nullable=True)
     updated_at = db.Column(
@@ -344,4 +344,4 @@ class InventoryStocktakeLine(db.Model):
     item = db.relationship("InventoryItem")
 
     def __repr__(self) -> str:
-        return f"<InventoryStocktakeLine stocktake_id={self.stocktake_id} item_id={self.item_id} counted={self.counted_quantity}>"
+        return f"<InventoryStocktakeLine stocktake_id={self.stocktake_id} item_id={self.item_id} exp={self.expiration_date} counted={self.counted_quantity}>"

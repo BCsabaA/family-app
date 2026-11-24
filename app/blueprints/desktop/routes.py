@@ -73,8 +73,8 @@ def _normalize_url(raw_url: str) -> str:
 
 
 def _get_pending_review_counts() -> dict[str, int]:
-    """Return counts of pending transactions, inbox tasks, unassigned notes, and uncategorized active items."""
-    from app.models.inventory import InventoryItem
+    """Return counts of pending transactions, inbox tasks, unassigned notes, uncategorized items, expiring docs, and stock expiry items."""
+    from app.models.inventory import InventoryBatch, InventoryItem
 
     pending_txns = (
         db.session.scalar(
@@ -111,14 +111,34 @@ def _get_pending_review_counts() -> dict[str, int]:
         )
         or 0
     )
-    
-    from app.models.document import DocumentRecord
-
     active_docs = db.session.scalars(
         db.select(DocumentRecord).filter_by(status="ACTIVE")
     ).all()
     expiring_docs_count = sum(
         1 for d in active_docs if d.expiry_state in ("EXPIRED", "EXPIRING_SOON")
+    )
+    missing_expiry_count = (
+        db.session.scalar(
+            db.select(db.func.count(InventoryBatch.id))
+            .join(InventoryItem, InventoryBatch.item_id == InventoryItem.id)
+            .filter(
+                InventoryItem.is_active.is_(True),
+                InventoryItem.track_expiration.is_(True),
+                InventoryBatch.quantity > 0,
+                InventoryBatch.expiration_date.is_(None),
+            )
+        )
+        or 0
+    )
+    expired_stock_count = (
+        db.session.scalar(
+            db.select(db.func.count(InventoryBatch.id)).filter(
+                InventoryBatch.quantity > 0,
+                InventoryBatch.expiration_date.is_not(None),
+                InventoryBatch.expiration_date < date.today(),
+            )
+        )
+        or 0
     )
 
     return {
@@ -127,7 +147,17 @@ def _get_pending_review_counts() -> dict[str, int]:
         "notes": unassigned_notes,
         "items": uncategorized_items,
         "documents": expiring_docs_count,
-        "total": pending_txns + inbox_tasks + unassigned_notes + uncategorized_items + expiring_docs_count,
+        "missing_expiry": missing_expiry_count,
+        "expired_stock": expired_stock_count,
+        "total": (
+            pending_txns
+            + inbox_tasks
+            + unassigned_notes
+            + uncategorized_items
+            + expiring_docs_count
+            + missing_expiry_count
+            + expired_stock_count
+        ),
     }
 
 
@@ -258,8 +288,8 @@ def index():
 @desktop_bp.route("/inbox", methods=["GET"])
 @login_required
 def inbox_review():
-    """Render the Evening Summary & Pending Review workspace across Finance, Tasks, Notes, and Catalog Items."""
-    from app.models.inventory import InventoryCategory, InventoryItem
+    """Render the Evening Summary & Pending Review workspace across all modules (v9.6.0)."""
+    from app.models.inventory import InventoryBatch, InventoryCategory, InventoryItem
 
     pending_txns = db.session.scalars(
         db.select(Transaction)
@@ -289,6 +319,37 @@ def inbox_review():
         .order_by(InventoryItem.name.asc())
     ).all()
 
+    expiring_docs = [
+        d for d in db.session.scalars(
+            db.select(DocumentRecord)
+            .filter_by(status="ACTIVE")
+            .order_by(DocumentRecord.valid_until.asc().nullslast())
+        ).all()
+        if d.expiry_state in ("EXPIRED", "EXPIRING_SOON")
+    ]
+
+    missing_expiry_batches = db.session.scalars(
+        db.select(InventoryBatch)
+        .join(InventoryItem, InventoryBatch.item_id == InventoryItem.id)
+        .filter(
+            InventoryItem.is_active.is_(True),
+            InventoryItem.track_expiration.is_(True),
+            InventoryBatch.quantity > 0,
+            InventoryBatch.expiration_date.is_(None),
+        )
+        .order_by(InventoryItem.name.asc(), InventoryBatch.id.asc())
+    ).all()
+
+    expired_batches = db.session.scalars(
+        db.select(InventoryBatch)
+        .filter(
+            InventoryBatch.quantity > 0,
+            InventoryBatch.expiration_date.is_not(None),
+            InventoryBatch.expiration_date < date.today(),
+        )
+        .order_by(InventoryBatch.expiration_date.asc(), InventoryBatch.id.asc())
+    ).all()
+
     wallets = db.session.scalars(
         db.select(Wallet).filter_by(is_active=True).order_by(Wallet.name.asc())
     ).all()
@@ -310,17 +371,6 @@ def inbox_review():
     users = db.session.scalars(
         db.select(User).order_by(User.display_name.asc())
     ).all()
-   
-
-    expiring_docs = [
-        d for d in db.session.scalars(
-            db.select(DocumentRecord)
-            .filter_by(status="ACTIVE")
-            .order_by(DocumentRecord.valid_until.asc().nullslast())
-        ).all()
-        if d.expiry_state in ("EXPIRED", "EXPIRING_SOON")
-    ]
-
 
     return render_template(
         "desktop/inbox.html",
@@ -329,6 +379,8 @@ def inbox_review():
         unassigned_notes=unassigned_notes,
         uncategorized_items=uncategorized_items,
         expiring_docs=expiring_docs,
+        missing_expiry_batches=missing_expiry_batches,
+        expired_batches=expired_batches,
         wallets=wallets,
         payees=payees,
         fin_categories=fin_categories,
@@ -480,6 +532,90 @@ def categorize_inbox_item(item_id: int):
         flash(f"Catalog item '{item.name}' assigned to category.", "success")
     else:
         flash("Please select a product category.", "warning")
+
+    return redirect(url_for("desktop.inbox_review"))
+
+@desktop_bp.route("/inbox/batches/<int:batch_id>/set-expiry", methods=["POST"])
+@login_required
+def set_inbox_batch_expiry(batch_id: int):
+    """Set or update the expiration date of a stock batch directly from Evening Review (v9.6.0)."""
+    from app.models.inventory import InventoryBatch
+    from app.services.inventory_service import InventoryServiceError, edit_batch
+
+    batch = db.session.get(InventoryBatch, batch_id)
+    if batch is None:
+        abort(404)
+
+    exp_str = request.form.get("expiration_date", "").strip()
+    if not exp_str:
+        flash("Please select an expiration date.", "warning")
+        return redirect(url_for("desktop.inbox_review"))
+
+    try:
+        exp_date = date.fromisoformat(exp_str)
+        edit_batch(batch_id=batch.id, expiration_date=exp_date, batch_code=batch.batch_code)
+        flash(f"Expiration date set to {exp_date.isoformat()} for '{batch.item.name}'.", "success")
+    except (InventoryServiceError, ValueError) as exc:
+        flash(f"Could not set expiration date: {exc}", "danger")
+
+    return redirect(url_for("desktop.inbox_review"))
+
+
+@desktop_bp.route("/inbox/batches/<int:batch_id>/split-expiry", methods=["POST"])
+@login_required
+def split_inbox_batch_expiry(batch_id: int):
+    """Split part of a missing-expiry batch into a new batch with an expiration date from Evening Review (v9.6.0)."""
+    from app.models.inventory import InventoryBatch
+    from app.services.inventory_service import InventoryServiceError, split_batch
+
+    batch = db.session.get(InventoryBatch, batch_id)
+    if batch is None:
+        abort(404)
+
+    split_qty = request.form.get("split_quantity", "").strip()
+    exp_str = request.form.get("expiration_date", "").strip()
+    if not split_qty or not exp_str:
+        flash("Split quantity and expiration date are required.", "warning")
+        return redirect(url_for("desktop.inbox_review"))
+
+    try:
+        exp_date = date.fromisoformat(exp_str)
+        split_batch(
+            batch_id=batch.id,
+            split_quantity=split_qty,
+            new_expiration_date=exp_date,
+        )
+        flash(f"Split {split_qty} {batch.item.unit.code} of '{batch.item.name}' with expiry {exp_date.isoformat()}.", "success")
+    except (InventoryServiceError, ValueError) as exc:
+        flash(f"Could not split batch: {exc}", "danger")
+
+    return redirect(url_for("desktop.inbox_review"))
+
+
+@desktop_bp.route("/inbox/batches/<int:batch_id>/scrap", methods=["POST"])
+@login_required
+def scrap_inbox_batch(batch_id: int):
+    """Scrap an entire expired stock batch directly from Evening Review (v9.6.0)."""
+    from app.models.inventory import InventoryBatch
+    from app.services.inventory_service import InventoryServiceError, issue_stock
+
+    batch = db.session.get(InventoryBatch, batch_id)
+    if batch is None:
+        abort(404)
+
+    try:
+        item_name = batch.item.name
+        qty = batch.quantity
+        unit_code = batch.item.unit.code
+        issue_stock(
+            batch_id=batch.id,
+            quantity=qty,
+            movement_type="SCRAP",
+            note="Scrapped expired batch during Evening Review",
+        )
+        flash(f"Scrapped expired batch: {qty} {unit_code} of '{item_name}'.", "info")
+    except (InventoryServiceError, ValueError) as exc:
+        flash(f"Could not scrap batch: {exc}", "danger")
 
     return redirect(url_for("desktop.inbox_review"))
 

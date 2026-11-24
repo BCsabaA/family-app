@@ -28,6 +28,24 @@
         </div>
     </div>
 
+    <!-- System & Inventory Settings (v9.6.0) -->
+    <section class="glass-panel rounded-4 p-4 mb-4">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div>
+                <h2 class="h5 fw-bold mb-1"><i class="bi bi-calendar-exclamation text-warning me-2"></i>Inventory &amp; Expiration Settings</h2>
+                <p class="small opacity-75 mb-0">Configure how many days before expiration a batch is flagged as "Expiring Soon" across Stock Dashboard and filters.</p>
+            </div>
+            <form method="POST" action="{{ url_for('admin.update_inventory_settings') }}" class="d-flex align-items-center gap-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="input-group input-group-sm" style="width: 240px;">
+                    <span class="input-group-text bg-dark text-light border-secondary">Alert Days</span>
+                    <input type="number" min="0" max="3650" class="form-control" name="expiry_alert_days" value="{{ expiry_alert_days }}" required>
+                </div>
+                <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold px-3">Save</button>
+            </form>
+        </div>
+    </section>
+
     <!-- 1. User Management Section -->
     <section class="glass-panel rounded-4 p-4 mb-4">
         <div class="d-flex align-items-center justify-content-between mb-3">

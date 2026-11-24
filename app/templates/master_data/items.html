@@ -270,6 +270,11 @@
                         <input class="form-check-input" type="checkbox" name="is_stocked" value="1" id="addItemStockedSwitch" checked>
                         <label class="form-check-label small" for="addItemStockedSwitch">Track Stock in Home Inventory</label>
                     </div>
+                    <div class="form-check form-switch mt-2">
+                        <input class="form-check-input" type="checkbox" name="track_expiration" value="1" id="addItemTrackExpSwitch">
+                        <label class="form-check-label small" for="addItemTrackExpSwitch">Track Expiration Date (Lejárati idő kezelt cikk)</label>
+                    </div>
+
                 </div>
                 <div class="modal-footer border-secondary">
                     <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
@@ -365,6 +370,11 @@
                         <input class="form-check-input" type="checkbox" name="is_stocked" value="1" id="editItemStockedSwitch-{{ it.id }}" {% if it.is_stocked %}checked{% endif %}>
                         <label class="form-check-label small" for="editItemStockedSwitch-{{ it.id }}">Track Stock in Home Inventory</label>
                     </div>
+                    <div class="form-check form-switch mt-2">
+                        <input class="form-check-input" type="checkbox" name="track_expiration" value="1" id="editItemTrackExpSwitch-{{ it.id }}" {% if it.track_expiration %}checked{% endif %}>
+                        <label class="form-check-label small" for="editItemTrackExpSwitch-{{ it.id }}">Track Expiration Date (Lejárati idő kezelt cikk)</label>
+                    </div>
+
                 </div>
                 <div class="modal-footer border-secondary">
                     <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>

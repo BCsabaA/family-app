@@ -567,6 +567,7 @@ def save_item():
     raw_min_qty = request.form.get("min_quantity", "0").strip()
     notes = request.form.get("notes", "").strip() or None
     is_stocked = request.form.get("is_stocked") == "1"
+    track_expiration = (request.form.get("track_expiration") == "1") and is_stocked
 
     if not name or not unit_id:
         flash("Item name and unit of measure are required.", "danger")
@@ -598,6 +599,7 @@ def save_item():
         item.min_quantity = min_quantity
         item.notes = notes[:500] if notes else None
         item.is_stocked = is_stocked
+        item.track_expiration = track_expiration
         flash(f"Item '{item.name}' updated.", "success")
     else:
         item = InventoryItem(
@@ -609,6 +611,7 @@ def save_item():
             min_quantity=min_quantity,
             notes=notes[:500] if notes else None,
             is_stocked=is_stocked,
+            track_expiration=track_expiration,
             is_active=True,
             created_by_id=current_user.id,
         )

@@ -1,5 +1,4 @@
 """Database models package for family-app."""
-from app.models.application import Application
 from app.models.bookmark import UserBookmark
 from app.models.finance import (
     BudgetLine,
@@ -37,6 +36,7 @@ from app.models.task import TaskItem, TaskProject, TaskSubtask
 from app.models.user import User
 from app.models.document import DocumentFile, DocumentRecord, DocumentType
 from app.models.calendar import CalendarCategory, CalendarEvent
+from app.models.application import Application, SystemSetting
 
 
 __all__ = [

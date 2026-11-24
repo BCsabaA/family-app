@@ -1,5 +1,4 @@
-"""Inventory management routes (Master Data, Stock Movements, Alerts, Edit Endpoints, and Audit History)."""
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from flask import abort, flash, redirect, render_template, request, url_for
 from app.blueprints.inventory import inventory_bp
@@ -19,17 +18,21 @@ from app.models.inventory import (
 from app.services.inventory_service import (
     InventoryServiceError,
     adjust_stock,
+    complete_stocktake,
+    edit_batch,
+    get_bin_book_batches,
+    get_bin_book_quantities,
     get_expiring_batches,
+    get_expiry_alert_days,
     get_item_stock_totals,
     get_low_stock_alerts,
     issue_stock,
     receive_stock,
-    transfer_stock,
-    complete_stocktake,
-    get_bin_book_quantities,
     record_stocktake_line,
     remove_stocktake_line,
+    split_batch,
     start_or_get_open_stocktake,
+    transfer_stock,
 )
 from app.services.finance_service import sync_inventory_categories_to_finance
 from app.models.finance import FinanceCategory
@@ -266,7 +269,7 @@ def edit_category(cat_id: int):
 @inventory_bp.route("/items/add", methods=["POST"])
 @require_permission("inventory", "WRITE")
 def add_item():
-    """Create a new catalog item (Master Data) with is_stocked flag."""
+    """Create a new catalog item (Master Data) with is_stocked and track_expiration flags."""
     name = request.form.get("name", "").strip()
     sku = request.form.get("sku", "").strip() or None
     category_id = request.form.get("category_id", type=int) or None
@@ -279,6 +282,11 @@ def add_item():
         is_stocked = str(request.form.get("is_stocked", "")).lower() in ("1", "true", "on", "yes")
     else:
         is_stocked = True
+
+    track_expiration = (
+        str(request.form.get("track_expiration", "")).lower() in ("1", "true", "on", "yes")
+        and is_stocked
+    )
 
     if not name or not unit_id:
         flash("Item name and unit of measure are required.", "warning")
@@ -299,6 +307,7 @@ def add_item():
         min_quantity=(min_quantity if min_quantity is not None else 0.0) if is_stocked else 0.0,
         notes=notes,
         is_stocked=is_stocked,
+        track_expiration=track_expiration,
     )
     db.session.add(item)
     db.session.commit()
@@ -311,7 +320,7 @@ def add_item():
 @inventory_bp.route("/items/<int:item_id>/edit", methods=["POST"])
 @require_permission("inventory", "WRITE")
 def edit_item(item_id: int):
-    """Edit an existing catalog item's properties, unit, bin, and is_stocked flag."""
+    """Edit an existing catalog item's properties, unit, bin, is_stocked, and track_expiration flags."""
     item = db.session.get(InventoryItem, item_id)
     if item is None:
         abort(404)
@@ -324,6 +333,10 @@ def edit_item(item_id: int):
     min_quantity = request.form.get("min_quantity", "0").strip()
     notes = request.form.get("notes", "").strip() or None
     is_stocked = str(request.form.get("is_stocked", "1")).lower() in ("1", "true", "on", "yes")
+    track_expiration = (
+        str(request.form.get("track_expiration", "")).lower() in ("1", "true", "on", "yes")
+        and is_stocked
+    )
 
     if not name or not unit_id:
         flash("Item name and unit of measure are required.", "warning")
@@ -345,6 +358,7 @@ def edit_item(item_id: int):
     item.category_id = category_id
     item.unit_id = unit_id
     item.is_stocked = is_stocked
+    item.track_expiration = track_expiration
     item.default_bin_id = default_bin_id if is_stocked else None
     item.min_quantity = Decimal(min_quantity or "0") if is_stocked else Decimal("0.000")
     item.notes = notes[:500] if notes else None
@@ -372,12 +386,69 @@ def toggle_item_stocked(item_id: int):
 @inventory_bp.route("/stock", methods=["GET"])
 @require_permission("inventory", "READ")
 def stock_dashboard():
-    """Render Stock Overview dashboard (only stocked items are selectable for receipt)."""
-    batches = db.session.scalars(
-        db.select(InventoryBatch).order_by(
+    """Render Stock Overview dashboard with expiry/location/bin filters (v9.6.0)."""
+    today = date.today()
+    alert_days = get_expiry_alert_days()
+    cutoff = today + timedelta(days=alert_days)
+
+    q = request.args.get("q", "").strip()
+    location_id = request.args.get("location_id", type=int)
+    bin_id = request.args.get("bin_id", type=int)
+    expiry_status = request.args.get("expiry_status", "").strip().lower()
+
+    stmt = (
+        db.select(InventoryBatch)
+        .join(InventoryItem, InventoryBatch.item_id == InventoryItem.id)
+        .join(InventoryBin, InventoryBatch.bin_id == InventoryBin.id)
+        .filter(InventoryBatch.quantity > 0)
+        .order_by(
             InventoryBatch.expiration_date.asc().nullslast(),
             InventoryBatch.id.asc(),
         )
+    )
+    if q:
+        like_q = f"%{q}%"
+        stmt = stmt.filter(
+            db.or_(
+                InventoryItem.name.ilike(like_q),
+                InventoryBatch.batch_code.ilike(like_q),
+            )
+        )
+    if location_id:
+        stmt = stmt.filter(InventoryBin.location_id == location_id)
+    if bin_id:
+        stmt = stmt.filter(InventoryBatch.bin_id == bin_id)
+
+    if expiry_status == "expired":
+        stmt = stmt.filter(
+            InventoryBatch.expiration_date.is_not(None),
+            InventoryBatch.expiration_date < today,
+        )
+    elif expiry_status == "expiring_soon":
+        stmt = stmt.filter(
+            InventoryBatch.expiration_date.is_not(None),
+            InventoryBatch.expiration_date >= today,
+            InventoryBatch.expiration_date <= cutoff,
+        )
+    elif expiry_status == "missing_expiry":
+        stmt = stmt.filter(
+            InventoryItem.track_expiration.is_(True),
+            InventoryBatch.expiration_date.is_(None),
+        )
+    elif expiry_status == "valid":
+        stmt = stmt.filter(
+            db.or_(
+                InventoryBatch.expiration_date > cutoff,
+                db.and_(
+                    InventoryItem.track_expiration.is_(False),
+                    InventoryBatch.expiration_date.is_(None),
+                ),
+            )
+        )
+
+    batches = db.session.scalars(stmt).all()
+    locations = db.session.scalars(
+        db.select(InventoryLocation).filter_by(is_active=True).order_by(InventoryLocation.name.asc())
     ).all()
     bins = db.session.scalars(
         db.select(InventoryBin)
@@ -391,50 +462,65 @@ def stock_dashboard():
     ).all()
 
     low_stock_alerts = get_low_stock_alerts()
-    expiring_batches = get_expiring_batches(days_ahead=14)
+    expiring_batches = get_expiring_batches(days_ahead=alert_days)
 
     return render_template(
         "inventory/stock.html",
         batches=batches,
+        locations=locations,
         bins=bins,
         items=items,
         low_stock_alerts=low_stock_alerts,
         expiring_batches=expiring_batches,
-        today=date.today(),
+        today=today,
+        alert_days=alert_days,
     )
 
 
 @inventory_bp.route("/stock/receive", methods=["POST"])
 @require_permission("inventory", "WRITE")
 def stock_receive():
-    """Process stock receipt (Bevételezés)."""
+    """Process single or multi-expiry stock receipt (Bevételezés — v9.6.0)."""
     try:
         item_id = request.form.get("item_id", type=int)
         bin_id = request.form.get("bin_id", type=int)
-        quantity = request.form.get("quantity", "").strip()
-        batch_code = request.form.get("batch_code", "").strip() or None
-        exp_date_str = request.form.get("expiration_date", "").strip() or None
         unit_cost = request.form.get("unit_cost", "").strip() or None
-        note = request.form.get("note", "").strip() or None
+        note = (request.form.get("note") or request.form.get("notes") or "").strip() or None
 
-        if not item_id or not bin_id or not quantity:
-            flash("Item, target bin, and quantity are required.", "warning")
+        quantities = request.form.getlist("quantity")
+        exp_dates = request.form.getlist("expiration_date")
+        batch_codes = request.form.getlist("batch_code")
+
+        if not item_id or not bin_id or not quantities:
+            flash("Item, target bin, and at least one quantity are required.", "warning")
             return redirect(url_for("inventory.stock_dashboard"))
 
-        expiration_date = (
-            datetime.strptime(exp_date_str, "%Y-%m-%d").date() if exp_date_str else None
-        )
+        received_rows = 0
+        for idx, raw_qty in enumerate(quantities):
+            qty_str = (raw_qty or "").strip()
+            if not qty_str:
+                continue
+            exp_str = (exp_dates[idx] if idx < len(exp_dates) else "").strip()
+            lot_str = (batch_codes[idx] if idx < len(batch_codes) else "").strip() or None
+            exp_date = datetime.strptime(exp_str, "%Y-%m-%d").date() if exp_str else None
 
-        receive_stock(
-            item_id=item_id,
-            bin_id=bin_id,
-            quantity=quantity,
-            batch_code=batch_code,
-            expiration_date=expiration_date,
-            unit_cost=unit_cost,
-            note=note,
-        )
-        flash("Stock received successfully.", "success")
+            receive_stock(
+                item_id=item_id,
+                bin_id=bin_id,
+                quantity=qty_str,
+                batch_code=lot_str,
+                expiration_date=exp_date,
+                unit_cost=unit_cost,
+                note=note,
+            )
+            received_rows += 1
+
+        if received_rows == 0:
+            flash("Please enter a valid quantity.", "warning")
+        elif received_rows == 1:
+            flash("Stock received successfully.", "success")
+        else:
+            flash(f"Stock received successfully. ({received_rows} batch rows)", "success")
     except (InventoryServiceError, ValueError) as exc:
         flash(f"Error receiving stock: {exc}", "danger")
 
@@ -519,6 +605,53 @@ def stock_adjust():
 
     return redirect(url_for("inventory.stock_dashboard"))
 
+@inventory_bp.route("/stock/edit-batch", methods=["POST"])
+@require_permission("inventory", "WRITE")
+def stock_edit_batch():
+    """Edit a batch's expiration date, LOT code, or unit cost (auto-merges identical batches)."""
+    try:
+        batch_id = request.form.get("batch_id", type=int)
+        exp_str = request.form.get("expiration_date", "").strip()
+        batch_code = request.form.get("batch_code", "").strip() or None
+        unit_cost = request.form.get("unit_cost", "").strip() or None
+        exp_date = date.fromisoformat(exp_str) if exp_str else None
+
+        edit_batch(
+            batch_id=batch_id,
+            expiration_date=exp_date,
+            batch_code=batch_code,
+            unit_cost=unit_cost,
+        )
+        flash("Batch details updated successfully.", "success")
+    except (InventoryServiceError, ValueError) as exc:
+        flash(f"Could not update batch: {exc}", "danger")
+
+    return redirect(url_for("inventory.stock_dashboard"))
+
+
+@inventory_bp.route("/stock/split-batch", methods=["POST"])
+@require_permission("inventory", "WRITE")
+def stock_split_batch():
+    """Split a portion of an existing batch into a new batch (e.g. different expiration date)."""
+    try:
+        batch_id = request.form.get("batch_id", type=int)
+        split_qty = request.form.get("split_quantity", "").strip()
+        exp_str = request.form.get("new_expiration_date", "").strip()
+        new_code = request.form.get("new_batch_code", "")
+        exp_date = date.fromisoformat(exp_str) if exp_str else None
+
+        split_batch(
+            batch_id=batch_id,
+            split_quantity=split_qty,
+            new_expiration_date=exp_date,
+            new_batch_code=new_code if new_code.strip() else None,
+        )
+        flash("Batch split successfully.", "success")
+    except (InventoryServiceError, ValueError) as exc:
+        flash(f"Could not split batch: {exc}", "danger")
+
+    return redirect(url_for("inventory.stock_dashboard"))
+
 
 @inventory_bp.route("/history", methods=["GET"])
 @require_permission("inventory", "READ")
@@ -584,7 +717,7 @@ def quick_receive_stock():
 @inventory_bp.route("/stocktake", methods=["GET"])
 @require_permission("inventory", "READ")
 def stocktake_workspace():
-    """Render the Bin Stocktake (Physical Count) workspace for a selected storage bin."""
+    """Render the Bin Stocktake workspace grouped by (item_id, expiration_date) pairs (v9.6.0)."""
     from flask_login import current_user
 
     bins = db.session.scalars(
@@ -604,34 +737,37 @@ def stocktake_workspace():
 
     selected_bin = db.session.get(InventoryBin, selected_bin_id) if selected_bin_id else None
     active_stocktake = None
-    book_quantities: dict[int, Decimal] = {}
     reconciliation_rows: list[dict] = []
 
     if selected_bin:
         active_stocktake = db.session.scalar(
             db.select(InventoryStocktake).filter_by(bin_id=selected_bin.id, status="OPEN")
         )
-        book_quantities = get_bin_book_quantities(selected_bin.id)
+        book_batches = get_bin_book_batches(selected_bin.id)
 
-        counted_lines_by_item = (
-            {ln.item_id: ln for ln in active_stocktake.lines}
+        counted_lines_by_key = (
+            {(ln.item_id, ln.expiration_date): ln for ln in active_stocktake.lines}
             if active_stocktake
             else {}
         )
-        all_item_ids = sorted(
-            set(book_quantities.keys()) | set(counted_lines_by_item.keys()),
-            key=lambda iid: (db.session.get(InventoryItem, iid).name.lower() if db.session.get(InventoryItem, iid) else ""),
+        all_keys = sorted(
+            set(book_batches.keys()) | set(counted_lines_by_key.keys()),
+            key=lambda k: (
+                (db.session.get(InventoryItem, k[0]).name.lower() if db.session.get(InventoryItem, k[0]) else ""),
+                k[1] or date.max,
+            ),
         )
-        for iid in all_item_ids:
+        for iid, exp_date in all_keys:
             it_obj = db.session.get(InventoryItem, iid)
             if not it_obj:
                 continue
-            b_qty = book_quantities.get(iid, Decimal("0.00"))
-            ln_obj = counted_lines_by_item.get(iid)
+            b_qty = book_batches.get((iid, exp_date), Decimal("0.00"))
+            ln_obj = counted_lines_by_key.get((iid, exp_date))
             c_qty = Decimal(str(ln_obj.counted_quantity)) if ln_obj else Decimal("0.00")
             reconciliation_rows.append(
                 {
                     "item": it_obj,
+                    "expiration_date": exp_date,
                     "book_qty": b_qty,
                     "line": ln_obj,
                     "is_counted": ln_obj is not None,
@@ -679,7 +815,7 @@ def stocktake_start():
 @inventory_bp.route("/stocktake/<int:stocktake_id>/line", methods=["POST"])
 @require_permission("inventory", "WRITE")
 def stocktake_record_line(stocktake_id: int):
-    """Add or update a counted item in the active stocktake worksheet."""
+    """Add or update a counted (item, expiration_date) pair in the active stocktake worksheet (v9.6.0)."""
     st = db.session.get(InventoryStocktake, stocktake_id)
     if st is None:
         abort(404)
@@ -689,6 +825,8 @@ def stocktake_record_line(stocktake_id: int):
         counted_quantity = request.form.get("counted_quantity", "0").strip()
         mode = request.form.get("mode", "set").strip().lower()
         note = request.form.get("note", "").strip() or None
+        exp_str = request.form.get("expiration_date", "").strip()
+        exp_date = date.fromisoformat(exp_str) if exp_str else None
 
         if not item_id or counted_quantity == "":
             raise InventoryServiceError("Item and counted quantity are required.")
@@ -699,8 +837,10 @@ def stocktake_record_line(stocktake_id: int):
             counted_quantity=counted_quantity,
             mode=mode,
             note=note,
+            expiration_date=exp_date,
         )
-        flash(f"Recorded count for '{line.item.name}': {line.counted_quantity} {line.item.unit.code}.", "success")
+        exp_txt = f" [exp: {line.expiration_date}]" if line.expiration_date else ""
+        flash(f"Recorded count for '{line.item.name}'{exp_txt}: {line.counted_quantity} {line.item.unit.code}.", "success")
     except (InventoryServiceError, ValueError) as exc:
         flash(f"Could not record count: {exc}", "danger")
 

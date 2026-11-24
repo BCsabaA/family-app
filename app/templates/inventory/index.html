@@ -506,6 +506,11 @@
                             <option value="0">🛒 Non-Stocked Item (Shopping List Only)</option>
                         </select>
                     </div>
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" name="track_expiration" value="1" id="invAddTrackExp">
+                        <label class="form-check-label small" for="invAddTrackExp">Track Expiration Date (Lejárati idő kezelt cikk)</label>
+                    </div>
+                
                     <div class="mb-2">
                         <label class="form-label small">Notes / Description</label>
                         <input type="text" class="form-control" name="notes" maxlength="500" placeholder="Optional notes">
@@ -568,6 +573,11 @@
                             <option value="0" {% if not item.is_stocked %}selected{% endif %}>🛒 Non-Stocked Item (Shopping List Only)</option>
                         </select>
                     </div>
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" name="track_expiration" value="1" id="invEditTrackExp-{{ item.id }}" {% if item.track_expiration %}checked{% endif %}>
+                        <label class="form-check-label small" for="invEditTrackExp-{{ item.id }}">Track Expiration Date (Lejárati idő kezelt cikk)</label>
+                    </div>
+
                     <div class="row g-2 mb-3">
                         <div class="col-6">
                             <label class="form-label small">Default Bin</label>

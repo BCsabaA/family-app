@@ -106,6 +106,49 @@
     </div>
     {% endif %}
 
+    <!-- Stock Filter Bar (v9.6.0 — auto-collapsible via base.html) -->
+    <div class="glass-panel rounded-4 p-3 mb-4">
+        <form method="GET" action="{{ url_for('inventory.stock_dashboard') }}" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small mb-1 opacity-75">Item / Batch LOT</label>
+                <input type="text" class="form-control form-control-sm" name="q" value="{{ request.args.get('q', '') }}" placeholder="Search item or LOT...">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1 opacity-75">Location</label>
+                <select class="form-select form-select-sm" name="location_id">
+                    <option value="">All Locations</option>
+                    {% for loc in locations %}
+                    <option value="{{ loc.id }}" {% if request.args.get('location_id')|int == loc.id %}selected{% endif %}>{{ loc.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small mb-1 opacity-75">Storage Bin</label>
+                <select class="form-select form-select-sm" name="bin_id">
+                    <option value="">All Bins</option>
+                    {% for b in bins %}
+                    <option value="{{ b.id }}" {% if request.args.get('bin_id')|int == b.id %}selected{% endif %}>{{ b.location.name }} &gt; {{ b.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1 opacity-75">Expiration Status</label>
+                {% set sel_exp = request.args.get('expiry_status', '') %}
+                <select class="form-select form-select-sm" name="expiry_status">
+                    <option value="">All Batches</option>
+                    <option value="expired" {% if sel_exp == 'expired' %}selected{% endif %}>Expired</option>
+                    <option value="expiring_soon" {% if sel_exp == 'expiring_soon' %}selected{% endif %}>Expiring Soon (&le;{{ alert_days }}d)</option>
+                    <option value="missing_expiry" {% if sel_exp == 'missing_expiry' %}selected{% endif %}>Missing Expiry (Tracked)</option>
+                    <option value="valid" {% if sel_exp == 'valid' %}selected{% endif %}>Valid / OK</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary flex-grow-1"><i class="bi bi-funnel me-1"></i>Filter</button>
+                <a href="{{ url_for('inventory.stock_dashboard') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+            </div>
+        </form>
+    </div>
+
     <!-- Active Batches / Stock Table -->
     <section class="glass-panel rounded-4 p-4 mb-4">
         <div class="d-flex align-items-center justify-content-between mb-3">
@@ -132,9 +175,9 @@
                         <td class="fw-semibold">
                             {{ batch.item.name }}
                             {% if batch.item.category %}
-                                <span class="badge ms-1" style="background-color: {{ batch.item.category.color_code }}; font-size: 0.65rem;">
-                                    {{ batch.item.category.name }}
-                                </span>
+                            <span class="badge ms-1" style="background-color: {{ batch.item.category.color_code }}; font-size: 0.65rem;">
+                                {{ batch.item.category.name }}
+                            </span>
                             {% endif %}
                         </td>
                         <td>
@@ -149,26 +192,34 @@
                         <td>
                             {% if batch.expiration_date %}
                                 {% if batch.expiration_date < today %}
-                                    <span class="badge bg-danger">{{ batch.expiration_date }} (Expired)</span>
+                                <span class="badge bg-danger">{{ batch.expiration_date }} (Expired)</span>
                                 {% else %}
-                                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle">
-                                        {{ batch.expiration_date }}
-                                    </span>
+                                <span class="badge bg-warning-subtle text-warning border border-warning-subtle">
+                                    {{ batch.expiration_date }}
+                                </span>
                                 {% endif %}
+                            {% elif batch.item.track_expiration %}
+                                <span class="badge bg-warning text-dark"><i class="bi bi-exclamation-circle me-1"></i>Missing Date</span>
                             {% else %}
                                 <span class="opacity-50">—</span>
                             {% endif %}
                         </td>
                         <td class="text-end">
-                            <div class="d-inline-flex gap-1">
-                                <button type="button" class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#transferModal-{{ batch.id }}" title="Transfer to another bin">
-                                    <i class="bi bi-arrow-left-right"></i> Transfer
+                            <div class="d-inline-flex flex-wrap justify-content-end gap-1">
+                                <button type="button" class="btn btn-sm btn-outline-light py-0 px-2" data-bs-toggle="modal" data-bs-target="#editBatchModal-{{ batch.id }}" title="Edit Expiration / LOT">
+                                    <i class="bi bi-pencil"></i>
                                 </button>
-                                <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#adjustModal-{{ batch.id }}" title="Adjust inventory count">
-                                    <i class="bi bi-sliders"></i> Adjust
+                                <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" data-bs-toggle="modal" data-bs-target="#splitBatchModal-{{ batch.id }}" title="Split Batch by Expiry">
+                                    <i class="bi bi-scissors"></i> Split
                                 </button>
-                                <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#issueModal-{{ batch.id }}" title="Issue / Consume">
-                                    <i class="bi bi-dash-circle"></i> Issue
+                                <button type="button" class="btn btn-sm btn-outline-warning py-0 px-2" data-bs-toggle="modal" data-bs-target="#transferModal-{{ batch.id }}" title="Transfer to another bin">
+                                    <i class="bi bi-arrow-left-right"></i>
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" data-bs-toggle="modal" data-bs-target="#adjustModal-{{ batch.id }}" title="Adjust inventory count">
+                                    <i class="bi bi-sliders"></i>
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" data-bs-toggle="modal" data-bs-target="#issueModal-{{ batch.id }}" title="Issue / Consume">
+                                    <i class="bi bi-dash-circle"></i>
                                 </button>
                             </div>
                         </td>
@@ -176,7 +227,7 @@
                     {% else %}
                     <tr>
                         <td colspan="6" class="text-center py-4 opacity-75">
-                            No inventory stock currently recorded. Click "Receive Stock" to add items to your storage bins.
+                            No inventory batches match your current filter. Click "Receive Stock" to add items.
                         </td>
                     </tr>
                     {% endfor %}
@@ -201,9 +252,9 @@
     {% set _ = receive_bin_opts.append({'id': bin.id, 'label': bin.location.name ~ ' > ' ~ bin.name}) %}
 {% endfor %}
 
-<!-- Receive Stock Modal (Upgraded to Searchable Select + Inline Create in v8.1.0) -->
+<!-- Receive Stock Modal (Multi-Expiry Split Support — v9.6.0) -->
 <div class="modal fade" id="receiveStockModal" tabindex="-1" aria-hidden="true" data-searchable-select="receiveItemSelect">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
             <div class="modal-header border-secondary">
                 <h5 class="modal-title"><i class="bi bi-plus-circle-fill me-2 text-success"></i>Receive Stock</h5>
@@ -212,64 +263,81 @@
             <form method="POST" action="{{ url_for('inventory.stock_receive') }}">
                 <div class="modal-body">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <div class="mb-3">
-                        <label class="form-label small">Select Stocked Item <span class="opacity-75">(type to filter or click <code>+</code> to create)</span></label>
-                        {{ render_searchable_select(
-                            'receive_stock_item',
-                            'item_id',
-                            receive_item_opts,
-                            selected_id=None,
-                            selected_label='',
-                            placeholder='Search stocked item or + create...',
-                            entity_type='item',
-                            allow_empty=False,
-                            required=True
-                        ) }}
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small">Select Stocked Item <span class="opacity-75">(or <code>+</code> create)</span></label>
+                            {{ render_searchable_select(
+                                'receive_stock_item',
+                                'item_id',
+                                receive_item_opts,
+                                selected_id=None,
+                                selected_label='',
+                                placeholder='Search stocked item or + create...',
+                                entity_type='item',
+                                allow_empty=False,
+                                required=True
+                            ) }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small">Target Storage Bin <span class="opacity-75">(or <code>+</code> create)</span></label>
+                            {{ render_searchable_select(
+                                'receive_stock_bin',
+                                'bin_id',
+                                receive_bin_opts,
+                                selected_id=current_user.default_bin_id,
+                                selected_label=(current_user.default_bin.location.name ~ ' > ' ~ current_user.default_bin.name) if current_user.default_bin else '',
+                                placeholder='Search storage bin or + create...',
+                                entity_type='bin',
+                                allow_empty=False,
+                                required=True
+                            ) }}
+                        </div>
                     </div>
 
-                    <div class="mb-3">
-                        <label class="form-label small">Target Storage Bin <span class="opacity-75">(type to filter or <code>+</code> create)</span></label>
-                        {{ render_searchable_select(
-                            'receive_stock_bin',
-                            'bin_id',
-                            receive_bin_opts,
-                            selected_id=current_user.default_bin_id,
-                            selected_label=(current_user.default_bin.location.name ~ ' > ' ~ current_user.default_bin.name) if current_user.default_bin else '',
-                            placeholder='Search storage bin or + create...',
-                            entity_type='bin',
-                            allow_empty=False,
-                            required=True
-                        ) }}
+                    <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary mb-3">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <span class="small fw-bold text-info"><i class="bi bi-calendar-plus me-1"></i>Batch / Expiration Split Rows</span>
+                            <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" onclick="addReceiveBatchRow()">
+                                <i class="bi bi-plus-lg me-1"></i>Add Expiry Row
+                            </button>
+                        </div>
+                        <div id="receiveBatchRowsContainer" class="d-flex flex-column gap-2">
+                            <div class="row g-2 align-items-end receive-batch-row">
+                                <div class="col-4 col-md-3">
+                                    <label class="form-label small mb-1">Quantity</label>
+                                    <input type="number" step="0.01" min="0.01" class="form-control form-control-sm" name="quantity" required placeholder="e.g. 2">
+                                </div>
+                                <div class="col-8 col-md-5">
+                                    <label class="form-label small mb-1">Expiration Date</label>
+                                    <input type="date" class="form-control form-control-sm" name="expiration_date">
+                                </div>
+                                <div class="col-10 col-md-3">
+                                    <label class="form-label small mb-1">LOT (Optional)</label>
+                                    <input type="text" class="form-control form-control-sm" name="batch_code" maxlength="64" placeholder="Optional">
+                                </div>
+                                <div class="col-2 col-md-1 text-end">
+                                    <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 d-none remove-row-btn" onclick="this.closest('.receive-batch-row').remove()" title="Remove row">
+                                        <i class="bi bi-x-lg"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
-                    <div class="row g-2 mb-3">
-                        <div class="col-6">
-                            <label class="form-label small">Quantity</label>
-                            <input type="number" step="0.01" class="form-control" name="quantity" required placeholder="e.g. 5">
-                        </div>
-                        <div class="col-6">
-                            <label class="form-label small">Batch / LOT Code</label>
-                            <input type="text" class="form-control" name="batch_code" maxlength="64" placeholder="Optional">
-                        </div>
-                    </div>
-                    <div class="row g-2 mb-3">
-                        <div class="col-6">
-                            <label class="form-label small">Expiration Date</label>
-                            <input type="date" class="form-control" name="expiration_date">
-                        </div>
-                        <div class="col-6">
+                    <div class="row g-2">
+                        <div class="col-md-4">
                             <label class="form-label small">Unit Cost (Optional)</label>
-                            <input type="number" step="0.01" class="form-control" name="unit_cost" placeholder="0.00">
+                            <input type="number" step="0.01" class="form-control form-control-sm" name="unit_cost" placeholder="0.00">
                         </div>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label small">Notes</label>
-                        <input type="text" class="form-control" name="notes" maxlength="255" placeholder="e.g. Weekly grocery run">
+                        <div class="col-md-8">
+                            <label class="form-label small">Note</label>
+                            <input type="text" class="form-control form-control-sm" name="note" maxlength="255" placeholder="e.g. Weekly grocery run">
+                        </div>
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
                     <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-success">Record Receipt</button>
+                    <button type="submit" class="btn btn-sm btn-success fw-bold">Record Receipt</button>
                 </div>
             </form>
         </div>
@@ -288,15 +356,13 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form method="POST" action="{{ url_for('inventory.stock_transfer') }}">
-                <div class="modal-body">
+                < class="modal-body">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="batch_id" value="{{ batch.id }}">
                     <p class="small text-secondary mb-3">
                         Current Location: <strong>{{ batch.bin.location.name }} &gt; {{ batch.bin.name }}</strong><br>
                         Available Quantity: <span class="text-info fw-bold">{{ batch.quantity }} {{ batch.item.unit.code }}</span>
                     </p>
-                    <div class="mb-3">
-                        <label class="form-label small">Target Bin</label>
                     <div class="mb-3">
                         <label class="form-label small">Target Bin</label>
                         {{ render_searchable_select(
@@ -312,7 +378,6 @@
                         ) }}
                     </div>
 
-                    </div>
                     <div class="mb-3">
                         <label class="form-label small">Quantity to Transfer</label>
                         <input type="number" step="0.01" class="form-control" name="quantity" max="{{ batch.quantity }}" required value="{{ batch.quantity }}">
@@ -407,8 +472,105 @@
         </div>
     </div>
 </div>
+
+<!-- Edit Batch Modal (v9.6.0) -->
+<div class="modal fade" id="editBatchModal-{{ batch.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-panel border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title"><i class="bi bi-pencil-square me-2 text-light"></i>Edit Batch: {{ batch.item.name }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{{ url_for('inventory.stock_edit_batch') }}">
+                <div class="modal-body">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="batch_id" value="{{ batch.id }}">
+                    <p class="small text-secondary mb-3">
+                        Bin: <strong>{{ batch.bin.location.name }} &gt; {{ batch.bin.name }}</strong> &bull;
+                        Qty: <span class="text-info fw-bold">{{ batch.quantity }} {{ batch.item.unit.code }}</span><br>
+                        <span class="opacity-75">If another batch in this bin has the same Expiration &amp; LOT, they will automatically merge.</span>
+                    </p>
+                    <div class="mb-3">
+                        <label class="form-label small">Expiration Date</label>
+                        <input type="date" class="form-control" name="expiration_date" value="{{ batch.expiration_date.isoformat() if batch.expiration_date else '' }}">
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <label class="form-label small">Batch / LOT Code</label>
+                            <input type="text" class="form-control" name="batch_code" value="{{ batch.batch_code or '' }}" maxlength="64">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small">Unit Cost</label>
+                            <input type="number" step="0.01" class="form-control" name="unit_cost" value="{{ batch.unit_cost if batch.unit_cost is not none else '' }}">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-primary fw-bold">Save Batch</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Split Batch Modal (v9.6.0) -->
+<div class="modal fade" id="splitBatchModal-{{ batch.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-panel border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title"><i class="bi bi-scissors me-2 text-primary"></i>Split Batch: {{ batch.item.name }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{{ url_for('inventory.stock_split_batch') }}">
+                <div class="modal-body">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="batch_id" value="{{ batch.id }}">
+                    <p class="small text-secondary mb-3">
+                        Current Batch: <strong>{{ batch.quantity }} {{ batch.item.unit.code }}</strong>
+                        {% if batch.expiration_date %}(Exp: <code>{{ batch.expiration_date }}</code>){% else %}(No expiration){% endif %}<br>
+                        Split off part of this quantity into a separate batch with its own expiration date.
+                    </p>
+                    <div class="mb-3">
+                        <label class="form-label small">Quantity to Split Off <span class="opacity-75">(must be &lt; {{ batch.quantity }})</span></label>
+                        <input type="number" step="0.01" min="0.01" max="{{ batch.quantity }}" class="form-control" name="split_quantity" required placeholder="e.g. 1">
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <label class="form-label small">New Expiration Date</label>
+                            <input type="date" class="form-control" name="new_expiration_date">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small">New LOT Code (Optional)</label>
+                            <input type="text" class="form-control" name="new_batch_code" maxlength="64" placeholder="Keep or override">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-primary fw-bold">Split Batch</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 {% endfor %}
 {% include "components/_searchable_select.html" %}
+<script>
+function addReceiveBatchRow() {
+    const container = document.getElementById('receiveBatchRowsContainer');
+    if (!container) return;
+    const firstRow = container.querySelector('.receive-batch-row');
+    if (!firstRow) return;
+    const clone = firstRow.cloneNode(true);
+    clone.querySelectorAll('input').forEach(function (inp) { inp.value = ''; });
+    const rmBtn = clone.querySelector('.remove-row-btn');
+    if (rmBtn) rmBtn.classList.remove('d-none');
+    container.appendChild(clone);
+}
+</script>
+
 {{ render_searchable_select_scripts() }}
 {% endblock %}
 

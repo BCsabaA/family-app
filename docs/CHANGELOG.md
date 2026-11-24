@@ -6,6 +6,14 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [9.6.0] - 2026-11-23
+### Added
+- Added `track_expiration` flag on `InventoryItem` across Inventory Master Data, Unified Catalog, and Master Data Hub, plus admin-configurable global `EXPIRY_ALERT_DAYS` (`SystemSetting` & `/admin`).
+- Added multi-row expiry splitting to `Receive Stock`, plus per-batch `Edit Batch` (with auto-merge) and `Split Batch` workflows and expiry filtering (`expired`, `expiring_soon`, `missing_expiry`, `valid`) on Stock Dashboard (`/inventory/stock`).
+- Upgraded Bin Stocktake (`/inventory/stocktake`) to count and reconcile stock by `(item_id, expiration_date)` pairs.
+- Added Section 6 (**Stock Missing Expiration Date** with inline Set & Split) and Section 7 (**Expired Stock Batches** with Scrap & Date Update) to Evening Review (`/inbox`).
+- Added integration test suite (`tests/test_v960_batch_expiry_and_stocktake.py`).
+
 ## [9.5.2] - 2026-11-23
 ### Fixed
 - Added `is_reviewed` flag to `TaskItem` (`app/models/task.py`, `app/cli.py`) so Inbox tasks (such as project-less document renewal reminders) are properly dismissed from Evening Review (`/inbox`) when approved, even without assigning a project (`app/blueprints/desktop/routes.py`).

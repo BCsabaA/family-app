@@ -276,6 +276,7 @@ def add_catalog_item_route():
         unit_id = request.form.get("unit_id", type=int)
         category_id = request.form.get("category_id", type=int) or None
         is_stocked = request.form.get("is_stocked", "0") == "1"
+        track_expiration = request.form.get("track_expiration") == "1"
         sku = request.form.get("sku", "") or None
         default_bin_id = request.form.get("default_bin_id", type=int) or None
         min_quantity = request.form.get("min_stock_quantity", request.form.get("min_quantity", "0")) or 0
@@ -290,6 +291,7 @@ def add_catalog_item_route():
             default_bin_id=default_bin_id,
             min_quantity=min_quantity,
             notes=notes,
+            track_expiration=track_expiration,
         )
 
         photo_file = request.files.get("photo")
@@ -327,6 +329,7 @@ def edit_catalog_item_route(item_id: int):
         unit_id = request.form.get("unit_id", type=int)
         category_id = request.form.get("category_id", type=int) or None
         is_stocked = request.form.get("is_stocked", "0") == "1"
+        track_expiration = request.form.get("track_expiration") == "1"
         sku = request.form.get("sku", "") or None
         default_bin_id = request.form.get("default_bin_id", type=int) or None
         min_quantity = request.form.get("min_stock_quantity", request.form.get("min_quantity", "0")) or 0
@@ -342,6 +345,7 @@ def edit_catalog_item_route(item_id: int):
             default_bin_id=default_bin_id,
             min_quantity=min_quantity,
             notes=notes,
+            track_expiration=track_expiration,
         )
 
         photo_file = request.files.get("photo")

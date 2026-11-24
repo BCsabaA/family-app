@@ -187,6 +187,7 @@ def create_catalog_item(
     default_bin_id: int | None = None,
     min_quantity: Decimal | float | str = 0,
     notes: str | None = None,
+    track_expiration: bool = False,
 ) -> InventoryItem:
     """Create a unified Master Catalog item (either stocked for Inventory+Shopping or non-stocked for Shopping only)."""
     clean_name = name.strip()
@@ -215,6 +216,7 @@ def create_catalog_item(
         min_quantity=eff_min_qty,
         notes=notes.strip()[:500] if notes else None,
         is_stocked=bool(is_stocked),
+        track_expiration=bool(track_expiration) and bool(is_stocked),
         is_active=True,
     )
     db.session.add(item)
@@ -704,6 +706,7 @@ def update_catalog_item(
     default_bin_id: int | None = None,
     min_quantity: Decimal | float | str = 0,
     notes: str | None = None,
+    track_expiration: bool = False,
 ) -> InventoryItem:
     """Update an existing unified Master Catalog item."""
     item = db.session.get(InventoryItem, item_id)
@@ -729,6 +732,7 @@ def update_catalog_item(
     item.category_id = category_id
     item.unit_id = unit.id
     item.is_stocked = bool(is_stocked)
+    item.track_expiration = bool(track_expiration) and bool(is_stocked)
     item.default_bin_id = default_bin_id if is_stocked else None
     item.min_quantity = Decimal(str(min_quantity or 0)) if is_stocked else Decimal("0.000")
     item.notes = notes.strip()[:500] if notes else None

@@ -128,7 +128,26 @@ def ensure_schema_upgrades() -> None:
                 db.session.execute(
                     text("ALTER TABLE inv_items ADD COLUMN is_stocked BOOLEAN NOT NULL DEFAULT TRUE")
                 )
-                db.session.commit()
+            if "track_expiration" not in columns:
+                db.session.execute(
+                    text("ALTER TABLE inv_items ADD COLUMN track_expiration BOOLEAN NOT NULL DEFAULT FALSE")
+                )
+            db.session.commit()
+
+        if "inv_stocktake_lines" in tables:
+            st_cols = {col["name"] for col in inspector.get_columns("inv_stocktake_lines")}
+            if "expiration_date" not in st_cols:
+                db.session.execute(
+                    text("ALTER TABLE inv_stocktake_lines ADD COLUMN expiration_date DATE")
+                )
+            try:
+                db.session.execute(
+                    text("ALTER TABLE inv_stocktake_lines DROP CONSTRAINT IF EXISTS uq_inv_stocktake_lines_session_item")
+                )
+            except Exception:
+                pass
+            db.session.commit()
+
 
         if "core_users" in tables:
             user_columns = {col["name"] for col in inspector.get_columns("core_users")}

@@ -58,9 +58,15 @@
          <span class="badge bg-primary px-3 py-2">
              <i class="bi bi-box-seam me-1"></i>{{ uncategorized_items|length }} Uncategorized Items
          </span>
-       <span class="badge {% if expiring_docs %}bg-danger{% else %}bg-secondary{% endif %} px-3 py-2">
-           <i class="bi bi-file-earmark-lock2 me-1"></i>{{ expiring_docs|length }} Expiring Docs
-       </span>
+           <span class="badge {% if expiring_docs %}bg-danger{% else %}bg-secondary{% endif %} px-3 py-2">
+               <i class="bi bi-file-earmark-lock2 me-1"></i>{{ expiring_docs|length }} Expiring Docs
+           </span>
+            <span class="badge {% if missing_expiry_batches %}bg-warning text-dark{% else %}bg-secondary{% endif %} px-3 py-2">
+                <i class="bi bi-calendar-plus me-1"></i>{{ missing_expiry_batches|length }} Missing Expiry
+            </span>
+            <span class="badge {% if expired_batches %}bg-danger{% else %}bg-secondary{% endif %} px-3 py-2">
+                <i class="bi bi-trash3 me-1"></i>{{ expired_batches|length }} Expired Stock
+            </span>
 
 
         </div>
@@ -329,6 +335,108 @@
      </div>
      {% endif %}
  </div>
+
+    <!-- ================================================================= -->
+    <!-- SECTION 6: STOCK MISSING EXPIRATION DATE (v9.6.0)                 -->
+    <!-- ================================================================= -->
+    <div class="glass-panel rounded-4 p-4 mt-4 border border-warning border-opacity-50">
+        <div class="mb-3">
+            <h2 class="h5 fw-bold text-warning mb-0">
+                <i class="bi bi-calendar-plus-fill me-2"></i>6. Stock Missing Expiration Date ({{ missing_expiry_batches|length }})
+            </h2>
+            <p class="small opacity-75 mb-0">Expiration-tracked items received without a date (e.g. from quick checkout) — set a date or split into multiple expiration dates</p>
+        </div>
+
+        {% if missing_expiry_batches %}
+        <div class="d-flex flex-column gap-3">
+            {% for b in missing_expiry_batches %}
+            <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                    <div>
+                        <strong class="fs-6">{{ b.item.name }}</strong>
+                        <span class="badge bg-info text-dark ms-2">{{ b.quantity }} {{ b.item.unit.code }}</span>
+                        <span class="small opacity-75 ms-2"><i class="bi bi-geo-alt me-1"></i>{{ b.bin.location.name }} &gt; {{ b.bin.name }}</span>
+                    </div>
+                </div>
+                <div class="row g-2 align-items-center">
+                    <!-- Set Expiry for Entire Batch -->
+                    <div class="col-lg-5">
+                        <form method="POST" action="{{ url_for('desktop.set_inbox_batch_expiry', batch_id=b.id) }}" class="d-flex gap-2 align-items-center m-0">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="date" class="form-control form-control-sm" name="expiration_date" required>
+                            <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold flex-shrink-0 px-3">
+                                <i class="bi bi-check-lg me-1"></i>Set All
+                            </button>
+                        </form>
+                    </div>
+                    <!-- Split Part of Batch with Different Expiry -->
+                    <div class="col-lg-7">
+                        <form method="POST" action="{{ url_for('desktop.split_inbox_batch_expiry', batch_id=b.id) }}" class="d-flex gap-2 align-items-center m-0">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="number" step="0.01" min="0.01" max="{{ b.quantity }}" class="form-control form-control-sm" name="split_quantity" placeholder="Split qty..." style="max-width: 110px;" required>
+                            <input type="date" class="form-control form-control-sm" name="expiration_date" required>
+                            <button type="submit" class="btn btn-sm btn-outline-info fw-semibold flex-shrink-0 px-3">
+                                <i class="bi bi-scissors me-1"></i>Split
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-3 opacity-75 small">
+            <i class="bi bi-check-circle-fill text-success me-1"></i> All expiration-tracked stock batches have an expiration date!
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- SECTION 7: EXPIRED STOCK BATCHES (v9.6.0)                         -->
+    <!-- ================================================================= -->
+    <div class="glass-panel rounded-4 p-4 mt-4 border border-danger border-opacity-50">
+        <div class="mb-3">
+            <h2 class="h5 fw-bold text-danger mb-0">
+                <i class="bi bi-calendar-x-fill me-2"></i>7. Expired Stock Batches ({{ expired_batches|length }})
+            </h2>
+            <p class="small opacity-75 mb-0">Inventory batches past their expiration date — scrap them or correct their expiration date</p>
+        </div>
+
+        {% if expired_batches %}
+        <div class="d-flex flex-column gap-2">
+            {% for b in expired_batches %}
+            <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div>
+                    <strong>{{ b.item.name }}</strong>
+                    <span class="badge bg-danger ms-2">Expired: {{ b.expiration_date }}</span>
+                    <div class="small opacity-75 mt-1">
+                        Qty: <strong>{{ b.quantity }} {{ b.item.unit.code }}</strong> &bull;
+                        Bin: {{ b.bin.location.name }} &gt; {{ b.bin.name }}
+                        {% if b.batch_code %}&bull; LOT: <code>{{ b.batch_code }}</code>{% endif %}
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <form method="POST" action="{{ url_for('desktop.set_inbox_batch_expiry', batch_id=b.id) }}" class="d-flex gap-1 m-0">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="date" class="form-control form-control-sm" name="expiration_date" value="{{ b.expiration_date.isoformat() }}" required>
+                        <button type="submit" class="btn btn-sm btn-outline-warning px-2" title="Update Expiration Date">Update</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('desktop.scrap_inbox_batch', batch_id=b.id) }}" class="m-0">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-sm btn-danger fw-bold px-3">
+                            <i class="bi bi-trash3 me-1"></i>Scrap Expired
+                        </button>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-3 opacity-75 small">
+            <i class="bi bi-check-circle-fill text-success me-1"></i> No expired stock batches!
+        </div>
+        {% endif %}
+    </div>
 
 <!-- ================================================================= -->
 <!-- SECTION 5: EXPIRING & EXPIRED DOCUMENTS (v9.2.0)                  -->
