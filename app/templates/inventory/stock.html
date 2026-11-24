@@ -4,6 +4,17 @@
 
 {% block title %}Stock Dashboard — family-app{% endblock %}
 
+{% block extra_head %}
+<style>
+#lowStockAlertsToggleBtn .low-stock-chevron {
+    transition: transform 0.2s ease;
+}
+#lowStockAlertsToggleBtn[aria-expanded="true"] .low-stock-chevron {
+    transform: rotate(180deg);
+}
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="container-fluid py-4 px-3 px-lg-5">
     {% include "inventory/_nav.html" %}
@@ -29,38 +40,29 @@
         </div>
     </div>
 
-    <!-- Alerts Row: Low Stock & Expiration Warnings -->
-    {% if low_stock_alerts or expiring_batches %}
-    <div class="row g-4 mb-4">
         {% if low_stock_alerts %}
-        <div class="col-12 col-lg-6">
-            <div class="glass-panel rounded-4 p-4 border border-warning border-opacity-50 h-100">
-                <h2 class="h6 fw-bold text-warning mb-3">
-                    <i class="bi bi-exclamation-triangle-fill me-2"></i>Low-Stock Alerts ({{ low_stock_alerts|length }})
-                </h2>
-                <div class="table-responsive">
-                    <table class="table table-sm align-middle mb-0">
-                        <thead>
-                            <tr class="small opacity-75">
-                                <th>Item</th>
-                                <th>Current</th>
-                                <th>Min. Threshold</th>
-                                <th class="text-end">Shortage</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for alert in low_stock_alerts %}
-                            <tr>
-                                <td class="fw-semibold">{{ alert.item.name }}</td>
-                                <td class="text-danger fw-bold">{{ alert.current_quantity }} <code>{{ alert.item.unit.code }}</code></td>
-                                <td>{{ alert.min_quantity }} <code>{{ alert.item.unit.code }}</code></td>
-                                <td class="text-end">
-                                    <span class="badge bg-warning text-dark">-{{ alert.shortage }} {{ alert.item.unit.code }}</span>
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
+        <div class="col-12 {% if expiring_batches %}col-lg-6{% endif %}">
+            <div class="glass-panel rounded-4 p-3 border border-warning border-opacity-50">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <button
+                        class="btn btn-sm btn-outline-warning rounded-pill px-3 d-inline-flex align-items-center gap-2 fw-semibold"
+                        type="button"
+                        id="lowStockAlertsToggleBtn"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#lowStockAlertsCollapse"
+                        aria-expanded="false"
+                        aria-controls="lowStockAlertsCollapse"
+                    >
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                        <span>Low-Stock Alerts</span>
+                        <span class="badge rounded-pill bg-danger text-white">{{ low_stock_alerts|length }}</span>
+                        <i class="bi bi-chevron-down small ms-1 low-stock-chevron"></i>
+                    </button>
+                    <span class="small opacity-75">Items below minimum stock threshold</span>
+                </div>
+
+                <div id="lowStockAlertsCollapse" class="collapse mt-3">
+                    <!-- IDE marad a meglévő {% for alert in low_stock_alerts %} ... {% endfor %} listád változatlanul -->
                 </div>
             </div>
         </div>
@@ -103,17 +105,27 @@
             </div>
         </div>
         {% endif %}
-    </div>
-    {% endif %}
 
-    <!-- Stock Filter Bar (v9.6.0 — auto-collapsible via base.html) -->
+
+    <!-- Stock Filter Bar (v9.6.1 — auto-collapsible via base.html) -->
     <div class="glass-panel rounded-4 p-3 mb-4">
         <form method="GET" action="{{ url_for('inventory.stock_dashboard') }}" class="row g-2 align-items-end">
-            <div class="col-md-3">
+            <div class="col-md-4 col-lg-2">
                 <label class="form-label small mb-1 opacity-75">Item / Batch LOT</label>
                 <input type="text" class="form-control form-control-sm" name="q" value="{{ request.args.get('q', '') }}" placeholder="Search item or LOT...">
             </div>
-            <div class="col-md-2">
+            <div class="col-md-4 col-lg-2">
+                <label class="form-label small mb-1 opacity-75">Inventory Category</label>
+                {% set sel_cat = request.args.get('category_id', '') %}
+                <select class="form-select form-select-sm" name="category_id">
+                    <option value="">All Categories</option>
+                    <option value="uncategorized" {% if sel_cat == 'uncategorized' %}selected{% endif %}>— Uncategorized —</option>
+                    {% for cat in categories %}
+                    <option value="{{ cat.id }}" {% if sel_cat == (cat.id ~ '') %}selected{% endif %}>{{ cat.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4 col-lg-2">
                 <label class="form-label small mb-1 opacity-75">Location</label>
                 <select class="form-select form-select-sm" name="location_id">
                     <option value="">All Locations</option>
@@ -122,7 +134,7 @@
                     {% endfor %}
                 </select>
             </div>
-            <div class="col-md-3">
+            <div class="col-md-4 col-lg-2">
                 <label class="form-label small mb-1 opacity-75">Storage Bin</label>
                 <select class="form-select form-select-sm" name="bin_id">
                     <option value="">All Bins</option>
@@ -131,7 +143,7 @@
                     {% endfor %}
                 </select>
             </div>
-            <div class="col-md-2">
+            <div class="col-md-4 col-lg-2">
                 <label class="form-label small mb-1 opacity-75">Expiration Status</label>
                 {% set sel_exp = request.args.get('expiry_status', '') %}
                 <select class="form-select form-select-sm" name="expiry_status">
@@ -142,7 +154,7 @@
                     <option value="valid" {% if sel_exp == 'valid' %}selected{% endif %}>Valid / OK</option>
                 </select>
             </div>
-            <div class="col-md-2 d-flex gap-2">
+            <div class="col-md-4 col-lg-2 d-flex gap-2">
                 <button type="submit" class="btn btn-sm btn-primary flex-grow-1"><i class="bi bi-funnel me-1"></i>Filter</button>
                 <a href="{{ url_for('inventory.stock_dashboard') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
             </div>

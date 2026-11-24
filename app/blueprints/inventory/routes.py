@@ -386,12 +386,13 @@ def toggle_item_stocked(item_id: int):
 @inventory_bp.route("/stock", methods=["GET"])
 @require_permission("inventory", "READ")
 def stock_dashboard():
-    """Render Stock Overview dashboard with expiry/location/bin filters (v9.6.0)."""
+    """Render Stock Overview dashboard with category/expiry/location/bin filters (v9.6.1)."""
     today = date.today()
     alert_days = get_expiry_alert_days()
     cutoff = today + timedelta(days=alert_days)
 
     q = request.args.get("q", "").strip()
+    raw_category = request.args.get("category_id", "").strip()
     location_id = request.args.get("location_id", type=int)
     bin_id = request.args.get("bin_id", type=int)
     expiry_status = request.args.get("expiry_status", "").strip().lower()
@@ -414,6 +415,10 @@ def stock_dashboard():
                 InventoryBatch.batch_code.ilike(like_q),
             )
         )
+    if raw_category == "uncategorized":
+        stmt = stmt.filter(InventoryItem.category_id.is_(None))
+    elif raw_category.isdigit():
+        stmt = stmt.filter(InventoryItem.category_id == int(raw_category))
     if location_id:
         stmt = stmt.filter(InventoryBin.location_id == location_id)
     if bin_id:
@@ -447,6 +452,11 @@ def stock_dashboard():
         )
 
     batches = db.session.scalars(stmt).all()
+    categories = db.session.scalars(
+        db.select(InventoryCategory)
+        .filter_by(is_active=True)
+        .order_by(InventoryCategory.name.asc())
+    ).all()
     locations = db.session.scalars(
         db.select(InventoryLocation).filter_by(is_active=True).order_by(InventoryLocation.name.asc())
     ).all()
@@ -467,6 +477,7 @@ def stock_dashboard():
     return render_template(
         "inventory/stock.html",
         batches=batches,
+        categories=categories,
         locations=locations,
         bins=bins,
         items=items,

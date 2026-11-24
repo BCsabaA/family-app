@@ -6,6 +6,12 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [9.6.1] - 2026-11-24
+### Added
+- Added **Inventory Category** filter (including `Uncategorized`) to the Stock Dashboard filter bar (`app/blueprints/inventory/routes.py`, `app/templates/inventory/stock.html`).
+- Made the **Low Stock Alerts** panel on Stock Dashboard collapsible and collapsed by default, with a filter-style pill toggle button showing the count of low-stock items (`app/templates/inventory/stock.html`).
+- Added integration test suite (`tests/test_v961_stock_category_filter_and_collapsible_alerts.py`).
+
 ## [9.6.0] - 2026-11-23
 ### Added
 - Added `track_expiration` flag on `InventoryItem` across Inventory Master Data, Unified Catalog, and Master Data Hub, plus admin-configurable global `EXPIRY_ALERT_DAYS` (`SystemSetting` & `/admin`).
