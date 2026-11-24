@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 
 {% from "components/_searchable_select.html" import render_searchable_select, render_searchable_select_scripts %}
+{% from "components/_attachment_modal.html" import render_item_thumbnail, render_item_image_lightbox_modal %}
 
 {% block title %}Stock Dashboard — family-app{% endblock %}
 
@@ -11,6 +12,14 @@
 }
 #lowStockAlertsToggleBtn[aria-expanded="true"] .low-stock-chevron {
     transform: rotate(180deg);
+}
+.stock-action-btn {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 }
 </style>
 {% endblock %}
@@ -30,16 +39,19 @@
                 <p class="small opacity-75 mb-0">Active inventory batches, alerts, and quick stock movement operations</p>
             </div>
         </div>
-        <div class="d-flex align-items-center gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
             <button type="button" class="btn btn-sm btn-success px-3 py-2 fw-semibold" data-bs-toggle="modal" data-bs-target="#receiveStockModal">
                 <i class="bi bi-plus-circle-fill me-1"></i> Receive Stock
             </button>
-                     <a href="{{ url_for('inventory.stocktake_workspace') }}" class="btn btn-sm btn-warning text-dark px-3 py-2 fw-bold">
-             <i class="bi bi-clipboard2-check-fill me-1"></i> Bin Stocktake (Leltár)
-         </a>
+            <a href="{{ url_for('inventory.stocktake_workspace') }}" class="btn btn-sm btn-warning text-dark px-3 py-2 fw-bold">
+                <i class="bi bi-clipboard2-check-fill me-1"></i> Bin Stocktake (Leltár)
+            </a>
         </div>
     </div>
 
+    <!-- Alerts Row: Low Stock (Collapsed by Default) & Expiration Warnings -->
+    {% if low_stock_alerts or expiring_batches %}
+    <div class="row g-4 mb-4">
         {% if low_stock_alerts %}
         <div class="col-12 {% if expiring_batches %}col-lg-6{% endif %}">
             <div class="glass-panel rounded-4 p-3 border border-warning border-opacity-50">
@@ -62,14 +74,42 @@
                 </div>
 
                 <div id="lowStockAlertsCollapse" class="collapse mt-3">
-                    <!-- IDE marad a meglévő {% for alert in low_stock_alerts %} ... {% endfor %} listád változatlanul -->
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead>
+                                <tr class="small opacity-75">
+                                    <th>Item</th>
+                                    <th>Current</th>
+                                    <th>Min. Threshold</th>
+                                    <th class="text-end">Shortage</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for alert in low_stock_alerts %}
+                                <tr>
+                                    <td class="fw-semibold">
+                                        <div class="d-flex align-items-center gap-2">
+                                            {{ render_item_thumbnail(alert.item.id, alert.item.name, 28) }}
+                                            <span>{{ alert.item.name }}</span>
+                                        </div>
+                                    </td>
+                                    <td class="text-danger fw-bold">{{ alert.current_quantity }} <code>{{ alert.item.unit.code }}</code></td>
+                                    <td>{{ alert.min_quantity }} <code>{{ alert.item.unit.code }}</code></td>
+                                    <td class="text-end">
+                                        <span class="badge bg-warning text-dark">-{{ alert.shortage }} {{ alert.item.unit.code }}</span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
         {% endif %}
 
         {% if expiring_batches %}
-        <div class="col-12 col-lg-6">
+        <div class="col-12 {% if low_stock_alerts %}col-lg-6{% endif %}">
             <div class="glass-panel rounded-4 p-4 border border-danger border-opacity-50 h-100">
                 <h2 class="h6 fw-bold text-danger mb-3">
                     <i class="bi bi-calendar-x-fill me-2"></i>Expiry Alerts — FEFO ({{ expiring_batches|length }})
@@ -105,7 +145,8 @@
             </div>
         </div>
         {% endif %}
-
+    </div>
+    {% endif %}
 
     <!-- Stock Filter Bar (v9.6.1 — auto-collapsible via base.html) -->
     <div class="glass-panel rounded-4 p-3 mb-4">
@@ -178,30 +219,35 @@
                         <th>Batch / LOT</th>
                         <th>Quantity</th>
                         <th>Expiration</th>
-                        <th class="text-end">Quick Actions</th>
+                        <th class="text-end text-nowrap">Quick Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for batch in batches %}
                     <tr>
-                        <td class="fw-semibold">
-                            {{ batch.item.name }}
-                            {% if batch.item.category %}
-                            <span class="badge ms-1" style="background-color: {{ batch.item.category.color_code }}; font-size: 0.65rem;">
-                                {{ batch.item.category.name }}
-                            </span>
-                            {% endif %}
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                {{ render_item_thumbnail(batch.item.id, batch.item.name, 36) }}
+                                <div>
+                                    <div class="fw-semibold">{{ batch.item.name }}</div>
+                                    {% if batch.item.category %}
+                                    <span class="badge" style="background-color: {{ batch.item.category.color_code }}; font-size: 0.65rem;">
+                                        {{ batch.item.category.name }}
+                                    </span>
+                                    {% endif %}
+                                </div>
+                            </div>
                         </td>
                         <td>
                             <i class="bi bi-geo-alt me-1 text-secondary"></i>
                             <strong>{{ batch.bin.location.name }}</strong> &gt; {{ batch.bin.name }}
                         </td>
-                        <td><code>{{ batch.batch_code or '—' }}</code></td>
-                        <td>
+                        <td class="text-nowrap"><code>{{ batch.batch_code or '—' }}</code></td>
+                        <td class="text-nowrap">
                             <span class="fw-bold fs-6 text-info">{{ batch.quantity }}</span>
                             <code>{{ batch.item.unit.code }}</code>
                         </td>
-                        <td>
+                        <td class="text-nowrap">
                             {% if batch.expiration_date %}
                                 {% if batch.expiration_date < today %}
                                 <span class="badge bg-danger">{{ batch.expiration_date }} (Expired)</span>
@@ -216,21 +262,21 @@
                                 <span class="opacity-50">—</span>
                             {% endif %}
                         </td>
-                        <td class="text-end">
-                            <div class="d-inline-flex flex-wrap justify-content-end gap-1">
-                                <button type="button" class="btn btn-sm btn-outline-light py-0 px-2" data-bs-toggle="modal" data-bs-target="#editBatchModal-{{ batch.id }}" title="Edit Expiration / LOT">
+                        <td class="text-end text-nowrap">
+                            <div class="d-inline-flex flex-nowrap align-items-center justify-content-end gap-1">
+                                <button type="button" class="btn btn-sm btn-outline-light stock-action-btn" data-bs-toggle="modal" data-bs-target="#editBatchModal-{{ batch.id }}" title="Edit Expiration / LOT">
                                     <i class="bi bi-pencil"></i>
                                 </button>
-                                <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" data-bs-toggle="modal" data-bs-target="#splitBatchModal-{{ batch.id }}" title="Split Batch by Expiry">
-                                    <i class="bi bi-scissors"></i> Split
+                                <button type="button" class="btn btn-sm btn-outline-primary stock-action-btn" data-bs-toggle="modal" data-bs-target="#splitBatchModal-{{ batch.id }}" title="Split Batch by Expiry">
+                                    <i class="bi bi-scissors"></i>
                                 </button>
-                                <button type="button" class="btn btn-sm btn-outline-warning py-0 px-2" data-bs-toggle="modal" data-bs-target="#transferModal-{{ batch.id }}" title="Transfer to another bin">
+                                <button type="button" class="btn btn-sm btn-outline-warning stock-action-btn" data-bs-toggle="modal" data-bs-target="#transferModal-{{ batch.id }}" title="Transfer to another bin">
                                     <i class="bi bi-arrow-left-right"></i>
                                 </button>
-                                <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" data-bs-toggle="modal" data-bs-target="#adjustModal-{{ batch.id }}" title="Adjust inventory count">
+                                <button type="button" class="btn btn-sm btn-outline-info stock-action-btn" data-bs-toggle="modal" data-bs-target="#adjustModal-{{ batch.id }}" title="Adjust inventory count">
                                     <i class="bi bi-sliders"></i>
                                 </button>
-                                <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" data-bs-toggle="modal" data-bs-target="#issueModal-{{ batch.id }}" title="Issue / Consume">
+                                <button type="button" class="btn btn-sm btn-outline-danger stock-action-btn" data-bs-toggle="modal" data-bs-target="#issueModal-{{ batch.id }}" title="Issue / Consume / Scrap">
                                     <i class="bi bi-dash-circle"></i>
                                 </button>
                             </div>
@@ -356,8 +402,7 @@
     </div>
 </div>
 
-
-<!-- Per-Batch Transfer, Adjust, and Issue Modals -->
+<!-- Per-Batch Transfer, Adjust, Issue, Edit, and Split Modals -->
 {% for batch in batches %}
 <!-- Transfer Modal -->
 <div class="modal fade" id="transferModal-{{ batch.id }}" tabindex="-1" aria-hidden="true">
@@ -368,7 +413,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form method="POST" action="{{ url_for('inventory.stock_transfer') }}">
-                < class="modal-body">
+                <div class="modal-body">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="batch_id" value="{{ batch.id }}">
                     <p class="small text-secondary mb-3">
@@ -389,7 +434,6 @@
                             required=True
                         ) }}
                     </div>
-
                     <div class="mb-3">
                         <label class="form-label small">Quantity to Transfer</label>
                         <input type="number" step="0.01" class="form-control" name="quantity" max="{{ batch.quantity }}" required value="{{ batch.quantity }}">
@@ -566,9 +610,10 @@
         </div>
     </div>
 </div>
-
 {% endfor %}
-{% include "components/_searchable_select.html" %}
+
+{{ render_item_image_lightbox_modal() }}
+
 <script>
 function addReceiveBatchRow() {
     const container = document.getElementById('receiveBatchRowsContainer');
@@ -585,4 +630,3 @@ function addReceiveBatchRow() {
 
 {{ render_searchable_select_scripts() }}
 {% endblock %}
-

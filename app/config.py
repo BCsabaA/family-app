@@ -11,7 +11,7 @@ class Config:
     """Base configuration."""
 
     APP_NAME = "family-app"
-    APP_VERSION = "9.6.1"
+    APP_VERSION = "9.6.2"
     EXPIRY_ALERT_DAYS = int(os.getenv("EXPIRY_ALERT_DAYS", "14"))
     SECRET_KEY = os.getenv("SECRET_KEY", "dev-insecure-secret-key-change-me")
     SQLALCHEMY_TRACK_MODIFICATIONS = False

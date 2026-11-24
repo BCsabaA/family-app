@@ -81,9 +81,8 @@ def test_v961_stock_category_filter_and_collapsible_low_stock_alerts(client, app
     cat_resp = client.get(f"/inventory/stock?category_id={cat_dairy.id}")
     assert cat_resp.status_code == 200
     cat_html = cat_resp.data.decode("utf-8")
-    assert "Joghurt 450g" in cat_html
-    # Check active table rows only include Tejtermék (Mosogatószer should not appear inside <tbody>)
-    tbody_slice = cat_html[cat_html.index("<tbody>"):cat_html.index("</tbody>")]
+    batches_section = cat_html[cat_html.index("Active Inventory Batches"):]
+    tbody_slice = batches_section[batches_section.index("<tbody>"):batches_section.index("</tbody>")]
     assert "Joghurt 450g" in tbody_slice
     assert "Mosogatószer" not in tbody_slice
     assert "Elem AA" not in tbody_slice
@@ -92,7 +91,8 @@ def test_v961_stock_category_filter_and_collapsible_low_stock_alerts(client, app
     uncat_resp = client.get("/inventory/stock?category_id=uncategorized")
     assert uncat_resp.status_code == 200
     uncat_html = uncat_resp.data.decode("utf-8")
-    uncat_tbody = uncat_html[uncat_html.index("<tbody>"):uncat_html.index("</tbody>")]
+    uncat_section = uncat_html[uncat_html.index("Active Inventory Batches"):]
+    uncat_tbody = uncat_section[uncat_section.index("<tbody>"):uncat_section.index("</tbody>")]
     assert "Elem AA" in uncat_tbody
     assert "Joghurt 450g" not in uncat_tbody
     assert "Mosogatószer" not in uncat_tbody
