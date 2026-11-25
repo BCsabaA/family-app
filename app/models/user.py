@@ -62,7 +62,9 @@ class User(UserMixin, db.Model):
         default="HUF",
     )
     week_start_day = db.Column(db.Integer, default=0, nullable=False)  # 0=Monday, 6=Sunday
-
+    weather_city = db.Column(db.String(120), nullable=True, default="Budapest")
+    weather_lat = db.Column(db.Float, nullable=True, default=47.4979)
+    weather_lon = db.Column(db.Float, nullable=True, default=19.0402)
 
 
     quick_task_pending = db.Column(db.Boolean, default=False, nullable=False)

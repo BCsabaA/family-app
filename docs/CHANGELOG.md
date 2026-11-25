@@ -6,6 +6,14 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [9.7.0] - 2026-11-25
+### Added
+- Added Family Weather Forecast module (`app/models/weather.py`, `app/services/weather_service.py`, `app/blueprints/weather/`, `app/templates/components/_weather_modal.html`) powered by Open-Meteo (API-key-free) with persistent DB caching (`weather_cache`) and per-user city search history (`weather_search_history`).
+- Added live asynchronous **Taskbar Weather Button** directly left of the taskbar clock displaying current WMO weather icon, temperature (°C), and the user's home city.
+- Added **4-Week (28-Day) Weather Modal** featuring live city search with 2-click history dropdown, 1-click home city switch, 14-day numerical forecast + 14-day 5-year historical climatology average, weekend highlighting, and an interactive multi-axis hourly Chart.js graph (Temperature °C, Precipitation mm, Wind km/h).
+- Added **Weather Home City** preference (`weather_city`, `weather_lat`, `weather_lon`) in User Preferences (`/settings`) with live city autocomplete and idempotent schema upgrades in `app/cli.py`.
+- Added offline mocked integration test suite (`tests/test_v970_weather.py`).
+
 ## [9.6.1] - 2026-11-24
 ### Added
 - Added **Inventory Category** filter (including `Uncategorized`) to the Stock Dashboard filter bar (`app/blueprints/inventory/routes.py`, `app/templates/inventory/stock.html`).

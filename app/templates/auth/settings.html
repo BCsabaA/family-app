@@ -158,6 +158,23 @@
                                 <option value="5" {% if user_ws == 5 %}selected{% endif %}>Saturday (Szombat)</option>
                             </select>
                         </div>
+                        <div class="col-md-6">
+                            <label class="form-label small">Weather Home City (Időjárás város)</label>
+                            <div class="position-relative" id="prefWeatherCityWrapper">
+                                <input type="text"
+                                       class="form-control form-control-sm"
+                                       id="prefWeatherCityInput"
+                                       name="weather_city"
+                                       value="{{ current_user.weather_city or 'Budapest' }}"
+                                       placeholder="Pl. Budapest, Győr, Debrecen..."
+                                       autocomplete="off"
+                                       maxlength="120">
+                                <input type="hidden" id="prefWeatherLat" name="weather_lat" value="{{ current_user.weather_lat if current_user.weather_lat is not none else '' }}">
+                                <input type="hidden" id="prefWeatherLon" name="weather_lon" value="{{ current_user.weather_lon if current_user.weather_lon is not none else '' }}">
+                                <div id="prefWeatherSuggestions" class="list-group position-absolute w-100 shadow-lg d-none" style="z-index: 1060; max-height: 220px; overflow-y: auto;"></div>
+                            </div>
+                            <div class="form-text small opacity-75">A tálcán mindig ennek a városnak az időjárása látszik.</div>
+                        </div>
                     </div>
 
                     <h2 class="h6 fw-bold text-secondary text-uppercase mb-3">Quick Capture Pending Rules</h2>
@@ -185,5 +202,62 @@
         </div>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const inp = document.getElementById('prefWeatherCityInput');
+    const latInp = document.getElementById('prefWeatherLat');
+    const lonInp = document.getElementById('prefWeatherLon');
+    const listEl = document.getElementById('prefWeatherSuggestions');
+    if (!inp || !listEl) return;
+
+    let timer = null;
+    inp.addEventListener('input', function () {
+        latInp.value = '';
+        lonInp.value = '';
+        const q = inp.value.trim();
+        clearTimeout(timer);
+        if (q.length < 2) {
+            listEl.classList.add('d-none');
+            return;
+        }
+        timer = setTimeout(function () {
+            fetch('{{ url_for("weather.api_geocode") }}?q=' + encodeURIComponent(q), { credentials: 'same-origin' })
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    const res = (data && data.results) ? data.results : [];
+                    if (!res.length) {
+                        listEl.classList.add('d-none');
+                        return;
+                    }
+                    listEl.innerHTML = '';
+                    res.forEach(function (item) {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'list-group-item list-group-item-action list-group-item-dark small py-1 px-2';
+                        btn.textContent = item.label;
+                        btn.addEventListener('click', function () {
+                            inp.value = item.city;
+                            latInp.value = item.lat;
+                            lonInp.value = item.lon;
+                            listEl.classList.add('d-none');
+                        });
+                        listEl.appendChild(btn);
+                    });
+                    listEl.classList.remove('d-none');
+                })
+                .catch(function () {});
+        }, 300);
+    });
+
+    document.addEventListener('click', function (ev) {
+        const wrap = document.getElementById('prefWeatherCityWrapper');
+        if (wrap && !wrap.contains(ev.target)) {
+            listEl.classList.add('d-none');
+        }
+    });
+});
+</script>
+
 {{ render_searchable_select_scripts() }}
 {% endblock %}

@@ -170,6 +170,19 @@ def ensure_schema_upgrades() -> None:
                 db.session.execute(
                     text("ALTER TABLE core_users ADD COLUMN week_start_day INTEGER NOT NULL DEFAULT 0")
                 )
+            if "weather_city" not in user_columns:
+                db.session.execute(
+                    text("ALTER TABLE core_users ADD COLUMN weather_city VARCHAR(120) DEFAULT 'Budapest'")
+                )
+            if "weather_lat" not in user_columns:
+                db.session.execute(
+                    text("ALTER TABLE core_users ADD COLUMN weather_lat DOUBLE PRECISION DEFAULT 47.4979")
+                )
+            if "weather_lon" not in user_columns:
+                db.session.execute(
+                    text("ALTER TABLE core_users ADD COLUMN weather_lon DOUBLE PRECISION DEFAULT 19.0402")
+                )
+                
 
             db.session.commit()
             

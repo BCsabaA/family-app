@@ -37,6 +37,7 @@ from app.models.user import User
 from app.models.document import DocumentFile, DocumentRecord, DocumentType
 from app.models.calendar import CalendarCategory, CalendarEvent
 from app.models.application import Application, SystemSetting
+from app.models.weather import WeatherCache, WeatherSearchHistory
 
 
 __all__ = [

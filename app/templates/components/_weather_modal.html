@@ -1,0 +1,676 @@
+<!-- Global 4-Week Family Weather Modal (accessible from Taskbar on any page — v9.7.0) -->
+<style>
+.weather-4w-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 8px;
+}
+@media (max-width: 991px) {
+    .weather-4w-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+@media (max-width: 575px) {
+    .weather-4w-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+.weather-day-card {
+    cursor: pointer;
+    border-radius: 0.75rem;
+    padding: 0.55rem 0.6rem;
+    background: rgba(15, 23, 42, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    text-align: left;
+}
+.weather-day-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(56, 189, 248, 0.75);
+}
+.weather-day-card.is-weekend {
+    background: rgba(180, 83, 9, 0.16);
+    border-color: rgba(251, 191, 36, 0.35);
+}
+.weather-day-card.is-statistical {
+    border-style: dashed;
+}
+.weather-day-card.is-selected {
+    border: 2px solid #38bdf8 !important;
+    background: rgba(14, 165, 233, 0.22) !important;
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+}
+.weather-dropdown-menu {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 1090;
+    max-height: 280px;
+    overflow-y: auto;
+    border-radius: 0.75rem;
+    background: rgba(15, 23, 42, 0.97);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+}
+.weather-dropdown-item {
+    cursor: pointer;
+    padding: 0.45rem 0.75rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.weather-dropdown-item:hover {
+    background: rgba(56, 189, 248, 0.18);
+}
+</style>
+
+<div class="modal fade" id="weatherForecastModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable modal-dialog-centered">
+        <div class="modal-content glass-panel border-secondary">
+            <div class="modal-header border-secondary py-2 px-3">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="bi bi-cloud-sun-fill text-warning fs-5"></i>
+                    <h5 class="modal-title fw-bold mb-0">Időjárás Előrejelzés (4 hét)</h5>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body p-3 p-md-4">
+                <!-- Top Controls: City Search (+ History Dropdown) & Home City Button -->
+                <div class="row g-2 align-items-center mb-3">
+                    <div class="col-md-7 col-lg-8">
+                        <div class="position-relative" id="weatherSearchWrapper">
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text bg-dark border-secondary text-info"><i class="bi bi-search"></i></span>
+                                <input type="text"
+                                       id="weatherCitySearchInput"
+                                       class="form-control bg-dark text-light border-secondary"
+                                       placeholder="Város keresése vagy választás előzményekből..."
+                                       autocomplete="off">
+                                <button type="button" id="weatherSearchClearBtn" class="btn btn-outline-secondary d-none" title="Törlés">
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+                            </div>
+                            <div id="weatherSearchDropdown" class="weather-dropdown-menu d-none mt-1"></div>
+                        </div>
+                    </div>
+                    <div class="col-md-5 col-lg-4 d-flex gap-2 justify-content-md-end">
+                        <button type="button"
+                                id="weatherHomeCityBtn"
+                                class="btn btn-sm btn-outline-info fw-semibold flex-grow-1 flex-md-grow-0 d-inline-flex align-items-center justify-content-center gap-1 px-3">
+                            <i class="bi bi-house-fill"></i>
+                            <span id="weatherHomeCityBtnLabel">{{ current_user.weather_city or 'Budapest' }}</span>
+                        </button>
+                        <a href="{{ url_for('auth.user_settings') }}" class="btn btn-sm btn-outline-secondary" title="Saját város beállítása">
+                            <i class="bi bi-gear-fill"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Loading & Error States -->
+                <div id="weatherModalLoading" class="text-center py-5 d-none">
+                    <div class="spinner-border text-info mb-2" role="status"></div>
+                    <div class="small opacity-75">Időjárás adatok és 5 éves statisztika betöltése...</div>
+                </div>
+                <div id="weatherModalError" class="alert alert-danger py-2 px-3 small d-none"></div>
+
+                <!-- Main Weather Content -->
+                <div id="weatherModalContent" class="d-none">
+                    <!-- Current Weather Summary Strip -->
+                    <div class="p-3 rounded-4 bg-dark bg-opacity-50 border border-secondary mb-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
+                        <div class="d-flex align-items-center gap-3">
+                            <i id="wmCurrentIcon" class="bi bi-sun-fill" style="font-size: 2.5rem; color: #facc15;"></i>
+                            <div>
+                                <div class="d-flex align-items-baseline gap-2">
+                                    <span id="wmCurrentTemp" class="fs-2 fw-bold">--°C</span>
+                                    <span id="wmCurrentCity" class="h5 fw-bold text-info mb-0">--</span>
+                                </div>
+                                <div id="wmCurrentDesc" class="small opacity-75">--</div>
+                            </div>
+                        </div>
+                        <div class="d-flex flex-wrap gap-3 small">
+                            <div><i class="bi bi-thermometer-half text-warning me-1"></i>Hőérzet: <strong id="wmCurrentFeels">--</strong></div>
+                            <div><i class="bi bi-wind text-info me-1"></i>Szél: <strong id="wmCurrentWind">--</strong></div>
+                            <div><i class="bi bi-droplet-fill text-primary me-1"></i>Pára: <strong id="wmCurrentHum">--</strong></div>
+                            <div><i class="bi bi-cloud-rain text-info me-1"></i>Csapadék: <strong id="wmCurrentPrecip">--</strong></div>
+                        </div>
+                    </div>
+
+                    <!-- Selected Day Hourly Chart Panel -->
+                    <div class="p-3 rounded-4 bg-dark bg-opacity-50 border border-secondary mb-4" id="weatherChartPanel">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <button type="button" id="wmPrevDayBtn" class="btn btn-sm btn-outline-light py-0 px-2" title="Előző nap"><i class="bi bi-chevron-left"></i></button>
+                                <h6 id="wmChartTitle" class="fw-bold mb-0">--</h6>
+                                <button type="button" id="wmNextDayBtn" class="btn btn-sm btn-outline-light py-0 px-2" title="Következő nap"><i class="bi bi-chevron-right"></i></button>
+                                <span id="wmChartSourceBadge" class="badge bg-info text-dark">--</span>
+                            </div>
+                            <div id="wmChartMeta" class="small opacity-75">--</div>
+                        </div>
+                        <div style="position: relative; height: 270px; width: 100%;">
+                            <canvas id="weatherHourlyChartCanvas"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- 4-Week (28-Day) Compact Selector Grid -->
+                    <div class="mb-3">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <span class="small fw-bold text-uppercase text-info">
+                                <i class="bi bi-graph-up me-1"></i>1–2. hét: Numerikus előrejelzés (14 nap)
+                            </span>
+                            <span class="small opacity-50">Kattints bármelyik napra az óránkénti grafikonhoz</span>
+                        </div>
+                        <div id="wmForecastGrid14" class="weather-4w-grid"></div>
+                    </div>
+
+                    <div id="wmStatisticalSection">
+                        <div class="d-flex align-items-center justify-content-between mb-2 mt-4">
+                            <span class="small fw-bold text-uppercase text-warning">
+                                <i class="bi bi-bar-chart-line me-1"></i>3–4. hét: 5 éves klímastatisztika (15–28. nap)
+                            </span>
+                            <span class="small opacity-50">Szaggatott keret &bull; múltbeli 5 év azonos napjainak átlaga</span>
+                        </div>
+                        <div id="wmStatisticalGrid14" class="weather-4w-grid"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const csrfToken = '{{ csrf_token() }}';
+    const taskbarBtn = document.getElementById('taskbarWeatherBtn');
+    const modalEl = document.getElementById('weatherForecastModal');
+    if (!taskbarBtn || !modalEl) return;
+
+    const state = {
+        days: [],
+        selectedIdx: 0,
+        history: [],
+        home: {
+            city: '{{ (current_user.weather_city or "Budapest")|e }}',
+            lat: {{ current_user.weather_lat if current_user.weather_lat is not none else 'null' }},
+            lon: {{ current_user.weather_lon if current_user.weather_lon is not none else 'null' }},
+        },
+        chart: null,
+        loadedOnce: false,
+        debounceTimer: null,
+    };
+
+    // 1. Async load Taskbar Weather Button (non-blocking)
+    function loadTaskbarWeather() {
+        fetch('{{ url_for("weather.api_current") }}', { credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                const c = data && data.current;
+                if (!c) return;
+                const iconEl = document.getElementById('taskbarWeatherIcon');
+                const tempEl = document.getElementById('taskbarWeatherTemp');
+                const cityEl = document.getElementById('taskbarWeatherCity');
+                if (iconEl && c.icon_class) {
+                    iconEl.className = 'bi ' + c.icon_class;
+                    iconEl.style.color = c.icon_color || '#facc15';
+                }
+                if (tempEl) {
+                    tempEl.textContent = (c.temperature !== null && c.temperature !== undefined) ? (Math.round(c.temperature) + '°C') : '--°C';
+                }
+                if (cityEl && c.city) {
+                    cityEl.textContent = c.city;
+                }
+                if (c.condition_label) {
+                    taskbarBtn.title = c.city + ': ' + c.condition_label + ' (' + (c.temperature !== null ? c.temperature + '°C' : '--') + ') — Kattints a 4 hetes előrejelzéshez';
+                }
+            })
+            .catch(function () {});
+    }
+    loadTaskbarWeather();
+
+    // 2. Lazy-load Chart.js v4 only when Weather Modal opens
+    function ensureChartJsLoaded() {
+        return new Promise(function (resolve, reject) {
+            if (window.Chart) return resolve();
+            const existing = document.getElementById('chartjsCdnScript');
+            if (existing) {
+                existing.addEventListener('load', resolve);
+                existing.addEventListener('error', reject);
+                return;
+            }
+            const sc = document.createElement('script');
+            sc.id = 'chartjsCdnScript';
+            sc.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js';
+            sc.onload = resolve;
+            sc.onerror = reject;
+            document.head.appendChild(sc);
+        });
+    }
+
+    // 3. Load 28-day forecast for home or searched city
+    function loadForecast(params) {
+        const loadingEl = document.getElementById('weatherModalLoading');
+        const errEl = document.getElementById('weatherModalError');
+        const contentEl = document.getElementById('weatherModalContent');
+        loadingEl.classList.remove('d-none');
+        errEl.classList.add('d-none');
+        contentEl.classList.add('d-none');
+
+        const qs = new URLSearchParams();
+        if (params && params.lat !== undefined && params.lat !== null && params.lon !== undefined && params.lon !== null) {
+            qs.set('lat', params.lat);
+            qs.set('lon', params.lon);
+            if (params.city) qs.set('city', params.city);
+            if (params.country) qs.set('country', params.country);
+            if (params.admin1) qs.set('admin1', params.admin1);
+            if (params.save_history) qs.set('save_history', '1');
+        }
+
+        Promise.all([
+            ensureChartJsLoaded(),
+            fetch('{{ url_for("weather.api_forecast") }}' + (qs.toString() ? ('?' + qs.toString()) : ''), { credentials: 'same-origin' })
+                .then(function (r) { return r.json(); }),
+        ])
+        .then(function (results) {
+            const data = results[1];
+            loadingEl.classList.add('d-none');
+            if (!data || data.status !== 'ok') {
+                errEl.textContent = (data && data.error) ? data.error : 'Nem sikerült lekérni az időjárási adatokat.';
+                errEl.classList.remove('d-none');
+                return;
+            }
+            state.days = data.days || [];
+            state.history = data.history || [];
+            if (data.home) {
+                state.home = data.home;
+                const hLbl = document.getElementById('weatherHomeCityBtnLabel');
+                if (hLbl) hLbl.textContent = data.home.city;
+            }
+            state.selectedIdx = 0;
+            renderCurrentStrip(data.current);
+            render28DayGrids();
+            selectDay(0, false);
+            contentEl.classList.remove('d-none');
+            state.loadedOnce = true;
+        })
+        .catch(function (err) {
+            loadingEl.classList.add('d-none');
+            errEl.textContent = 'Hiba történt az előrejelzés betöltése közben: ' + err;
+            errEl.classList.remove('d-none');
+        });
+    }
+
+    function renderCurrentStrip(cur) {
+        if (!cur) return;
+        const iconEl = document.getElementById('wmCurrentIcon');
+        iconEl.className = 'bi ' + (cur.icon_class || 'bi-cloud');
+        iconEl.style.color = cur.icon_color || '#facc15';
+        document.getElementById('wmCurrentTemp').textContent = cur.temperature !== null ? (cur.temperature + '°C') : '--°C';
+        document.getElementById('wmCurrentCity').textContent = cur.city || '';
+        document.getElementById('wmCurrentDesc').textContent = cur.condition_label || '';
+        document.getElementById('wmCurrentFeels').textContent = cur.apparent_temperature !== null ? (cur.apparent_temperature + '°C') : '--';
+        document.getElementById('wmCurrentWind').textContent = cur.wind_speed !== null ? (cur.wind_speed + ' km/h') : '--';
+        document.getElementById('wmCurrentHum').textContent = cur.humidity !== null ? (cur.humidity + '%') : '--';
+        document.getElementById('wmCurrentPrecip').textContent = (cur.precipitation !== null ? cur.precipitation : 0) + ' mm';
+    }
+
+    function createDayCardHtml(d, idx) {
+        const cls = [
+            'weather-day-card',
+            d.is_weekend ? 'is-weekend' : '',
+            d.source === 'statistical' ? 'is-statistical' : '',
+            idx === state.selectedIdx ? 'is-selected' : '',
+        ].filter(Boolean).join(' ');
+        const weekendTag = d.is_weekend ? '<span class="badge bg-warning text-dark ms-1" style="font-size:0.6rem;">Hétvége</span>' : '';
+        const tMax = d.temp_max !== null ? Math.round(d.temp_max) + '°' : '--';
+        const tMin = d.temp_min !== null ? Math.round(d.temp_min) + '°' : '--';
+        const rainTxt = d.source === 'statistical' && d.rainy_years !== null
+            ? (d.precip_sum + ' mm • ' + d.rainy_years + '/' + d.sample_years + ' év')
+            : (d.precip_sum + ' mm' + (d.precip_prob !== null ? (' • ' + d.precip_prob + '%') : ''));
+
+        return (
+            '<button type="button" class="' + cls + '" data-day-idx="' + idx + '">' +
+                '<div class="d-flex align-items-center justify-content-between mb-1">' +
+                    '<span class="small fw-bold">' + d.day_label + ' <span class="opacity-75">' + d.weekday_short + '</span>' + weekendTag + '</span>' +
+                    '<i class="bi ' + d.icon_class + '" style="color:' + d.icon_color + '; font-size:1.1rem;"></i>' +
+                '</div>' +
+                '<div class="d-flex align-items-baseline justify-content-between">' +
+                    '<span class="fw-bold text-light">' + tMax + ' <span class="small opacity-50 fw-normal">/ ' + tMin + '</span></span>' +
+                    '<span class="small text-info" style="font-size:0.7rem;"><i class="bi bi-wind me-1"></i>' + Math.round(d.wind_max || 0) + '</span>' +
+                '</div>' +
+                '<div class="small opacity-75 text-truncate mt-1" style="font-size:0.68rem;">' +
+                    '<i class="bi bi-droplet-fill text-primary me-1"></i>' + rainTxt +
+                '</div>' +
+            '</button>'
+        );
+    }
+
+    function render28DayGrids() {
+        const g14 = document.getElementById('wmForecastGrid14');
+        const gStat = document.getElementById('wmStatisticalGrid14');
+        const statSec = document.getElementById('wmStatisticalSection');
+        let htmlFc = '';
+        let htmlSt = '';
+        state.days.forEach(function (d, idx) {
+            if (d.source === 'statistical') {
+                htmlSt += createDayCardHtml(d, idx);
+            } else {
+                htmlFc += createDayCardHtml(d, idx);
+            }
+        });
+        g14.innerHTML = htmlFc;
+        gStat.innerHTML = htmlSt;
+        statSec.classList.toggle('d-none', !htmlSt);
+
+        modalEl.querySelectorAll('.weather-day-card').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const idx = parseInt(btn.getAttribute('data-day-idx'), 10);
+                selectDay(idx, true);
+            });
+        });
+    }
+
+    function selectDay(idx, scrollToChart) {
+        if (!state.days.length) return;
+        const clamped = Math.max(0, Math.min(idx, state.days.length - 1));
+        state.selectedIdx = clamped;
+        const d = state.days[clamped];
+
+        modalEl.querySelectorAll('.weather-day-card').forEach(function (btn) {
+            btn.classList.toggle('is-selected', parseInt(btn.getAttribute('data-day-idx'), 10) === clamped);
+        });
+
+        document.getElementById('wmPrevDayBtn').disabled = clamped <= 0;
+        document.getElementById('wmNextDayBtn').disabled = clamped >= state.days.length - 1;
+        document.getElementById('wmChartTitle').textContent = d.date + ' (' + d.weekday_full + ') — ' + d.condition_label;
+
+        const badge = document.getElementById('wmChartSourceBadge');
+        badge.textContent = d.source_label;
+        badge.className = 'badge ' + (d.source === 'statistical' ? 'bg-warning text-dark' : 'bg-info text-dark');
+
+        const metaParts = [];
+        if (d.temp_min !== null && d.temp_max !== null) metaParts.push('Min/Max: ' + d.temp_min + '°C / ' + d.temp_max + '°C');
+        metaParts.push('Csapadék: ' + d.precip_sum + ' mm');
+        metaParts.push('Max szél: ' + d.wind_max + ' km/h');
+        if (d.sunrise && d.sunset) metaParts.push('☀ ' + d.sunrise + '–' + d.sunset);
+        if (d.uv_max !== null && d.uv_max !== undefined) metaParts.push('UV: ' + d.uv_max);
+        document.getElementById('wmChartMeta').textContent = metaParts.join(' • ');
+
+        renderHourlyChart(d);
+
+        if (scrollToChart && window.innerWidth < 992) {
+            const panel = document.getElementById('weatherChartPanel');
+            if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+    }
+
+    function renderHourlyChart(day) {
+        const canvas = document.getElementById('weatherHourlyChartCanvas');
+        if (!canvas || !window.Chart) return;
+        if (state.chart) {
+            state.chart.destroy();
+            state.chart = null;
+        }
+        const isStat = day.source === 'statistical';
+        const dash = isStat ? [6, 4] : [];
+
+        state.chart = new Chart(canvas.getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: day.hourly.hours,
+                datasets: [
+                    {
+                        label: 'Hőmérséklet (°C)',
+                        data: day.hourly.temp,
+                        borderColor: '#f97316',
+                        backgroundColor: 'rgba(249, 115, 22, 0.14)',
+                        borderWidth: 2.5,
+                        borderDash: dash,
+                        pointRadius: 2,
+                        tension: 0.35,
+                        yAxisID: 'yTemp',
+                    },
+                    {
+                        label: 'Csapadék (mm)',
+                        data: day.hourly.precip,
+                        borderColor: '#38bdf8',
+                        backgroundColor: 'rgba(56, 189, 248, 0.22)',
+                        fill: true,
+                        borderWidth: 2,
+                        borderDash: dash,
+                        pointRadius: 2,
+                        tension: 0.25,
+                        yAxisID: 'yPrecip',
+                    },
+                    {
+                        label: 'Szél (km/h)',
+                        data: day.hourly.wind,
+                        borderColor: '#2dd4bf',
+                        backgroundColor: 'rgba(45, 212, 191, 0.1)',
+                        borderWidth: 2,
+                        borderDash: dash,
+                        pointRadius: 1.5,
+                        tension: 0.3,
+                        yAxisID: 'yWind',
+                    },
+                ],
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: {
+                        labels: { color: '#e2e8f0', boxWidth: 14, font: { size: 11 } },
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function (ctx) {
+                                const v = ctx.parsed.y;
+                                if (v === null || v === undefined) return ctx.dataset.label + ': —';
+                                if (ctx.dataset.yAxisID === 'yTemp') return 'Hőmérséklet: ' + v + ' °C';
+                                if (ctx.dataset.yAxisID === 'yPrecip') return 'Csapadék: ' + v + ' mm';
+                                return 'Szél: ' + v + ' km/h';
+                            },
+                        },
+                    },
+                },
+                scales: {
+                    x: {
+                        ticks: { color: '#94a3b8', maxRotation: 0, autoSkip: true, maxTicksLimit: 12 },
+                        grid: { color: 'rgba(148, 163, 184, 0.12)' },
+                    },
+                    yTemp: {
+                        type: 'linear',
+                        position: 'left',
+                        title: { display: true, text: '°C', color: '#f97316', font: { size: 11, weight: 'bold' } },
+                        ticks: { color: '#fdba74' },
+                        grid: { color: 'rgba(148, 163, 184, 0.12)' },
+                    },
+                    yPrecip: {
+                        type: 'linear',
+                        position: 'right',
+                        min: 0,
+                        suggestedMax: 5,
+                        title: { display: true, text: 'mm', color: '#38bdf8', font: { size: 11, weight: 'bold' } },
+                        ticks: { color: '#7dd3fc' },
+                        grid: { drawOnChartArea: false },
+                    },
+                    yWind: {
+                        type: 'linear',
+                        position: 'right',
+                        min: 0,
+                        suggestedMax: 40,
+                        title: { display: true, text: 'km/h', color: '#2dd4bf', font: { size: 11, weight: 'bold' } },
+                        ticks: { color: '#5eead4' },
+                        grid: { drawOnChartArea: false },
+                    },
+                },
+            },
+        });
+    }
+
+    // 4. City Search Input & Search History Dropdown (2-click switching)
+    const searchInput = document.getElementById('weatherCitySearchInput');
+    const clearBtn = document.getElementById('weatherSearchClearBtn');
+    const dropdownEl = document.getElementById('weatherSearchDropdown');
+
+    function hideDropdown() {
+        dropdownEl.classList.add('d-none');
+    }
+
+    function showHistoryDropdown() {
+        if (!state.history.length) {
+            dropdownEl.innerHTML = '<div class="p-2 small opacity-50 text-center">Még nincs keresési előzmény — kezdj el gépelni egy városnevet!</div>';
+            dropdownEl.classList.remove('d-none');
+            return;
+        }
+        let html = '<div class="px-3 py-1 small fw-bold text-uppercase opacity-50 border-bottom border-secondary">Korábbi keresések</div>';
+        state.history.forEach(function (h) {
+            html +=
+                '<div class="weather-dropdown-item d-flex align-items-center justify-content-between gap-2" data-hist-id="' + h.id + '">' +
+                    '<div class="flex-grow-1 small text-truncate hist-select-target">' +
+                        '<i class="bi bi-clock-history text-info me-2"></i><strong>' + h.city + '</strong>' +
+                        (h.admin1 || h.country ? (' <span class="opacity-75">(' + [h.admin1, h.country].filter(Boolean).join(', ') + ')</span>') : '') +
+                    '</div>' +
+                    '<button type="button" class="btn btn-link btn-sm p-0 text-secondary hist-delete-btn" data-del-id="' + h.id + '" title="Törlés az előzményekből">' +
+                        '<i class="bi bi-x-lg"></i>' +
+                    '</button>' +
+                '</div>';
+        });
+        dropdownEl.innerHTML = html;
+        dropdownEl.classList.remove('d-none');
+
+        dropdownEl.querySelectorAll('.weather-dropdown-item').forEach(function (rowEl) {
+            const hid = parseInt(rowEl.getAttribute('data-hist-id'), 10);
+            const item = state.history.find(function (x) { return x.id === hid; });
+            const target = rowEl.querySelector('.hist-select-target');
+            if (target && item) {
+                target.addEventListener('click', function () {
+                    searchInput.value = item.city;
+                    clearBtn.classList.remove('d-none');
+                    hideDropdown();
+                    loadForecast({
+                        city: item.city,
+                        country: item.country,
+                        admin1: item.admin1,
+                        lat: item.lat,
+                        lon: item.lon,
+                        save_history: true,
+                    });
+                });
+            }
+            const delBtn = rowEl.querySelector('.hist-delete-btn');
+            if (delBtn) {
+                delBtn.addEventListener('click', function (ev) {
+                    ev.stopPropagation();
+                    fetch('/weather/api/history/' + hid + '/delete', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: { 'X-CSRFToken': csrfToken },
+                    })
+                    .then(function (r) { return r.json(); })
+                    .then(function (res) {
+                        state.history = (res && res.history) ? res.history : [];
+                        showHistoryDropdown();
+                    });
+                });
+            }
+        });
+    }
+
+    function showGeocodeDropdown(results) {
+        if (!results.length) {
+            dropdownEl.innerHTML = '<div class="p-2 small opacity-50 text-center">Nincs találat erre a városnévre.</div>';
+            dropdownEl.classList.remove('d-none');
+            return;
+        }
+        let html = '<div class="px-3 py-1 small fw-bold text-uppercase opacity-50 border-bottom border-secondary">Város találatok</div>';
+        results.forEach(function (r, i) {
+            html +=
+                '<div class="weather-dropdown-item small geo-result-item" data-geo-idx="' + i + '">' +
+                    '<i class="bi bi-geo-alt-fill text-warning me-2"></i><strong>' + r.city + '</strong>' +
+                    (r.admin1 || r.country ? (' <span class="opacity-75">(' + [r.admin1, r.country].filter(Boolean).join(', ') + ')</span>') : '') +
+                '</div>';
+        });
+        dropdownEl.innerHTML = html;
+        dropdownEl.classList.remove('d-none');
+
+        dropdownEl.querySelectorAll('.geo-result-item').forEach(function (el) {
+            el.addEventListener('click', function () {
+                const r = results[parseInt(el.getAttribute('data-geo-idx'), 10)];
+                searchInput.value = r.city;
+                clearBtn.classList.remove('d-none');
+                hideDropdown();
+                loadForecast({
+                    city: r.city,
+                    country: r.country,
+                    admin1: r.admin1,
+                    lat: r.lat,
+                    lon: r.lon,
+                    save_history: true,
+                });
+            });
+        });
+    }
+
+    searchInput.addEventListener('focus', function () {
+        if (searchInput.value.trim().length < 2) {
+            showHistoryDropdown();
+        }
+    });
+
+    searchInput.addEventListener('input', function () {
+        const q = searchInput.value.trim();
+        clearBtn.classList.toggle('d-none', !q);
+        clearTimeout(state.debounceTimer);
+        if (q.length < 2) {
+            showHistoryDropdown();
+            return;
+        }
+        state.debounceTimer = setTimeout(function () {
+            fetch('{{ url_for("weather.api_geocode") }}?q=' + encodeURIComponent(q), { credentials: 'same-origin' })
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    showGeocodeDropdown((data && data.results) ? data.results : []);
+                })
+                .catch(function () {});
+        }, 300);
+    });
+
+    clearBtn.addEventListener('click', function () {
+        searchInput.value = '';
+        clearBtn.classList.add('d-none');
+        searchInput.focus();
+        showHistoryDropdown();
+    });
+
+    document.addEventListener('click', function (ev) {
+        const wrapper = document.getElementById('weatherSearchWrapper');
+        if (wrapper && !wrapper.contains(ev.target)) {
+            hideDropdown();
+        }
+    });
+
+    // Home City quick switch button
+    document.getElementById('weatherHomeCityBtn').addEventListener('click', function () {
+        searchInput.value = '';
+        clearBtn.classList.add('d-none');
+        hideDropdown();
+        loadForecast(null);
+    });
+
+    // Prev / Next Day buttons
+    document.getElementById('wmPrevDayBtn').addEventListener('click', function () {
+        selectDay(state.selectedIdx - 1, false);
+    });
+    document.getElementById('wmNextDayBtn').addEventListener('click', function () {
+        selectDay(state.selectedIdx + 1, false);
+    });
+
+    // Load forecast automatically when modal is opened the first time
+    modalEl.addEventListener('shown.bs.modal', function () {
+        if (!state.loadedOnce) {
+            loadForecast(null);
+        }
+    });
+});
+</script>

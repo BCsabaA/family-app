@@ -51,7 +51,9 @@ def create_app(config_name: str | None = None) -> Flask:
     from app.blueprints.attachments import attachments_bp
     from app.blueprints.documents import documents_bp
     from app.blueprints.calendar import calendar_bp
+    from app.blueprints.weather import weather_bp
 
+    app.register_blueprint(weather_bp)
     app.register_blueprint(calendar_bp)
     app.register_blueprint(master_data_bp)
     app.register_blueprint(attachments_bp)

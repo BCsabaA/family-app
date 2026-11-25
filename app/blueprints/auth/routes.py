@@ -100,6 +100,22 @@ def user_settings():
             if week_start in range(7):
                 current_user.week_start_day = week_start
 
+            raw_city = (request.form.get("weather_city") or "").strip()[:120]
+            if raw_city:
+                old_city = (current_user.weather_city or "").strip()
+                current_user.weather_city = raw_city
+                raw_lat = request.form.get("weather_lat", "").strip()
+                raw_lon = request.form.get("weather_lon", "").strip()
+                if raw_lat and raw_lon:
+                    try:
+                        current_user.weather_lat = float(raw_lat)
+                        current_user.weather_lon = float(raw_lon)
+                    except ValueError:
+                        pass
+                elif raw_city.lower() != old_city.lower():
+                    current_user.weather_lat = None
+                    current_user.weather_lon = None
+            
             db.session.commit()
             flash("User preferences updated successfully.", "success")
         except Exception as exc:

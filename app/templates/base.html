@@ -279,14 +279,24 @@
                 {% endif %}
             </div>
         
-            <!-- Right Side: Clock (Clickable shortcut to Family Calendar — v9.4.0) -->
-            <div class="d-flex align-items-center gap-2 text-light small pe-1">
-                <a href="{{ url_for('calendar.index') }}"
-                   id="taskbarClock"
-                   class="fw-semibold px-2 py-1 rounded-3 bg-dark border border-secondary text-light text-decoration-none"
-                   style="font-variant-numeric: tabular-nums;"
-                   title="Open Family Calendar">--:--</a>
-            </div>
+                <!-- Right Side: Weather Button + Clock (v9.7.0) -->
+                <div class="d-flex align-items-center gap-2 text-light small pe-1">
+                    <button type="button"
+                            id="taskbarWeatherBtn"
+                            class="btn btn-sm d-inline-flex align-items-center gap-1 px-2 py-1 rounded-3 bg-dark border border-secondary text-light"
+                            data-bs-toggle="modal"
+                            data-bs-target="#weatherForecastModal"
+                            title="Időjárás előrejelzés (4 hét)">
+                        <i id="taskbarWeatherIcon" class="bi bi-cloud-sun text-warning"></i>
+                        <span id="taskbarWeatherTemp" class="fw-semibold" style="font-variant-numeric: tabular-nums;">--°C</span>
+                        <span id="taskbarWeatherCity" class="small opacity-75 text-truncate" style="max-width: 90px;">{{ current_user.weather_city or 'Budapest' }}</span>
+                    </button>
+                    <a href="{{ url_for('calendar.index') }}"
+                       id="taskbarClock"
+                       class="fw-semibold px-2 py-1 rounded-3 bg-dark border border-secondary text-light text-decoration-none"
+                       style="font-variant-numeric: tabular-nums;"
+                       title="Open Family Calendar">--:--</a>
+                </div>
 
         </div>
     </nav>
@@ -363,6 +373,8 @@
         </div>
     </div>
 
+    {% include "components/_weather_modal.html" %}
+    
     <!-- Digital Clock Script -->
     <script>
         (function updateClock() {
