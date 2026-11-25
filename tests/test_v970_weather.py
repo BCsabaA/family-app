@@ -64,9 +64,9 @@ def _make_mock_fetch():
             calls["archive"] += 1
             return {
                 "hourly": {
-                    "temperature_2m": [6.0 + (h % 4) for h in range(14 * 24)],
-                    "precipitation": [0.2 if (h % 24 == 10) else 0.0 for h in range(14 * 24)],
-                    "wind_speed_10m": [15.0] * (14 * 24),
+                    "temperature_2m": [6.0 + (h % 4) for h in range(16 * 24)],
+                    "precipitation": [0.2 if (h % 24 == 10) else 0.0 for h in range(16 * 24)],
+                    "wind_speed_10m": [15.0] * (16 * 24),
                 }
             }
 
@@ -143,8 +143,8 @@ def test_v970_weather_settings_taskbar_28day_forecast_cache_and_history(client, 
     fc_json = fc_resp.get_json()
     assert fc_json["status"] == "ok"
     assert fc_json["forecast_count"] == 14
-    assert fc_json["statistical_count"] == 14
-    assert len(fc_json["days"]) == 28
+    assert fc_json["statistical_count"] == 16
+    assert len(fc_json["days"]) == 30
     assert fc_json["days"][0]["source"] == "forecast"
     assert fc_json["days"][14]["source"] == "statistical"
     assert len(fc_json["days"][0]["hourly"]["hours"]) == 24

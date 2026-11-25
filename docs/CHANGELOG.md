@@ -6,6 +6,12 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [9.7.1] - 2026-11-25
+### Added
+- Extended the Family Weather statistical horizon from 14 to 16 days for a full **30-day** forecast (`14` numerical + `16` 5-year climatology days) in `app/services/weather_service.py`.
+- Added an interactive **30-Day Monthly Overview Chart** directly below the daily hourly chart in `app/templates/components/_weather_modal.html` plotting daily Max/Min °C, Precipitation bars (mm), and Max Wind (km/h), with dashed segments for statistical days, weekend-highlighted X-axis labels, and click-to-select day syncing.
+- Added integration test (`tests/test_v971_weather_monthly_chart.py`).
+
 ## [9.7.0] - 2026-11-25
 ### Added
 - Added Family Weather Forecast module (`app/models/weather.py`, `app/services/weather_service.py`, `app/blueprints/weather/`, `app/templates/components/_weather_modal.html`) powered by Open-Meteo (API-key-free) with persistent DB caching (`weather_cache`) and per-user city search history (`weather_search_history`).

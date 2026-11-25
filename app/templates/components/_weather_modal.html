@@ -69,7 +69,7 @@
             <div class="modal-header border-secondary py-2 px-3">
                 <div class="d-flex align-items-center gap-2">
                     <i class="bi bi-cloud-sun-fill text-warning fs-5"></i>
-                    <h5 class="modal-title fw-bold mb-0">Időjárás Előrejelzés (4 hét)</h5>
+                    <h5 class="modal-title fw-bold mb-0">Időjárás Előrejelzés (30 nap)</h5>
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
@@ -111,7 +111,12 @@
                     <div class="spinner-border text-info mb-2" role="status"></div>
                     <div class="small opacity-75">Időjárás adatok és 5 éves statisztika betöltése...</div>
                 </div>
-                <div id="weatherModalError" class="alert alert-danger py-2 px-3 small d-none"></div>
+                <div id="weatherModalError" class="alert alert-danger py-2 px-3 small d-none d-flex align-items-center justify-content-between gap-2">
+                    <span id="weatherModalErrorText"></span>
+                    <button type="button" id="weatherModalRetryBtn" class="btn btn-sm btn-outline-light py-0 px-2 flex-shrink-0">
+                        <i class="bi bi-arrow-clockwise me-1"></i>Újra
+                    </button>
+                </div>
 
                 <!-- Main Weather Content -->
                 <div id="weatherModalContent" class="d-none">
@@ -151,6 +156,24 @@
                         </div>
                     </div>
 
+                    <!-- 30-Day Monthly Overview Chart Panel (v9.7.1) -->
+                    <div class="p-3 rounded-4 bg-dark bg-opacity-50 border border-secondary mb-4" id="weatherMonthlyChartPanel">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <h6 class="fw-bold mb-0">
+                                    <i class="bi bi-calendar-range text-info me-1"></i>30 napos áttekintő grafikon
+                                </h6>
+                                <span class="badge bg-secondary bg-opacity-75 fw-normal" style="font-size: 0.7rem;">
+                                    Folytonos: 1–14. nap &bull; Szaggatott: 15–30. nap (5 éves átlag)
+                                </span>
+                            </div>
+                            <span class="small opacity-50">Kattints bármelyik napra a felső óránkénti bontáshoz</span>
+                        </div>
+                        <div style="position: relative; height: 240px; width: 100%;">
+                            <canvas id="weatherMonthlyChartCanvas"></canvas>
+                        </div>
+                    </div>
+                    
                     <!-- 4-Week (28-Day) Compact Selector Grid -->
                     <div class="mb-3">
                         <div class="d-flex align-items-center justify-content-between mb-2">
@@ -165,7 +188,7 @@
                     <div id="wmStatisticalSection">
                         <div class="d-flex align-items-center justify-content-between mb-2 mt-4">
                             <span class="small fw-bold text-uppercase text-warning">
-                                <i class="bi bi-bar-chart-line me-1"></i>3–4. hét: 5 éves klímastatisztika (15–28. nap)
+                                <i class="bi bi-bar-chart-line me-1"></i>3–4. hét: 5 éves klímastatisztika (15–30. nap)
                             </span>
                             <span class="small opacity-50">Szaggatott keret &bull; múltbeli 5 év azonos napjainak átlaga</span>
                         </div>
@@ -194,6 +217,8 @@ document.addEventListener('DOMContentLoaded', function () {
             lon: {{ current_user.weather_lon if current_user.weather_lon is not none else 'null' }},
         },
         chart: null,
+        monthlyChart: null,
+        forecastCount: 14,                          
         loadedOnce: false,
         debounceTimer: null,
     };
@@ -273,7 +298,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const data = results[1];
             loadingEl.classList.add('d-none');
             if (!data || data.status !== 'ok') {
-                errEl.textContent = (data && data.error) ? data.error : 'Nem sikerült lekérni az időjárási adatokat.';
+                document.getElementById('weatherModalErrorText').textContent = (data && data.error) ? data.error : 'Nem sikerült lekérni az időjárási adatokat.';
                 errEl.classList.remove('d-none');
                 return;
             }
@@ -282,18 +307,22 @@ document.addEventListener('DOMContentLoaded', function () {
             if (data.home) {
                 state.home = data.home;
                 const hLbl = document.getElementById('weatherHomeCityBtnLabel');
+                
                 if (hLbl) hLbl.textContent = data.home.city;
             }
+            state.forecastCount = data.forecast_count || 14;
             state.selectedIdx = 0;
             renderCurrentStrip(data.current);
             render28DayGrids();
+            renderMonthlyChart();
             selectDay(0, false);
+
             contentEl.classList.remove('d-none');
             state.loadedOnce = true;
         })
         .catch(function (err) {
             loadingEl.classList.add('d-none');
-            errEl.textContent = 'Hiba történt az előrejelzés betöltése közben: ' + err;
+            document.getElementById('weatherModalErrorText').textContent = 'Hiba történt az előrejelzés betöltése közben: ' + err;
             errEl.classList.remove('d-none');
         });
     }
@@ -395,6 +424,9 @@ document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('wmChartMeta').textContent = metaParts.join(' • ');
 
         renderHourlyChart(d);
+        if (state.monthlyChart) {
+            state.monthlyChart.update('none');
+        }
 
         if (scrollToChart && window.innerWidth < 992) {
             const panel = document.getElementById('weatherChartPanel');
@@ -499,6 +531,169 @@ document.addEventListener('DOMContentLoaded', function () {
                         position: 'right',
                         min: 0,
                         suggestedMax: 40,
+                        title: { display: true, text: 'km/h', color: '#2dd4bf', font: { size: 11, weight: 'bold' } },
+                        ticks: { color: '#5eead4' },
+                        grid: { drawOnChartArea: false },
+                    },
+                },
+            },
+        });
+    }
+    
+    function renderMonthlyChart() {
+        const canvas = document.getElementById('weatherMonthlyChartCanvas');
+        if (!canvas || !window.Chart || !state.days.length) return;
+        if (state.monthlyChart) {
+            state.monthlyChart.destroy();
+            state.monthlyChart = null;
+        }
+
+        const fcCount = state.forecastCount || 14;
+        const labels = state.days.map(function (d) { return d.day_label + ' ' + d.weekday_short; });
+        const maxTemps = state.days.map(function (d) { return d.temp_max; });
+        const minTemps = state.days.map(function (d) { return d.temp_min; });
+        const precips = state.days.map(function (d) { return d.precip_sum; });
+        const winds = state.days.map(function (d) { return d.wind_max; });
+
+        const dashStatSegment = {
+            borderDash: function (ctx) {
+                return ctx.p1DataIndex >= fcCount ? [5, 4] : undefined;
+            },
+        };
+        const selectedPointRadius = function (ctx) {
+            return ctx.dataIndex === state.selectedIdx ? 6 : 2;
+        };
+
+        state.monthlyChart = new Chart(canvas.getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: 'Max °C',
+                        data: maxTemps,
+                        borderColor: '#f97316',
+                        backgroundColor: 'rgba(249, 115, 22, 0.14)',
+                        borderWidth: 2.5,
+                        tension: 0.3,
+                        segment: dashStatSegment,
+                        pointRadius: selectedPointRadius,
+                        pointBackgroundColor: function (ctx) {
+                            return ctx.dataIndex === state.selectedIdx ? '#ffffff' : '#f97316';
+                        },
+                        yAxisID: 'yTemp',
+                        order: 1,
+                    },
+                    {
+                        label: 'Min °C',
+                        data: minTemps,
+                        borderColor: '#60a5fa',
+                        backgroundColor: 'rgba(96, 165, 250, 0.10)',
+                        borderWidth: 2,
+                        tension: 0.3,
+                        segment: dashStatSegment,
+                        pointRadius: selectedPointRadius,
+                        pointBackgroundColor: function (ctx) {
+                            return ctx.dataIndex === state.selectedIdx ? '#ffffff' : '#60a5fa';
+                        },
+                        yAxisID: 'yTemp',
+                        order: 2,
+                    },
+                    {
+                        type: 'bar',
+                        label: 'Csapadék (mm)',
+                        data: precips,
+                        backgroundColor: state.days.map(function (d) {
+                            return d.source === 'statistical'
+                                ? 'rgba(56, 189, 248, 0.28)'
+                                : 'rgba(56, 189, 248, 0.55)';
+                        }),
+                        borderColor: '#38bdf8',
+                        borderWidth: 1,
+                        borderRadius: 3,
+                        yAxisID: 'yPrecip',
+                        order: 4,
+                    },
+                    {
+                        label: 'Max szél (km/h)',
+                        data: winds,
+                        borderColor: '#2dd4bf',
+                        backgroundColor: 'rgba(45, 212, 191, 0.08)',
+                        borderWidth: 1.8,
+                        tension: 0.3,
+                        segment: dashStatSegment,
+                        pointRadius: 1.5,
+                        yAxisID: 'yWind',
+                        order: 3,
+                    },
+                ],
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                onClick: function (evt, elements, chart) {
+                    const hits = chart.getElementsAtEventForMode(evt, 'index', { intersect: false }, true);
+                    if (hits && hits.length > 0) {
+                        selectDay(hits[0].index, false);
+                    }
+                },
+                plugins: {
+                    legend: {
+                        labels: { color: '#e2e8f0', boxWidth: 14, font: { size: 11 } },
+                    },
+                    tooltip: {
+                        callbacks: {
+                            title: function (items) {
+                                if (!items.length) return '';
+                                const d = state.days[items[0].dataIndex];
+                                return d ? (d.date + ' (' + d.weekday_full + ') — ' + d.source_label) : '';
+                            },
+                            label: function (ctx) {
+                                const v = ctx.parsed.y;
+                                if (v === null || v === undefined) return ctx.dataset.label + ': —';
+                                if (ctx.dataset.yAxisID === 'yTemp') return ctx.dataset.label + ': ' + v + ' °C';
+                                if (ctx.dataset.yAxisID === 'yPrecip') return 'Csapadék: ' + v + ' mm';
+                                return 'Max szél: ' + v + ' km/h';
+                            },
+                        },
+                    },
+                },
+                scales: {
+                    x: {
+                        ticks: {
+                            color: function (ctx) {
+                                const d = state.days[ctx.index];
+                                return (d && d.is_weekend) ? '#fbbf24' : '#94a3b8';
+                            },
+                            maxRotation: 45,
+                            autoSkip: true,
+                            maxTicksLimit: 15,
+                            font: { size: 10 },
+                        },
+                        grid: { color: 'rgba(148, 163, 184, 0.10)' },
+                    },
+                    yTemp: {
+                        type: 'linear',
+                        position: 'left',
+                        title: { display: true, text: '°C', color: '#f97316', font: { size: 11, weight: 'bold' } },
+                        ticks: { color: '#fdba74' },
+                        grid: { color: 'rgba(148, 163, 184, 0.12)' },
+                    },
+                    yPrecip: {
+                        type: 'linear',
+                        position: 'right',
+                        min: 0,
+                        suggestedMax: 10,
+                        title: { display: true, text: 'mm', color: '#38bdf8', font: { size: 11, weight: 'bold' } },
+                        ticks: { color: '#7dd3fc' },
+                        grid: { drawOnChartArea: false },
+                    },
+                    yWind: {
+                        type: 'linear',
+                        position: 'right',
+                        min: 0,
+                        suggestedMax: 45,
                         title: { display: true, text: 'km/h', color: '#2dd4bf', font: { size: 11, weight: 'bold' } },
                         ticks: { color: '#5eead4' },
                         grid: { drawOnChartArea: false },
@@ -657,6 +852,13 @@ document.addEventListener('DOMContentLoaded', function () {
         hideDropdown();
         loadForecast(null);
     });
+    
+    const retryBtn = document.getElementById('weatherModalRetryBtn');
+    if (retryBtn) {
+        retryBtn.addEventListener('click', function () {
+            loadForecast(state.lastParams || null);
+        });
+    }
 
     // Prev / Next Day buttons
     document.getElementById('wmPrevDayBtn').addEventListener('click', function () {

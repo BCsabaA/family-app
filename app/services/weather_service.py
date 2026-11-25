@@ -1,5 +1,10 @@
 """Service layer for Family Weather: Open-Meteo geocoding, current weather, 14d forecast + 14d 5-year climatology, DB cache, and history (v9.7.0)."""
 from __future__ import annotations
+import json
+import time
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
 
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
@@ -87,14 +92,38 @@ def map_wmo_code(code: int | None, is_day: bool = True) -> dict[str, str]:
     }
 
 
-def _fetch_json(url: str, timeout: int = 8) -> dict:
-    """Perform a lightweight GET request using stdlib urllib and decode JSON."""
-    req = Request(url, headers={"User-Agent": "family-app-weather/9.7.0"})
-    try:
-        with urlopen(req, timeout=timeout) as resp:
-            return json.loads(resp.read().decode("utf-8"))
-    except Exception as exc:
-        raise WeatherServiceError(f"Weather API unreachable: {exc}") from exc
+RETRYABLE_HTTP_CODES = {429, 500, 502, 503, 504}
+
+
+def _fetch_json(url: str, timeout: int = 8, retries: int = 3) -> dict:
+    """Perform a GET request with automatic retry/backoff on transient 5xx/429 errors."""
+    req = Request(
+        url,
+        headers={
+            "User-Agent": "family-app-weather/9.7.0",
+            "Accept": "application/json",
+        },
+    )
+    last_exc: Exception | None = None
+    for attempt in range(retries):
+        try:
+            with urlopen(req, timeout=timeout) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except HTTPError as exc:
+            last_exc = exc
+            if exc.code in RETRYABLE_HTTP_CODES and attempt < retries - 1:
+                time.sleep(0.8 * (attempt + 1))
+                continue
+            raise WeatherServiceError(f"Weather API unreachable: HTTP Error {exc.code}: {exc.reason}") from exc
+        except (URLError, TimeoutError, OSError) as exc:
+            last_exc = exc
+            if attempt < retries - 1:
+                time.sleep(0.8 * (attempt + 1))
+                continue
+            raise WeatherServiceError(f"Weather API unreachable: {exc}") from exc
+        except Exception as exc:
+            raise WeatherServiceError(f"Weather API unreachable: {exc}") from exc
+    raise WeatherServiceError(f"Weather API unreachable: {last_exc}")
 
 
 def _get_cached_payload(cache_key: str, allow_stale: bool = False) -> dict | None:
@@ -454,14 +483,19 @@ def _fetch_single_archive_year(lat: float, lon: float, start_d: date, end_d: dat
         return None
 
 
-def _build_statistical_14_days(lat: float, lon: float, start_date: date, num_years: int = 5) -> list[dict]:
-    """Build days 15–28 statistical hourly estimates by averaging the same calendar dates over the past 5 years."""
-    cache_key = f"climate14:{lat:.2f}:{lon:.2f}:{start_date.isoformat()}"
+def _build_statistical_14_days(
+    lat: float,
+    lon: float,
+    start_date: date,
+    num_years: int = 5,
+    num_days: int = 16,
+) -> list[dict]:
+    """Build days 15–30 statistical hourly estimates by averaging the same calendar dates over the past 5 years (v9.7.1)."""
+    cache_key = f"climate{num_days}:{lat:.2f}:{lon:.2f}:{start_date.isoformat()}"
     cached = _get_cached_payload(cache_key)
     if cached:
         return cached
 
-    end_date = start_date + timedelta(days=13)
     archive_cutoff = date.today() - timedelta(days=6)
 
     # Determine 5 historical year windows safely before ERA5 archive lag
@@ -469,14 +503,14 @@ def _build_statistical_14_days(lat: float, lon: float, start_date: date, num_yea
     shift = 1
     while len(windows) < num_years:
         h_start = _safe_shift_year(start_date, shift)
-        h_end = h_start + timedelta(days=13)
+        h_end = h_start + timedelta(days=num_days - 1)
         if h_end <= archive_cutoff:
             windows.append((h_start, h_end))
         shift += 1
 
-    # Fetch the 5 historical 14-day slices concurrently
+    # Fetch the 5 historical slices with gentle concurrency
     raw_years: list[dict] = []
-    with ThreadPoolExecutor(max_workers=num_years) as pool:
+    with ThreadPoolExecutor(max_workers=2) as pool:
         futures = [pool.submit(_fetch_single_archive_year, lat, lon, ws, we) for ws, we in windows]
         for fut in futures:
             res = fut.result()
@@ -493,7 +527,7 @@ def _build_statistical_14_days(lat: float, lon: float, start_date: date, num_yea
     days: list[dict] = []
     hours = [f"{h:02d}:00" for h in range(24)]
 
-    for day_idx in range(14):
+    for day_idx in range(num_days):
         d_obj = start_date + timedelta(days=day_idx)
         wd = d_obj.weekday()
         offset = day_idx * 24
@@ -580,7 +614,7 @@ def _build_statistical_14_days(lat: float, lon: float, start_date: date, num_yea
 
 
 def get_28_day_forecast(lat: float, lon: float, city_name: str) -> dict:
-    """Return full 4-week weather package: current + 14 numerical forecast days + 14 statistical days."""
+    """Return full 30-day weather package: current + 14 numerical forecast days + 16 statistical days (v9.7.1)."""
     current, forecast_days = _build_14_day_forecast(lat, lon, city_name)
     if forecast_days:
         last_fc_date = date.fromisoformat(forecast_days[-1]["date"])
@@ -588,7 +622,7 @@ def get_28_day_forecast(lat: float, lon: float, city_name: str) -> dict:
     else:
         stat_start = date.today() + timedelta(days=14)
 
-    statistical_days = _build_statistical_14_days(lat, lon, stat_start, num_years=5)
+    statistical_days = _build_statistical_14_days(lat, lon, stat_start, num_years=5, num_days=16)
     return {
         "current": current,
         "days": forecast_days + statistical_days,
