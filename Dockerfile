@@ -18,6 +18,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy project files
 COPY . .
 
+RUN pybabel compile -d app/translations
+
 # Pre-create persistent volume directories and assign ownership to non-root appuser
 RUN mkdir -p /app/data/notes /app/data/attachments /app/data/documents /app/instance/attachments /app/instance/documents && \
     chmod +x /app/docker-entrypoint.sh && \

@@ -6,6 +6,13 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [9.8.0] - 2026-11-26
+### Added
+- Integrated `Flask-Babel` (`en` default + `hu` optional) with per-user `language` preference (`core_users.language`), idempotent schema upgrade in `app/cli.py`, `babel.cfg`, compiled Hungarian catalog (`app/translations/hu/LC_MESSAGES/messages.po`), and automatic `pybabel compile` in `Dockerfile`.
+- Added **Interface Language** selector to User Preferences (`/settings`) and localized the global taskbar, Start Menu, submenus, global modals, Login page, and Settings page.
+- Standardized the Family Weather service & 30-day modal (`app/services/weather_service.py`, `app/templates/components/_weather_modal.html`) to clean English source strings with on-read localization so a single `WeatherCache` entry serves both English and Hungarian users seamlessly.
+- Added integration test suite (`tests/test_v980_i18n_babel.py`).
+
 ## [9.7.1] - 2026-11-25
 ### Added
 - Extended the Family Weather statistical horizon from 14 to 16 days for a full **30-day** forecast (`14` numerical + `16` 5-year climatology days) in `app/services/weather_service.py`.

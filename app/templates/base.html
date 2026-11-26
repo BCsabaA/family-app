@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 {% set active_theme = current_user.desktop_theme if current_user.is_authenticated and current_user.desktop_theme else 'default-dark' %}
-<html lang="en" data-bs-theme="{{ 'light' if active_theme == 'clean-light' else 'dark' }}">
+<html lang="{{ current_locale or 'en' }}" data-bs-theme="{{ 'light' if active_theme == 'clean-light' else 'dark' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -140,9 +140,9 @@
                 <div class="dropup">
                     <button class="btn btn-sm btn-primary d-flex align-items-center gap-2 px-3 py-1 rounded-pill fw-semibold shadow-sm" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                         <i class="bi bi-grid-fill"></i>
-                        <span>Start</span>
+                        <span>{{ _('Start') }}</span>
                     </button>
-                    <!-- Compact Two-column Start Menu Panel (flex-nowrap prevents mobile wrapping under Sign Out) -->
+                    <!-- Compact Two-column Start Menu Panel -->
                     <div class="dropdown-menu dropdown-menu-dark shadow-lg border-secondary p-3 mb-2" style="width: 340px; max-width: 94vw; border-radius: 1rem;">
                         <div class="d-flex flex-nowrap align-items-stretch">
                             <!-- Left Column: User, Version, System Navigation & Quick Modals -->
@@ -158,50 +158,50 @@
                                                 <small class="opacity-75 text-truncate d-block" style="font-size: 0.7rem;">@{{ current_user.username }}</small>
                                             </div>
                                         </div>
-                                        <span class="badge bg-warning text-dark fw-bold flex-shrink-0" style="font-size: 0.65rem;">v{{ config.get('APP_VERSION', '8.2.0') }}</span>
+                                        <span class="badge bg-warning text-dark fw-bold flex-shrink-0" style="font-size: 0.65rem;">v{{ config.get('APP_VERSION', '9.8.0') }}</span>
                                     </div>
                                     <ul class="list-unstyled mb-0 d-flex flex-column gap-1">
                                         <li>
                                             <a class="dropdown-item py-1 px-2 rounded-2 d-flex align-items-center gap-2 small" href="{{ url_for('desktop.index') }}">
-                                                <i class="bi bi-window-desktop text-primary"></i> Desktop
+                                                <i class="bi bi-window-desktop text-primary"></i> {{ _('Desktop') }}
                                             </a>
                                         </li>
                                         <li>
                                             <a class="dropdown-item py-1 px-2 rounded-2 d-flex align-items-center gap-2 small" href="{{ url_for('desktop.inbox_review') }}">
-                                                <i class="bi bi-inbox-fill text-warning"></i> Inbox / Review
+                                                <i class="bi bi-inbox-fill text-warning"></i> {{ _('Inbox / Review') }}
                                             </a>
                                         </li>
                                         <li>
                                             <a class="dropdown-item py-1 px-2 rounded-2 d-flex align-items-center gap-2 small" href="{{ url_for('auth.user_settings') }}">
-                                                <i class="bi bi-sliders text-success"></i> My Preferences
+                                                <i class="bi bi-sliders text-success"></i> {{ _('My Preferences') }}
                                             </a>
                                         </li>
                                         <li>
                                             <a class="dropdown-item py-1 px-2 rounded-2 d-flex align-items-center gap-2 small" href="{{ url_for('master_data.index') }}">
-                                                <i class="bi bi-database-fill-gear text-info"></i> Master Data
+                                                <i class="bi bi-database-fill-gear text-info"></i> {{ _('Master Data') }}
                                             </a>
                                         </li>
                                         {% if current_user.is_admin %}
                                         <li>
                                             <a class="dropdown-item py-1 px-2 rounded-2 d-flex align-items-center gap-2 small" href="{{ url_for('admin.index') }}">
-                                                <i class="bi bi-shield-lock-fill text-warning"></i> Admin Settings
+                                                <i class="bi bi-shield-lock-fill text-warning"></i> {{ _('Admin Settings') }}
                                             </a>
                                         </li>
                                         {% endif %}
                                         <li>
                                             <a class="dropdown-item py-1 px-2 rounded-2 d-flex align-items-center gap-2 small" href="{{ url_for('docs.index') }}">
-                                                <i class="bi bi-book-half text-info"></i> Documentation
+                                                <i class="bi bi-book-half text-info"></i> {{ _('Documentation') }}
                                             </a>
                                         </li>
                                         <li><hr class="dropdown-divider border-secondary my-1"></li>
                                         <li>
                                             <button type="button" class="dropdown-item py-1 px-2 rounded-2 d-flex align-items-center gap-2 small text-info" data-bs-toggle="modal" data-bs-target="#addBookmarkModal">
-                                                <i class="bi bi-bookmark-plus-fill"></i> Add Bookmark
+                                                <i class="bi bi-bookmark-plus-fill"></i> {{ _('Add Bookmark') }}
                                             </button>
                                         </li>
                                         <li>
                                             <button type="button" class="dropdown-item py-1 px-2 rounded-2 d-flex align-items-center gap-2 small text-warning" data-bs-toggle="modal" data-bs-target="#themeModal">
-                                                <i class="bi bi-palette-fill"></i> Theme Settings
+                                                <i class="bi bi-palette-fill"></i> {{ _('Theme Settings') }}
                                             </button>
                                         </li>
                                     </ul>
@@ -210,7 +210,7 @@
                                     <form method="POST" action="{{ url_for('auth.logout') }}" class="m-0">
                                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                         <button type="submit" class="btn btn-sm btn-danger d-flex align-items-center gap-1 w-100 justify-content-center">
-                                            <i class="bi bi-power"></i> Sign Out
+                                            <i class="bi bi-power"></i> {{ _('Sign Out') }}
                                         </button>
                                     </form>
                                 </div>
@@ -226,11 +226,11 @@
                                 <div class="d-flex flex-wrap gap-2 justify-content-start align-content-start" style="width: 132px; max-height: 310px; overflow-y: auto;">
                                     {% for app in taskbar_apps %}
                                     {% set is_active_app = (app.target_url == request.path or (app.target_url != '/' and request.path.startswith(app.target_url))) %}
-                                    <a href="{{ app.target_url }}" 
-                                       class="btn btn-sm d-inline-flex align-items-center justify-content-center p-0 rounded-3 position-relative text-decoration-none {% if is_active_app %}border border-light bg-light bg-opacity-25 shadow-sm{% else %}border border-transparent{% endif %}" 
+                                    <a href="{{ app.target_url }}"
+                                       class="btn btn-sm d-inline-flex align-items-center justify-content-center p-0 rounded-3 position-relative text-decoration-none {% if is_active_app %}border border-light bg-light bg-opacity-25 shadow-sm{% else %}border border-transparent{% endif %}"
                                        style="width: 38px; height: 38px;"
-                                       title="{{ app.name }}">
-                                        <span class="rounded-3 d-inline-flex align-items-center justify-content-center text-white shadow-sm" 
+                                       title="{{ _(app.name) }}">
+                                        <span class="rounded-3 d-inline-flex align-items-center justify-content-center text-white shadow-sm"
                                               style="width: 32px; height: 32px; background-color: {{ app.icon_color or '#0d6efd' }}; font-size: 1.1rem;">
                                             <i class="bi {{ app.icon_class }}"></i>
                                         </span>
@@ -247,13 +247,12 @@
                     </div>
                 </div>
 
-
                 <!-- Desktop Shortcut Button -->
-                <a href="{{ url_for('desktop.index') }}" class="btn btn-sm {% if request.endpoint == 'desktop.index' %}btn-secondary{% else %}btn-outline-secondary text-light{% endif %} px-2 py-1 rounded-3" title="Show Desktop">
+                <a href="{{ url_for('desktop.index') }}" class="btn btn-sm {% if request.endpoint == 'desktop.index' %}btn-secondary{% else %}btn-outline-secondary text-light{% endif %} px-2 py-1 rounded-3" title="{{ _('Show Desktop') }}">
                     <i class="bi bi-display"></i>
                 </a>
 
-                <!-- Active Application Subpages Dropup Menu (v7.5.0) -->
+                <!-- Active Application Subpages Dropup Menu -->
                 {% if active_app_nav %}
                 <div class="dropup">
                     <button class="btn btn-sm btn-outline-light d-flex align-items-center gap-2 px-3 py-1 rounded-pill fw-semibold shadow-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -264,7 +263,7 @@
                     </button>
                     <ul class="dropdown-menu dropdown-menu-dark shadow-lg border-secondary p-2 mb-2" style="min-width: 230px; border-radius: 0.85rem;">
                         <li class="px-2 py-1 small fw-bold text-uppercase opacity-50 border-bottom border-secondary mb-1">
-                            {{ active_app_nav.name }} Pages
+                            {{ active_app_nav.name }} {{ _('Pages') }}
                         </li>
                         {% for link_label, link_url, link_icon in active_app_nav.links %}
                         <li>
@@ -278,51 +277,50 @@
                 </div>
                 {% endif %}
             </div>
-        
-                <!-- Right Side: Weather Button + Clock (v9.7.0) -->
-                <div class="d-flex align-items-center gap-2 text-light small pe-1">
-                    <button type="button"
-                            id="taskbarWeatherBtn"
-                            class="btn btn-sm d-inline-flex align-items-center gap-1 px-2 py-1 rounded-3 bg-dark border border-secondary text-light"
-                            data-bs-toggle="modal"
-                            data-bs-target="#weatherForecastModal"
-                            title="Időjárás előrejelzés (4 hét)">
-                        <i id="taskbarWeatherIcon" class="bi bi-cloud-sun text-warning"></i>
-                        <span id="taskbarWeatherTemp" class="fw-semibold" style="font-variant-numeric: tabular-nums;">--°C</span>
-                        <span id="taskbarWeatherCity" class="small opacity-75 text-truncate" style="max-width: 90px;">{{ current_user.weather_city or 'Budapest' }}</span>
-                    </button>
-                    <a href="{{ url_for('calendar.index') }}"
-                       id="taskbarClock"
-                       class="fw-semibold px-2 py-1 rounded-3 bg-dark border border-secondary text-light text-decoration-none"
-                       style="font-variant-numeric: tabular-nums;"
-                       title="Open Family Calendar">--:--</a>
-                </div>
 
+            <!-- Right Side: Weather Button + Clock -->
+            <div class="d-flex align-items-center gap-2 text-light small pe-1">
+                <button type="button"
+                        id="taskbarWeatherBtn"
+                        class="btn btn-sm d-inline-flex align-items-center gap-1 px-2 py-1 rounded-3 bg-dark border border-secondary text-light"
+                        data-bs-toggle="modal"
+                        data-bs-target="#weatherForecastModal"
+                        title="{{ _('Weather Forecast (30 Days)') }}">
+                    <i id="taskbarWeatherIcon" class="bi bi-cloud-sun text-warning"></i>
+                    <span id="taskbarWeatherTemp" class="fw-semibold" style="font-variant-numeric: tabular-nums;">--°C</span>
+                    <span id="taskbarWeatherCity" class="small opacity-75 text-truncate" style="max-width: 90px;">{{ current_user.weather_city or 'Budapest' }}</span>
+                </button>
+                <a href="{{ url_for('calendar.index') }}"
+                   id="taskbarClock"
+                   class="fw-semibold px-2 py-1 rounded-3 bg-dark border border-secondary text-light text-decoration-none"
+                   style="font-variant-numeric: tabular-nums;"
+                   title="{{ _('Open Family Calendar') }}">--:--</a>
+            </div>
         </div>
     </nav>
 
-    <!-- Global Add Personal Bookmark Modal (accessible from Start Menu on any page) -->
+    <!-- Global Add Personal Bookmark Modal -->
     <div class="modal fade" id="addBookmarkModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content glass-panel border-secondary">
                 <div class="modal-header border-secondary">
-                    <h5 class="modal-title"><i class="bi bi-bookmark-plus me-2 text-info"></i>Add Personal Bookmark</h5>
+                    <h5 class="modal-title"><i class="bi bi-bookmark-plus me-2 text-info"></i>{{ _('Add Personal Bookmark') }}</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <form method="POST" action="{{ url_for('desktop.add_bookmark') }}">
                     <div class="modal-body">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <div class="mb-3">
-                            <label class="form-label small">Shortcut Title</label>
+                            <label class="form-label small">{{ _('Shortcut Title') }}</label>
                             <input type="text" class="form-control" name="name" placeholder="e.g. Index.hu or Home Server" required maxlength="120">
                         </div>
                         <div class="mb-3">
-                            <label class="form-label small">Target URL</label>
+                            <label class="form-label small">{{ _('Target URL') }}</label>
                             <input type="text" class="form-control" name="target_url" placeholder="https://index.hu" required>
                         </div>
                         <div class="row g-2">
                             <div class="col-8">
-                                <label class="form-label small">Bootstrap Icon</label>
+                                <label class="form-label small">{{ _('Bootstrap Icon') }}</label>
                                 <select class="form-select" name="icon_class">
                                     {% for icon_val, icon_label in popular_icons %}
                                     <option value="{{ icon_val }}">{{ icon_label }} ({{ icon_val }})</option>
@@ -330,32 +328,32 @@
                                 </select>
                             </div>
                             <div class="col-4">
-                                <label class="form-label small">Icon Color</label>
+                                <label class="form-label small">{{ _('Icon Color') }}</label>
                                 <input type="color" class="form-control form-control-color w-100" name="icon_color" value="#0d6efd">
                             </div>
                         </div>
                     </div>
                     <div class="modal-footer border-secondary">
-                        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-sm btn-primary">Add to Desktop</button>
+                        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                        <button type="submit" class="btn btn-sm btn-primary">{{ _('Add to Desktop') }}</button>
                     </div>
                 </form>
             </div>
         </div>
     </div>
 
-    <!-- Global Desktop Theme Modal (accessible from Start Menu on any page) -->
+    <!-- Global Desktop Theme Modal -->
     <div class="modal fade" id="themeModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content glass-panel border-secondary">
                 <div class="modal-header border-secondary">
-                    <h5 class="modal-title"><i class="bi bi-palette me-2 text-warning"></i>Desktop Personalization</h5>
+                    <h5 class="modal-title"><i class="bi bi-palette me-2 text-warning"></i>{{ _('Desktop Personalization') }}</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <form method="POST" action="{{ url_for('desktop.update_theme') }}">
                     <div class="modal-body">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <label class="form-label small">Select Desktop Theme / Wallpaper</label>
+                        <label class="form-label small">{{ _('Select Desktop Theme / Wallpaper') }}</label>
                         <select class="form-select" name="desktop_theme">
                             {% for theme_key, theme_label in available_themes.items() %}
                             <option value="{{ theme_key }}" {% if current_user.desktop_theme == theme_key %}selected{% endif %}>
@@ -365,8 +363,8 @@
                         </select>
                     </div>
                     <div class="modal-footer border-secondary">
-                        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-sm btn-primary">Apply Theme</button>
+                        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                        <button type="submit" class="btn btn-sm btn-primary">{{ _('Apply Theme') }}</button>
                     </div>
                 </form>
             </div>
@@ -453,7 +451,7 @@
             toggleBtn.setAttribute('data-filter-total', String(totalCount));
             toggleBtn.innerHTML =
                 '<i class="bi bi-funnel-fill"></i>' +
-                '<span>Filters</span>' +
+                '<span>' + {{ _('Filters')|tojson }} + '</span>' +
                 '<span class="badge ' + (activeCount > 0 ? 'bg-dark text-warning' : 'bg-secondary text-light') + ' rounded-pill">' +
                 activeCount + ' / ' + totalCount +
                 '</span>' +

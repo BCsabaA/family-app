@@ -1,16 +1,14 @@
-"""Service layer for Family Weather: Open-Meteo geocoding, current weather, 14d forecast + 14d 5-year climatology, DB cache, and history (v9.7.0)."""
+"""Service layer for Family Weather: Open-Meteo geocoding, current weather, 14d forecast + 16d 5-year climatology, DB cache, history & i18n (v9.8.0)."""
 from __future__ import annotations
+
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, datetime, timedelta, timezone
 import json
 import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
-
-from concurrent.futures import ThreadPoolExecutor
-from datetime import date, datetime, timedelta, timezone
-import json
-from urllib.parse import urlencode
-from urllib.request import Request, urlopen
+from flask_babel import get_locale, gettext as _
 from app.extensions import db
 from app.models.weather import WeatherCache, WeatherSearchHistory
 
@@ -26,73 +24,117 @@ CURRENT_TTL_MINUTES = 25
 FORECAST_TTL_HOURS = 3
 CLIMATE_TTL_DAYS = 7
 
-WEEKDAYS_HU_SHORT = ["H", "K", "Sze", "Cs", "P", "Szo", "V"]
-WEEKDAYS_HU_FULL = ["Hétfő", "Kedd", "Szerda", "Csütörtök", "Péntek", "Szombat", "Vasárnap"]
+RETRYABLE_HTTP_CODES = {429, 500, 502, 503, 504}
 
 
 class WeatherServiceError(Exception):
     """Raised when external weather data cannot be retrieved."""
 
 
+def _weekday_names(weekday_idx: int) -> tuple[str, str]:
+    """Return localized (short, full) weekday labels for 0=Mon..6=Sun."""
+    shorts = [_("Mon"), _("Tue"), _("Wed"), _("Thu"), _("Fri"), _("Sat"), _("Sun")]
+    fulls = [
+        _("Monday"),
+        _("Tuesday"),
+        _("Wednesday"),
+        _("Thursday"),
+        _("Friday"),
+        _("Saturday"),
+        _("Sunday"),
+    ]
+    idx = int(weekday_idx) % 7
+    return str(shorts[idx]), str(fulls[idx])
+
+
 def map_wmo_code(code: int | None, is_day: bool = True) -> dict[str, str]:
-    """Map WMO weather code to Bootstrap Icon class, color, and Hungarian condition label."""
+    """Map WMO weather code to Bootstrap Icon class, color, and localized condition label."""
     c = int(code) if code is not None else 0
     if c == 0:
         return {
             "icon_class": "bi-sun-fill" if is_day else "bi-moon-stars-fill",
             "icon_color": "#facc15" if is_day else "#93c5fd",
-            "label": "Derült",
+            "label": str(_("Clear")),
         }
     if c in (1, 2):
         return {
             "icon_class": "bi-cloud-sun-fill" if is_day else "bi-cloud-moon-fill",
             "icon_color": "#fbbf24" if is_day else "#93c5fd",
-            "label": "Részben felhős",
+            "label": str(_("Partly cloudy")),
         }
     if c == 3:
         return {
             "icon_class": "bi-clouds-fill",
             "icon_color": "#94a3b8",
-            "label": "Borult",
+            "label": str(_("Overcast")),
         }
     if c in (45, 48):
         return {
             "icon_class": "bi-cloud-fog2-fill",
             "icon_color": "#cbd5e1",
-            "label": "Ködös",
+            "label": str(_("Foggy")),
         }
     if c in (51, 53, 55, 56, 57):
         return {
             "icon_class": "bi-cloud-drizzle-fill",
             "icon_color": "#38bdf8",
-            "label": "Szitálás",
+            "label": str(_("Drizzle")),
         }
     if c in (61, 63, 65, 66, 67, 80, 81, 82):
         return {
             "icon_class": "bi-cloud-rain-heavy-fill",
             "icon_color": "#0ea5e9",
-            "label": "Eső",
+            "label": str(_("Rain")),
         }
     if c in (71, 73, 75, 77, 85, 86):
         return {
             "icon_class": "bi-cloud-snow-fill",
             "icon_color": "#e0f2fe",
-            "label": "Havazás",
+            "label": str(_("Snow")),
         }
     if c in (95, 96, 99):
         return {
             "icon_class": "bi-cloud-lightning-rain-fill",
             "icon_color": "#f97316",
-            "label": "Zivatar",
+            "label": str(_("Thunderstorm")),
         }
     return {
         "icon_class": "bi-cloud-fill",
         "icon_color": "#94a3b8",
-        "label": "Változó",
+        "label": str(_("Variable")),
     }
 
 
-RETRYABLE_HTTP_CODES = {429, 500, 502, 503, 504}
+def _localize_current(cur: dict, city_name: str) -> dict:
+    """Return a shallow copy of a cached current-weather dict localized for the active Babel locale."""
+    out = dict(cur)
+    out["city"] = city_name
+    meta = map_wmo_code(out.get("weather_code", 0), is_day=bool(out.get("is_day", True)))
+    out["icon_class"] = meta["icon_class"]
+    out["icon_color"] = meta["icon_color"]
+    out["condition_label"] = meta["label"]
+    return out
+
+
+def _localize_day(day: dict) -> dict:
+    """Return a shallow copy of a cached day dict localized for the active Babel locale."""
+    out = dict(day)
+    wd_short, wd_full = _weekday_names(out.get("weekday_idx", 0))
+    out["weekday_short"] = wd_short
+    out["weekday_full"] = wd_full
+    meta = map_wmo_code(out.get("weather_code", 0), is_day=True)
+    out["icon_class"] = meta["icon_class"]
+    out["icon_color"] = meta["icon_color"]
+    out["condition_label"] = meta["label"]
+    if out.get("source") == "statistical":
+        years = int(out.get("sample_years") or 5)
+        rainy = int(out.get("rainy_years") or 0)
+        out["source_label"] = str(
+            _("%(years)d-year average (rain in %(rainy)d/%(years)d yrs)", years=years, rainy=rainy)
+        )
+    else:
+        out["source_label"] = str(_("Numerical forecast"))
+    return out
 
 
 def _fetch_json(url: str, timeout: int = 8, retries: int = 3) -> dict:
@@ -100,7 +142,7 @@ def _fetch_json(url: str, timeout: int = 8, retries: int = 3) -> dict:
     req = Request(
         url,
         headers={
-            "User-Agent": "family-app-weather/9.7.0",
+            "User-Agent": "family-app-weather/9.8.0",
             "Accept": "application/json",
         },
     )
@@ -126,7 +168,7 @@ def _fetch_json(url: str, timeout: int = 8, retries: int = 3) -> dict:
     raise WeatherServiceError(f"Weather API unreachable: {last_exc}")
 
 
-def _get_cached_payload(cache_key: str, allow_stale: bool = False) -> dict | None:
+def _get_cached_payload(cache_key: str, allow_stale: bool = False) -> dict | list | None:
     """Read JSON payload from WeatherCache if present and (unless allow_stale) unexpired."""
     row = db.session.get(WeatherCache, cache_key)
     if not row:
@@ -143,7 +185,7 @@ def _get_cached_payload(cache_key: str, allow_stale: bool = False) -> dict | Non
         return None
 
 
-def _save_cached_payload(cache_key: str, payload: dict, ttl: timedelta) -> None:
+def _save_cached_payload(cache_key: str, payload: dict | list, ttl: timedelta) -> None:
     """Upsert JSON payload into WeatherCache."""
     now = datetime.now(timezone.utc)
     exp = now + ttl
@@ -166,11 +208,15 @@ def _save_cached_payload(cache_key: str, payload: dict, ttl: timedelta) -> None:
 
 
 def search_cities(query: str, count: int = 8) -> list[dict]:
-    """Search cities by name via Open-Meteo Geocoding API (Hungarian language preference)."""
+    """Search cities by name via Open-Meteo Geocoding API using the active user locale."""
     q = (query or "").strip()
     if len(q) < 2:
         return []
-    params = urlencode({"name": q, "count": count, "language": "hu", "format": "json"})
+    try:
+        lang = str(get_locale())[:2]
+    except Exception:
+        lang = "en"
+    params = urlencode({"name": q, "count": count, "language": lang, "format": "json"})
     data = _fetch_json(f"{GEOCODE_URL}?{params}", timeout=6)
     results = []
     for item in data.get("results") or []:
@@ -264,7 +310,6 @@ def record_search_history(
         db.session.add(entry)
     db.session.flush()
 
-    # Keep only the most recent `max_entries` per user
     all_rows = db.session.scalars(
         db.select(WeatherSearchHistory)
         .filter_by(user_id=user_id)
@@ -316,12 +361,11 @@ def _parse_current_block(raw_current: dict, city: str, lat: float, lon: float) -
 
 
 def get_current_weather(lat: float, lon: float, city_name: str) -> dict:
-    """Return current weather for `(lat, lon)` using a 25-minute DB cache."""
+    """Return localized current weather for `(lat, lon)` using a 25-minute DB cache."""
     cache_key = f"current:{lat:.2f}:{lon:.2f}"
     cached = _get_cached_payload(cache_key)
     if cached:
-        cached["city"] = city_name
-        return cached
+        return _localize_current(cached, city_name)
 
     params = urlencode(
         {
@@ -335,13 +379,13 @@ def get_current_weather(lat: float, lon: float, city_name: str) -> dict:
         data = _fetch_json(f"{FORECAST_URL}?{params}", timeout=6)
         parsed = _parse_current_block(data.get("current") or {}, city_name, lat, lon)
         _save_cached_payload(cache_key, parsed, timedelta(minutes=CURRENT_TTL_MINUTES))
-        return parsed
+        return _localize_current(parsed, city_name)
     except WeatherServiceError:
         stale = _get_cached_payload(cache_key, allow_stale=True)
         if stale:
-            stale["city"] = city_name
-            stale["stale"] = True
-            return stale
+            out = _localize_current(stale, city_name)
+            out["stale"] = True
+            return out
         raise
 
 
@@ -350,9 +394,7 @@ def _build_14_day_forecast(lat: float, lon: float, city_name: str) -> tuple[dict
     cache_key = f"forecast14:{lat:.2f}:{lon:.2f}"
     cached = _get_cached_payload(cache_key)
     if cached:
-        cur = dict(cached["current"])
-        cur["city"] = city_name
-        return cur, cached["days"]
+        return _localize_current(cached["current"], city_name), [_localize_day(d) for d in cached["days"]]
 
     params = urlencode(
         {
@@ -370,9 +412,7 @@ def _build_14_day_forecast(lat: float, lon: float, city_name: str) -> tuple[dict
     except WeatherServiceError:
         stale = _get_cached_payload(cache_key, allow_stale=True)
         if stale:
-            cur = dict(stale["current"])
-            cur["city"] = city_name
-            return cur, stale["days"]
+            return _localize_current(stale["current"], city_name), [_localize_day(d) for d in stale["days"]]
         raise
 
     current = _parse_current_block(data.get("current") or {}, city_name, lat, lon)
@@ -400,6 +440,7 @@ def _build_14_day_forecast(lat: float, lon: float, city_name: str) -> tuple[dict
         wd = d_obj.weekday()
         w_code = d_codes[idx] if idx < len(d_codes) else 0
         meta = map_wmo_code(w_code, is_day=True)
+        wd_short, wd_full = _weekday_names(wd)
 
         start_h = idx * 24
         end_h = start_h + 24
@@ -408,7 +449,6 @@ def _build_14_day_forecast(lat: float, lon: float, city_name: str) -> tuple[dict
         p_slice = [round(float(v), 2) if v is not None else 0.0 for v in h_precips[start_h:end_h]]
         w_slice = [round(float(v), 1) if v is not None else 0.0 for v in h_winds[start_h:end_h]]
 
-        # Pad to 24 if API returned fewer trailing hours
         while len(t_slice) < 24:
             t_slice.append(None)
         while len(p_slice) < 24:
@@ -424,11 +464,11 @@ def _build_14_day_forecast(lat: float, lon: float, city_name: str) -> tuple[dict
                 "date": d_str,
                 "day_label": d_obj.strftime("%m.%d."),
                 "weekday_idx": wd,
-                "weekday_short": WEEKDAYS_HU_SHORT[wd],
-                "weekday_full": WEEKDAYS_HU_FULL[wd],
+                "weekday_short": wd_short,
+                "weekday_full": wd_full,
                 "is_weekend": wd >= 5,
                 "source": "forecast",
-                "source_label": "Numerikus előrejelzés",
+                "source_label": str(_("Numerical forecast")),
                 "weather_code": int(w_code) if w_code is not None else 0,
                 "icon_class": meta["icon_class"],
                 "icon_color": meta["icon_color"],
@@ -453,9 +493,8 @@ def _build_14_day_forecast(lat: float, lon: float, city_name: str) -> tuple[dict
         )
 
     _save_cached_payload(cache_key, {"current": current, "days": days}, timedelta(hours=FORECAST_TTL_HOURS))
-    # Also refresh the current weather cache so the taskbar stays in sync
     _save_cached_payload(f"current:{lat:.2f}:{lon:.2f}", current, timedelta(minutes=CURRENT_TTL_MINUTES))
-    return current, days
+    return _localize_current(current, city_name), [_localize_day(d) for d in days]
 
 
 def _safe_shift_year(d: date, years_back: int) -> date:
@@ -490,15 +529,14 @@ def _build_statistical_14_days(
     num_years: int = 5,
     num_days: int = 16,
 ) -> list[dict]:
-    """Build days 15–30 statistical hourly estimates by averaging the same calendar dates over the past 5 years (v9.7.1)."""
+    """Build days 15–30 statistical hourly estimates by averaging the same calendar dates over the past 5 years."""
     cache_key = f"climate{num_days}:{lat:.2f}:{lon:.2f}:{start_date.isoformat()}"
     cached = _get_cached_payload(cache_key)
     if cached:
-        return cached
+        return [_localize_day(d) for d in cached]
 
     archive_cutoff = date.today() - timedelta(days=6)
 
-    # Determine 5 historical year windows safely before ERA5 archive lag
     windows: list[tuple[date, date]] = []
     shift = 1
     while len(windows) < num_years:
@@ -508,7 +546,6 @@ def _build_statistical_14_days(
             windows.append((h_start, h_end))
         shift += 1
 
-    # Fetch the 5 historical slices with gentle concurrency
     raw_years: list[dict] = []
     with ThreadPoolExecutor(max_workers=2) as pool:
         futures = [pool.submit(_fetch_single_archive_year, lat, lon, ws, we) for ws, we in windows]
@@ -520,7 +557,7 @@ def _build_statistical_14_days(
     if not raw_years:
         stale = _get_cached_payload(cache_key, allow_stale=True)
         if stale:
-            return stale
+            return [_localize_day(d) for d in stale]
         return []
 
     sample_count = len(raw_years)
@@ -553,7 +590,6 @@ def _build_statistical_14_days(
             avg_precip.append(round(sum(p_vals) / len(p_vals), 2) if p_vals else 0.0)
             avg_wind.append(round(sum(w_vals) / len(w_vals), 1) if w_vals else 0.0)
 
-        # Count how many of the sampled years had noticeable rain (>= 0.5 mm) on this calendar day
         rainy_years = 0
         for yr_h in raw_years:
             ps = yr_h.get("precipitation") or []
@@ -567,7 +603,6 @@ def _build_statistical_14_days(
         p_sum = round(sum(avg_precip), 1)
         w_max = round(max(avg_wind), 1) if avg_wind else 0.0
 
-        # Pick a representative WMO icon for the statistical day
         if p_sum >= 1.5 or rainy_years >= max(3, (sample_count + 1) // 2):
             rep_code = 73 if (t_max is not None and t_max <= 1.5) else 61
         elif rainy_years >= 2 or p_sum >= 0.4:
@@ -576,16 +611,19 @@ def _build_statistical_14_days(
             rep_code = 1
 
         meta = map_wmo_code(rep_code, is_day=True)
+        wd_short, wd_full = _weekday_names(wd)
         days.append(
             {
                 "date": d_obj.isoformat(),
                 "day_label": d_obj.strftime("%m.%d."),
                 "weekday_idx": wd,
-                "weekday_short": WEEKDAYS_HU_SHORT[wd],
-                "weekday_full": WEEKDAYS_HU_FULL[wd],
+                "weekday_short": wd_short,
+                "weekday_full": wd_full,
                 "is_weekend": wd >= 5,
                 "source": "statistical",
-                "source_label": f"{sample_count} éves átlag ({rainy_years}/{sample_count} évben csapadékos)",
+                "source_label": str(
+                    _("%(years)d-year average (rain in %(rainy)d/%(years)d yrs)", years=sample_count, rainy=rainy_years)
+                ),
                 "weather_code": rep_code,
                 "icon_class": meta["icon_class"],
                 "icon_color": meta["icon_color"],
@@ -610,11 +648,11 @@ def _build_statistical_14_days(
         )
 
     _save_cached_payload(cache_key, days, timedelta(days=CLIMATE_TTL_DAYS))
-    return days
+    return [_localize_day(d) for d in days]
 
 
 def get_28_day_forecast(lat: float, lon: float, city_name: str) -> dict:
-    """Return full 30-day weather package: current + 14 numerical forecast days + 16 statistical days (v9.7.1)."""
+    """Return full 30-day localized weather package: current + 14 numerical forecast days + 16 statistical days."""
     current, forecast_days = _build_14_day_forecast(lat, lon, city_name)
     if forecast_days:
         last_fc_date = date.fromisoformat(forecast_days[-1]["date"])

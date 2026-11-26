@@ -11,8 +11,11 @@ class Config:
     """Base configuration."""
 
     APP_NAME = "family-app"
-    APP_VERSION = "9.7.1"
+    APP_VERSION = "9.8.0"
     EXPIRY_ALERT_DAYS = int(os.getenv("EXPIRY_ALERT_DAYS", "14"))
+    BABEL_DEFAULT_LOCALE = "en"
+    BABEL_SUPPORTED_LOCALES = ["en", "hu"]
+    BABEL_TRANSLATION_DIRECTORIES = str(BASE_DIR / "app" / "translations")
     SECRET_KEY = os.getenv("SECRET_KEY", "dev-insecure-secret-key-change-me")
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_DATABASE_URI = os.getenv(

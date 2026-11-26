@@ -65,6 +65,7 @@ class User(UserMixin, db.Model):
     weather_city = db.Column(db.String(120), nullable=True, default="Budapest")
     weather_lat = db.Column(db.Float, nullable=True, default=47.4979)
     weather_lon = db.Column(db.Float, nullable=True, default=19.0402)
+    language = db.Column(db.String(8), nullable=False, default="en")
 
 
     quick_task_pending = db.Column(db.Boolean, default=False, nullable=False)

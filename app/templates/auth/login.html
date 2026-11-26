@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Sign In — family-app{% endblock %}
+{% block title %}{{ _('Sign In') }} — family-app{% endblock %}
 
 {% block content %}
 <div class="container d-flex flex-grow-1 align-items-center justify-content-center py-5">
@@ -11,14 +11,14 @@
                     <i class="bi bi-grid-1x2-fill fs-2"></i>
                 </div>
                 <h1 class="h4 fw-bold mb-1">family-app</h1>
-                <p class="text-secondary small mb-0">Sign in to your Web OS workspace</p>
+                <p class="text-secondary small mb-0">{{ _('Sign in to your Web OS workspace') }}</p>
             </div>
 
             <form method="POST" action="{{ url_for('auth.login', next=request.args.get('next')) }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
                 <div class="mb-3">
-                    <label for="username" class="form-label small text-secondary">Username</label>
+                    <label for="username" class="form-label small text-secondary">{{ _('Username') }}</label>
                     <div class="input-group">
                         <span class="input-group-text bg-dark border-secondary text-secondary">
                             <i class="bi bi-person"></i>
@@ -28,7 +28,7 @@
                 </div>
 
                 <div class="mb-3">
-                    <label for="password" class="form-label small text-secondary">Password</label>
+                    <label for="password" class="form-label small text-secondary">{{ _('Password') }}</label>
                     <div class="input-group">
                         <span class="input-group-text bg-dark border-secondary text-secondary">
                             <i class="bi bi-lock"></i>
@@ -40,12 +40,12 @@
                 <div class="form-check mb-4">
                     <input class="form-check-input" type="checkbox" id="remember" name="remember" value="1">
                     <label class="form-check-label small text-secondary" for="remember">
-                        Keep me signed in
+                        {{ _('Keep me signed in') }}
                     </label>
                 </div>
 
                 <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
-                    <i class="bi bi-box-arrow-in-right me-1"></i> Sign In
+                    <i class="bi bi-box-arrow-in-right me-1"></i> {{ _('Sign In') }}
                 </button>
             </form>
         </div>

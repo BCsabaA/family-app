@@ -182,6 +182,10 @@ def ensure_schema_upgrades() -> None:
                 db.session.execute(
                     text("ALTER TABLE core_users ADD COLUMN weather_lon DOUBLE PRECISION DEFAULT 19.0402")
                 )
+            if "language" not in user_columns:
+                db.session.execute(
+                    text("ALTER TABLE core_users ADD COLUMN language VARCHAR(8) NOT NULL DEFAULT 'en'")
+                )
                 
 
             db.session.commit()

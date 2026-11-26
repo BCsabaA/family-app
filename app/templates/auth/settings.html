@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 {% from "components/_searchable_select.html" import render_searchable_select, render_searchable_select_scripts %}
 
+{% block title %}{{ _('My Preferences') }} — family-app{% endblock %}
+
 {% block content %}
 {% set wallet_opts = [] %}
 {% for w in wallets %}
@@ -36,33 +38,52 @@
     <div class="row justify-content-center">
         <div class="col-md-8">
             <div class="glass-panel rounded-4 p-4 shadow">
-                <h1 class="h4 fw-bold mb-4"><i class="bi bi-sliders text-info me-2"></i>My Default Preferences &amp; Quick Capture</h1>
+                <h1 class="h4 fw-bold mb-4"><i class="bi bi-sliders text-info me-2"></i>{{ _('My Default Preferences & Quick Capture') }}</h1>
                 <form method="POST">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
+                    <!-- Interface Language Selector (v9.8.0) -->
+                    <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-info border-opacity-50 mb-4">
+                        <div class="row g-2 align-items-center">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-info mb-1">
+                                    <i class="bi bi-translate me-1"></i>{{ _('Interface Language') }}
+                                </label>
+                                <div class="small opacity-75">{{ _('Choose your preferred display language for menus, forms, and forecasts.') }}</div>
+                            </div>
+                            <div class="col-md-6">
+                                {% set user_lang = current_user.language or 'en' %}
+                                <select class="form-select form-select-sm" name="language" id="prefLanguageSelect">
+                                    <option value="en" {% if user_lang == 'en' %}selected{% endif %}>🇬🇧 English (Default)</option>
+                                    <option value="hu" {% if user_lang == 'hu' %}selected{% endif %}>🇭🇺 Magyar (Hungarian)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">
-                            <label class="form-label small">Default Wallet (Finance)</label>
+                            <label class="form-label small">{{ _('Default Wallet (Finance)') }}</label>
                             {{ render_searchable_select(
                                 'pref_default_wallet',
                                 'default_wallet_id',
                                 wallet_opts,
                                 selected_id=current_user.default_wallet_id,
                                 selected_label=(current_user.default_wallet.name ~ ' (' ~ current_user.default_wallet.currency_code ~ ')') if current_user.default_wallet else '',
-                                placeholder='Search wallet or + create...',
+                                placeholder=_('Search wallet or + create...'),
                                 entity_type='wallet',
                                 allow_empty=True
                             ) }}
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small">Default Project (Tasks &amp; Notes)</label>
+                            <label class="form-label small">{{ _('Default Project (Tasks & Notes)') }}</label>
                             {{ render_searchable_select(
                                 'pref_default_project',
                                 'default_project_id',
                                 proj_opts,
                                 selected_id=current_user.default_project_id,
                                 selected_label=('[' ~ current_user.default_project.code ~ '] ' ~ current_user.default_project.name) if current_user.default_project else '',
-                                placeholder='Search project or + create...',
+                                placeholder=_('Search project or + create...'),
                                 entity_type='project',
                                 allow_empty=True
                             ) }}
@@ -71,27 +92,27 @@
 
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">
-                            <label class="form-label small">Default Shopping List</label>
+                            <label class="form-label small">{{ _('Default Shopping List') }}</label>
                             {{ render_searchable_select(
                                 'pref_default_slist',
                                 'default_shopping_list_id',
                                 slist_opts,
                                 selected_id=current_user.default_shopping_list_id,
                                 selected_label=current_user.default_shopping_list.name if current_user.default_shopping_list else '',
-                                placeholder='Search shopping list or + create...',
+                                placeholder=_('Search shopping list or + create...'),
                                 entity_type='shopping_list',
                                 allow_empty=True
                             ) }}
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small">Default Storage Bin (Inventory)</label>
+                            <label class="form-label small">{{ _('Default Storage Bin (Inventory)') }}</label>
                             {{ render_searchable_select(
                                 'pref_default_bin',
                                 'default_bin_id',
                                 bin_opts,
                                 selected_id=current_user.default_bin_id,
                                 selected_label=(current_user.default_bin.location.name ~ ' / ' ~ current_user.default_bin.name) if current_user.default_bin else '',
-                                placeholder='Search bin or + create...',
+                                placeholder=_('Search bin or + create...'),
                                 entity_type='bin',
                                 allow_empty=True
                             ) }}
@@ -100,27 +121,27 @@
 
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">
-                            <label class="form-label small">Default Payee (Finance Quick)</label>
+                            <label class="form-label small">{{ _('Default Payee (Finance Quick)') }}</label>
                             {{ render_searchable_select(
                                 'pref_default_payee',
                                 'default_payee_id',
                                 payee_opts,
                                 selected_id=current_user.default_payee_id,
                                 selected_label=current_user.default_payee.name if current_user.default_payee else '',
-                                placeholder='Search payee or + create...',
+                                placeholder=_('Search payee or + create...'),
                                 entity_type='payee',
                                 allow_empty=True
                             ) }}
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small">Default Category (Finance Quick)</label>
+                            <label class="form-label small">{{ _('Default Category (Finance Quick)') }}</label>
                             {{ render_searchable_select(
                                 'pref_default_category',
                                 'default_category_id',
                                 cat_opts,
                                 selected_id=current_user.default_category_id,
                                 selected_label=(current_user.default_category.name ~ ' (' ~ current_user.default_category.type ~ ')') if current_user.default_category else '',
-                                placeholder='Search category or + create...',
+                                placeholder=_('Search category or + create...'),
                                 entity_type='finance_category',
                                 allow_empty=True
                             ) }}
@@ -129,7 +150,7 @@
 
                     <div class="row g-3 mb-4">
                         <div class="col-md-6">
-                            <label class="form-label small">Default Country (New Stores &amp; Payees)</label>
+                            <label class="form-label small">{{ _('Default Country (New Stores & Payees)') }}</label>
                             <select class="form-select form-select-sm" name="default_country_code">
                                 {% set user_cn = current_user.default_country_code or 'HU' %}
                                 {% for cn in countries %}
@@ -138,7 +159,7 @@
                             </select>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small">Default Currency (New Stores, Wallets &amp; Payees)</label>
+                            <label class="form-label small">{{ _('Default Currency (New Stores, Wallets & Payees)') }}</label>
                             <select class="form-select form-select-sm" name="default_currency_code">
                                 {% set user_cur = current_user.default_currency_code or 'HUF' %}
                                 {% for cur in currencies %}
@@ -147,55 +168,55 @@
                             </select>
                         </div>
                     </div>
-                    
+
                     <div class="row g-3 mb-4">
                         <div class="col-md-6">
-                            <label class="form-label small">Calendar Week Starts On (Hét kezdőnapja)</label>
+                            <label class="form-label small">{{ _('Calendar Week Starts On') }}</label>
                             {% set user_ws = current_user.week_start_day or 0 %}
                             <select class="form-select form-select-sm" name="week_start_day">
-                                <option value="0" {% if user_ws == 0 %}selected{% endif %}>Monday (Hétfő)</option>
-                                <option value="6" {% if user_ws == 6 %}selected{% endif %}>Sunday (Vasárnap)</option>
-                                <option value="5" {% if user_ws == 5 %}selected{% endif %}>Saturday (Szombat)</option>
+                                <option value="0" {% if user_ws == 0 %}selected{% endif %}>{{ _('Monday') }}</option>
+                                <option value="6" {% if user_ws == 6 %}selected{% endif %}>{{ _('Sunday') }}</option>
+                                <option value="5" {% if user_ws == 5 %}selected{% endif %}>{{ _('Saturday') }}</option>
                             </select>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small">Weather Home City (Időjárás város)</label>
+                            <label class="form-label small">{{ _('Weather Home City') }}</label>
                             <div class="position-relative" id="prefWeatherCityWrapper">
                                 <input type="text"
                                        class="form-control form-control-sm"
                                        id="prefWeatherCityInput"
                                        name="weather_city"
                                        value="{{ current_user.weather_city or 'Budapest' }}"
-                                       placeholder="Pl. Budapest, Győr, Debrecen..."
+                                       placeholder="{{ _('e.g. Budapest, Győr, Debrecen...') }}"
                                        autocomplete="off"
                                        maxlength="120">
                                 <input type="hidden" id="prefWeatherLat" name="weather_lat" value="{{ current_user.weather_lat if current_user.weather_lat is not none else '' }}">
                                 <input type="hidden" id="prefWeatherLon" name="weather_lon" value="{{ current_user.weather_lon if current_user.weather_lon is not none else '' }}">
                                 <div id="prefWeatherSuggestions" class="list-group position-absolute w-100 shadow-lg d-none" style="z-index: 1060; max-height: 220px; overflow-y: auto;"></div>
                             </div>
-                            <div class="form-text small opacity-75">A tálcán mindig ennek a városnak az időjárása látszik.</div>
+                            <div class="form-text small opacity-75">{{ _("This city's current weather is always displayed on the taskbar.") }}</div>
                         </div>
                     </div>
 
-                    <h2 class="h6 fw-bold text-secondary text-uppercase mb-3">Quick Capture Pending Rules</h2>
+                    <h2 class="h6 fw-bold text-secondary text-uppercase mb-3">{{ _('Quick Capture Pending Rules') }}</h2>
                     <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary mb-4 d-flex flex-column gap-2">
                         <div class="form-check form-switch">
                             <input class="form-check-input" type="checkbox" name="quick_task_pending" value="1" id="qTask" {% if current_user.quick_task_pending %}checked{% endif %}>
-                            <label class="form-check-label small" for="qTask">Mark Quick Tasks as Pending Review / Needs Review</label>
+                            <label class="form-check-label small" for="qTask">{{ _('Mark Quick Tasks as Pending Review / Needs Review') }}</label>
                         </div>
                         <div class="form-check form-switch">
                             <input class="form-check-input" type="checkbox" name="quick_transaction_pending" value="1" id="qTxn" {% if current_user.quick_transaction_pending %}checked{% endif %}>
-                            <label class="form-check-label small" for="qTxn">Mark Quick Financial Transactions as Pending Review</label>
+                            <label class="form-check-label small" for="qTxn">{{ _('Mark Quick Financial Transactions as Pending Review') }}</label>
                         </div>
                         <div class="form-check form-switch">
                             <input class="form-check-input" type="checkbox" name="quick_receive_pending" value="1" id="qRec" {% if current_user.quick_receive_pending %}checked{% endif %}>
-                            <label class="form-check-label small" for="qRec">Mark Quick Stock Receipts as Pending / Unverified</label>
+                            <label class="form-check-label small" for="qRec">{{ _('Mark Quick Stock Receipts as Pending / Unverified') }}</label>
                         </div>
                     </div>
 
                     <div class="d-flex justify-content-end gap-2">
-                        <a href="{{ url_for('desktop.index') }}" class="btn btn-sm btn-secondary">Back to Desktop</a>
-                        <button type="submit" class="btn btn-sm btn-info text-dark fw-bold">Save Preferences</button>
+                        <a href="{{ url_for('desktop.index') }}" class="btn btn-sm btn-secondary">{{ _('Back to Desktop') }}</a>
+                        <button type="submit" class="btn btn-sm btn-info text-dark fw-bold">{{ _('Save Preferences') }}</button>
                     </div>
                 </form>
             </div>

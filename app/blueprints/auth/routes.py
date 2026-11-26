@@ -1,10 +1,11 @@
 """Authentication routes (login, logout, password change)."""
 from urllib.parse import urlsplit
-from flask import flash, redirect, render_template, request, url_for
+from flask import current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 from app.blueprints.auth import auth_bp
 from app.extensions import db
 from app.models.user import User
+from flask_babel import gettext as _
 
 
 @auth_bp.route("/login", methods=["GET", "POST"])
@@ -21,16 +22,15 @@ def login():
         user = db.session.scalar(db.select(User).filter_by(username=username))
 
         if user is None or not user.check_password(password):
-            flash("Invalid username or password.", "danger")
+            flash(_("Invalid username or password."), "danger")
             return render_template("auth/login.html"), 401
 
         if not user.is_active:
-            flash("Your account has been deactivated. Please contact an administrator.", "danger")
+            flash(_("Your account has been deactivated. Please contact an administrator."), "danger")
             return render_template("auth/login.html"), 403
 
         login_user(user, remember=remember)
-        flash(f"Welcome back, {user.display_name}!", "success")
-
+        flash(_("Welcome back, %(name)s!", name=user.display_name), "success")
         next_page = request.args.get("next")
         if not next_page or urlsplit(next_page).netloc != "":
             next_page = url_for("desktop.index")
@@ -43,7 +43,7 @@ def login():
 def logout():
     """Log out the current user via GET or POST and redirect to the login page."""
     logout_user()
-    flash("You have been signed out.", "info")
+    flash(_("You have been signed out."), "info")
     return redirect(url_for("auth.login"))
 
 
@@ -56,20 +56,20 @@ def change_password():
     confirm_password = request.form.get("confirm_password", "")
 
     if not current_user.check_password(current_password):
-        flash("Current password is incorrect.", "danger")
+        flash(_("Current password is incorrect."), "danger")
         return redirect(url_for("desktop.index"))
 
     if len(new_password) < 6:
-        flash("New password must be at least 6 characters long.", "warning")
+        flash(_("New password must be at least 6 characters long."), "warning")
         return redirect(url_for("desktop.index"))
 
     if new_password != confirm_password:
-        flash("New passwords do not match.", "warning")
+        flash(_("New passwords do not match."), "warning")
         return redirect(url_for("desktop.index"))
 
     current_user.set_password(new_password)
     db.session.commit()
-    flash("Your password has been updated successfully.", "success")
+    flash(_("Your password has been updated successfully."), "success")
     return redirect(url_for("desktop.index"))
 
 @auth_bp.route("/settings", methods=["GET", "POST"])
@@ -115,13 +115,18 @@ def user_settings():
                 elif raw_city.lower() != old_city.lower():
                     current_user.weather_lat = None
                     current_user.weather_lon = None
+            raw_lang = (request.form.get("language") or "").strip().lower()
+            supported_langs = current_app.config.get("BABEL_SUPPORTED_LOCALES", ["en", "hu"])
+            if raw_lang in supported_langs:
+                current_user.language = raw_lang
+
             
             db.session.commit()
-            flash("User preferences updated successfully.", "success")
+            flash(_("User preferences updated successfully."), "success")
         except Exception as exc:
             db.session.rollback()
-            flash(f"Could not update preferences: {exc}", "danger")
-        return redirect(url_for("auth.user_settings"))
+            flash(_("Could not update preferences: %(error)s", error=exc), "danger")
+            return redirect(url_for("auth.user_settings"))
 
     wallets = db.session.scalars(db.select(Wallet).filter_by(is_active=True).order_by(Wallet.name.asc())).all()
     projects = db.session.scalars(db.select(TaskProject).filter_by(status="ACTIVE", is_active=True).order_by(TaskProject.name.asc())).all()

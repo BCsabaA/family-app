@@ -1,0 +1,546 @@
+# Hungarian translations for family-app.
+# Copyright (C) 2026 family-app
+msgid ""
+msgstr ""
+"Project-Id-Version: family-app 9.8.0\n"
+"POT-Creation-Date: 2026-11-26 06:00+0100\n"
+"PO-Revision-Date: 2026-11-26 06:00+0100\n"
+"Last-Translator: Csabi\n"
+"Language: hu\n"
+"Language-Team: hu\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+# --- Extensions & Error Handlers ---
+msgid "Please log in to access this page."
+msgstr "Az oldal megtekintéséhez kérjük, jelentkezz be."
+
+msgid "Database constraint error (e.g. an item or record with this name/code already exists)."
+msgstr "Adatbázis-megszorítási hiba (pl. már létezik ilyen nevű vagy kódú bejegyzés)."
+
+msgid "Temporary database connection hiccup. Please try again."
+msgstr "Átmeneti adatbázis-kapcsolati hiba. Kérjük, próbáld újra."
+
+# --- Navigation, Start Menu & Taskbar ---
+msgid "Start"
+msgstr "Start"
+
+msgid "Desktop"
+msgstr "Asztal"
+
+msgid "Show Desktop"
+msgstr "Asztal megjelenítése"
+
+msgid "Inbox / Review"
+msgstr "Esti átnézés / Inbox"
+
+msgid "My Preferences"
+msgstr "Beállításaim"
+
+msgid "Master Data"
+msgstr "Törzsadatok"
+
+msgid "Admin Settings"
+msgstr "Admin beállítások"
+
+msgid "Documentation"
+msgstr "Dokumentáció"
+
+msgid "Add Bookmark"
+msgstr "Könyvjelző hozzáadása"
+
+msgid "Theme Settings"
+msgstr "Téma beállítások"
+
+msgid "Sign Out"
+msgstr "Kijelentkezés"
+
+msgid "Pages"
+msgstr "Oldalak"
+
+msgid "Open Family Calendar"
+msgstr "Családi Naptár megnyitása"
+
+msgid "Weather Forecast (30 Days)"
+msgstr "Időjárás előrejelzés (30 nap)"
+
+msgid "Filters"
+msgstr "Szűrők"
+
+msgid "Cancel"
+msgstr "Mégse"
+
+# --- Global Modals (Bookmark & Theme) ---
+msgid "Add Personal Bookmark"
+msgstr "Saját könyvjelző hozzáadása"
+
+msgid "Shortcut Title"
+msgstr "Parancsikon neve"
+
+msgid "Target URL"
+msgstr "Cél URL"
+
+msgid "Bootstrap Icon"
+msgstr "Bootstrap ikon"
+
+msgid "Icon Color"
+msgstr "Ikon színe"
+
+msgid "Add to Desktop"
+msgstr "Hozzáadás az asztalhoz"
+
+msgid "Desktop Personalization"
+msgstr "Asztal testreszabása"
+
+msgid "Select Desktop Theme / Wallpaper"
+msgstr "Asztali téma / háttér kiválasztása"
+
+msgid "Apply Theme"
+msgstr "Téma alkalmazása"
+
+# --- Application Names & Submenus ---
+msgid "Family Finance"
+msgstr "Családi Pénzügyek"
+
+msgid "Budgets & Wallets"
+msgstr "Költségvetés és pénztárcák"
+
+msgid "Transactions & Splits"
+msgstr "Tranzakciók és tételek"
+
+msgid "Home Inventory"
+msgstr "Otthoni Készlet"
+
+msgid "Inventory"
+msgstr "Készlet"
+
+msgid "Stock Dashboard"
+msgstr "Készlet áttekintés"
+
+msgid "Bin Stocktake"
+msgstr "Polcleltár"
+
+msgid "Transaction History"
+msgstr "Mozgásnapló"
+
+msgid "Shopping & Prices"
+msgstr "Bevásárlás és árak"
+
+msgid "Shopping List"
+msgstr "Bevásárlólista"
+
+msgid "Shopping Lists (In-Store)"
+msgstr "Bevásárlólisták (Bolti)"
+
+msgid "Stores & Aisle Routing"
+msgstr "Boltok és sorrend"
+
+msgid "Unified Item Catalog"
+msgstr "Egységes cikktörzs"
+
+msgid "Projects & Tasks"
+msgstr "Projektek és feladatok"
+
+msgid "Task Manager"
+msgstr "Feladatkezelő"
+
+msgid "Kanban Board"
+msgstr "Kanban tábla"
+
+msgid "Task Workspace"
+msgstr "Feladatlista"
+
+msgid "Projects & Tags"
+msgstr "Projektek és címkék"
+
+msgid "Family Notes"
+msgstr "Családi Jegyzetek"
+
+msgid "All Notes"
+msgstr "Összes jegyzet"
+
+msgid "Master Data Hub"
+msgstr "Törzsadat központ"
+
+msgid "Payees / Partners"
+msgstr "Partnerek / Eladók"
+
+msgid "Wallets / Pockets"
+msgstr "Pénztárcák / Zsebek"
+
+msgid "Finance Categories"
+msgstr "Pénzügyi kategóriák"
+
+msgid "Catalog Items"
+msgstr "Cikktörzs"
+
+msgid "Inventory Categories"
+msgstr "Készletkategóriák"
+
+msgid "Storage Locations"
+msgstr "Tárolási helyszínek"
+
+msgid "Storage Bins"
+msgstr "Polcok / Tárolóhelyek"
+
+msgid "Units of Measure"
+msgstr "Mértékegységek"
+
+msgid "Stores"
+msgstr "Boltok"
+
+msgid "Countries"
+msgstr "Országok"
+
+msgid "Currencies"
+msgstr "Pénznemek"
+
+msgid "Projects"
+msgstr "Projektek"
+
+msgid "Global Tags"
+msgstr "Globális címkék"
+
+msgid "Document Types"
+msgstr "Irattípusok"
+
+msgid "Calendar Categories"
+msgstr "Naptárkategóriák"
+
+msgid "Admin & Settings"
+msgstr "Admin és beállítások"
+
+msgid "Users & RBAC Matrix"
+msgstr "Felhasználók és jogosultságok"
+
+msgid "Documentation Hub"
+msgstr "Dokumentációs központ"
+
+msgid "Documents Vault"
+msgstr "Iratok"
+
+msgid "All Documents"
+msgstr "Összes irat"
+
+msgid "Family Calendar"
+msgstr "Családi Naptár"
+
+msgid "Monthly View"
+msgstr "Havi nézet"
+
+msgid "Agenda (30 Days)"
+msgstr "Napirend (30 nap)"
+
+# --- Auth & Login ---
+msgid "Sign In"
+msgstr "Bejelentkezés"
+
+msgid "Sign in to your Web OS workspace"
+msgstr "Jelentkezz be a Web OS munkaterületedre"
+
+msgid "Username"
+msgstr "Felhasználónév"
+
+msgid "Password"
+msgstr "Jelszó"
+
+msgid "Keep me signed in"
+msgstr "Maradjak bejelentkezve"
+
+msgid "Invalid username or password."
+msgstr "Hibás felhasználónév vagy jelszó."
+
+msgid "Your account has been deactivated. Please contact an administrator."
+msgstr "A fiókod inaktiválva lett. Kérjük, fordulj az adminisztrátorhoz."
+
+#, python-format
+msgid "Welcome back, %(name)s!"
+msgstr "Üdv újra, %(name)s!"
+
+msgid "You have been signed out."
+msgstr "Sikeresen kijelentkeztél."
+
+msgid "Current password is incorrect."
+msgstr "A jelenlegi jelszó hibás."
+
+msgid "New password must be at least 6 characters long."
+msgstr "Az új jelszónak legalább 6 karakter hosszúnak kell lennie."
+
+msgid "New passwords do not match."
+msgstr "Az új jelszavak nem egyeznek."
+
+msgid "Your password has been updated successfully."
+msgstr "A jelszavad sikeresen frissült."
+
+msgid "User preferences updated successfully."
+msgstr "A felhasználói beállítások sikeresen mentve."
+
+#, python-format
+msgid "Could not update preferences: %(error)s"
+msgstr "Nem sikerült menteni a beállításokat: %(error)s"
+
+# --- User Preferences (/settings) ---
+msgid "My Default Preferences & Quick Capture"
+msgstr "Alapértelmezett beállításaim és gyorsrögzítés"
+
+msgid "Interface Language"
+msgstr "Felület nyelve"
+
+msgid "Choose your preferred display language for menus, forms, and forecasts."
+msgstr "Válaszd ki a menük, űrlapok és előrejelzések megjelenítési nyelvét."
+
+msgid "Default Wallet (Finance)"
+msgstr "Alapértelmezett pénztárca (Pénzügyek)"
+
+msgid "Search wallet or + create..."
+msgstr "Pénztárca keresése vagy + új..."
+
+msgid "Default Project (Tasks & Notes)"
+msgstr "Alapértelmezett projekt (Feladatok és jegyzetek)"
+
+msgid "Search project or + create..."
+msgstr "Projekt keresése vagy + új..."
+
+msgid "Default Shopping List"
+msgstr "Alapértelmezett bevásárlólista"
+
+msgid "Search shopping list or + create..."
+msgstr "Bevásárlólista keresése vagy + új..."
+
+msgid "Default Storage Bin (Inventory)"
+msgstr "Alapértelmezett tárolóhely (Készlet)"
+
+msgid "Search bin or + create..."
+msgstr "Polc keresése vagy + új..."
+
+msgid "Default Payee (Finance Quick)"
+msgstr "Alapértelmezett partner (Gyors pénzügy)"
+
+msgid "Search payee or + create..."
+msgstr "Partner keresése vagy + új..."
+
+msgid "Default Category (Finance Quick)"
+msgstr "Alapértelmezett kategória (Gyors pénzügy)"
+
+msgid "Search category or + create..."
+msgstr "Kategória keresése vagy + új..."
+
+msgid "Default Country (New Stores & Payees)"
+msgstr "Alapértelmezett ország (Új boltok és partnerek)"
+
+msgid "Default Currency (New Stores, Wallets & Payees)"
+msgstr "Alapértelmezett pénznem (Új boltok, tárcák és partnerek)"
+
+msgid "Calendar Week Starts On"
+msgstr "Naptár hét kezdőnapja"
+
+msgid "Monday"
+msgstr "Hétfő"
+
+msgid "Tuesday"
+msgstr "Kedd"
+
+msgid "Wednesday"
+msgstr "Szerda"
+
+msgid "Thursday"
+msgstr "Csütörtök"
+
+msgid "Friday"
+msgstr "Péntek"
+
+msgid "Saturday"
+msgstr "Szombat"
+
+msgid "Sunday"
+msgstr "Vasárnap"
+
+msgid "Weather Home City"
+msgstr "Saját időjárás város"
+
+msgid "e.g. Budapest, Győr, Debrecen..."
+msgstr "Pl. Budapest, Győr, Debrecen..."
+
+msgid "This city's current weather is always displayed on the taskbar."
+msgstr "A tálcán mindig ennek a városnak az aktuális időjárása látszik."
+
+msgid "Quick Capture Pending Rules"
+msgstr "Gyorsrögzítés átnézési szabályai"
+
+msgid "Mark Quick Tasks as Pending Review / Needs Review"
+msgstr "Gyors feladatok jelölése átnézésre váróként"
+
+msgid "Mark Quick Financial Transactions as Pending Review"
+msgstr "Gyors pénzügyi tranzakciók jelölése átnézésre váróként"
+
+msgid "Mark Quick Stock Receipts as Pending / Unverified"
+msgstr "Gyors készletbevételezések jelölése átnézésre váróként"
+
+msgid "Back to Desktop"
+msgstr "Vissza az asztalra"
+
+msgid "Save Preferences"
+msgstr "Beállítások mentése"
+
+# --- Weather Module (Service & Modal) ---
+msgid "Mon"
+msgstr "H"
+
+msgid "Tue"
+msgstr "K"
+
+msgid "Wed"
+msgstr "Sze"
+
+msgid "Thu"
+msgstr "Cs"
+
+msgid "Fri"
+msgstr "P"
+
+msgid "Sat"
+msgstr "Szo"
+
+msgid "Sun"
+msgstr "V"
+
+msgid "Clear"
+msgstr "Derült"
+
+msgid "Partly cloudy"
+msgstr "Részben felhős"
+
+msgid "Overcast"
+msgstr "Borult"
+
+msgid "Foggy"
+msgstr "Ködös"
+
+msgid "Drizzle"
+msgstr "Szitálás"
+
+msgid "Rain"
+msgstr "Eső"
+
+msgid "Snow"
+msgstr "Havazás"
+
+msgid "Thunderstorm"
+msgstr "Zivatar"
+
+msgid "Variable"
+msgstr "Változó"
+
+msgid "Numerical forecast"
+msgstr "Numerikus előrejelzés"
+
+#, python-format
+msgid "%(years)d-year average (rain in %(rainy)d/%(years)d yrs)"
+msgstr "%(years)d éves átlag (%(rainy)d/%(years)d évben csapadékos)"
+
+msgid "Search city or choose from history..."
+msgstr "Város keresése vagy választás előzményekből..."
+
+msgid "Clear search"
+msgstr "Törlés"
+
+msgid "Configure home city"
+msgstr "Saját város beállítása"
+
+msgid "Loading weather data and 5-year climatology..."
+msgstr "Időjárás adatok és 5 éves statisztika betöltése..."
+
+msgid "Retry"
+msgstr "Újra"
+
+msgid "Feels like"
+msgstr "Hőérzet"
+
+msgid "Wind"
+msgstr "Szél"
+
+msgid "Humidity"
+msgstr "Pára"
+
+msgid "Precipitation"
+msgstr "Csapadék"
+
+msgid "Previous day"
+msgstr "Előző nap"
+
+msgid "Next day"
+msgstr "Következő nap"
+
+msgid "30-Day Overview Chart"
+msgstr "30 napos áttekintő grafikon"
+
+msgid "Solid: Days 1–14 • Dashed: Days 15–30 (5-year avg)"
+msgstr "Folytonos: 1–14. nap • Szaggatott: 15–30. nap (5 éves átlag)"
+
+msgid "Click any day to view its hourly breakdown above"
+msgstr "Kattints bármelyik napra a felső óránkénti bontáshoz"
+
+msgid "Weeks 1–2: Numerical Forecast (14 Days)"
+msgstr "1–2. hét: Numerikus előrejelzés (14 nap)"
+
+msgid "Click any day for the hourly chart"
+msgstr "Kattints bármelyik napra az óránkénti grafikonhoz"
+
+msgid "Weeks 3–4: 5-Year Climatology (Days 15–30)"
+msgstr "3–4. hét: 5 éves klímastatisztika (15–30. nap)"
+
+msgid "Dashed border • average of the same calendar dates over the past 5 years"
+msgstr "Szaggatott keret • múltbeli 5 év azonos napjainak átlaga"
+
+msgid "Click for 30-day forecast"
+msgstr "Kattints a 30 napos előrejelzéshez"
+
+msgid "Failed to load weather data."
+msgstr "Nem sikerült lekérni az időjárási adatokat."
+
+msgid "Error loading forecast:"
+msgstr "Hiba történt az előrejelzés betöltése közben:"
+
+msgid "Weekend"
+msgstr "Hétvége"
+
+msgid "yrs"
+msgstr "év"
+
+msgid "Min/Max"
+msgstr "Min/Max"
+
+msgid "Max wind"
+msgstr "Max szél"
+
+msgid "Temperature (°C)"
+msgstr "Hőmérséklet (°C)"
+
+msgid "Precipitation (mm)"
+msgstr "Csapadék (mm)"
+
+msgid "Wind (km/h)"
+msgstr "Szél (km/h)"
+
+msgid "Temperature"
+msgstr "Hőmérséklet"
+
+msgid "Max wind (km/h)"
+msgstr "Max szél (km/h)"
+
+msgid "No search history yet — start typing a city name!"
+msgstr "Még nincs keresési előzmény — kezdj el gépelni egy városnevet!"
+
+msgid "Recent Searches"
+msgstr "Korábbi keresések"
+
+msgid "Remove from history"
+msgstr "Törlés az előzményekből"
+
+msgid "No matching cities found."
+msgstr "Nincs találat erre a városnévre."
+
+msgid "City Matches"
+msgstr "Város találatok"

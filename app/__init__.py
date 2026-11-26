@@ -1,9 +1,10 @@
 """Flask application factory."""
 import os
-from flask import Flask, flash, jsonify, redirect, render_template, request, url_for
+from flask import Flask, current_app, flash, jsonify, redirect, render_template, request, url_for
+from flask_babel import get_locale, gettext as _, refresh as babel_refresh
 from sqlalchemy.exc import IntegrityError, OperationalError
 from app.config import config_by_name
-from app.extensions import csrf, db, login_manager, migrate
+from app.extensions import babel, csrf, db, login_manager, migrate
 from app.models.user import User
 
 
@@ -20,6 +21,22 @@ def create_app(config_name: str | None = None) -> Flask:
     migrate.init_app(app, db)
     login_manager.init_app(app)
     csrf.init_app(app)
+
+    def _select_locale() -> str:
+        from flask_login import current_user
+
+        supported = current_app.config.get("BABEL_SUPPORTED_LOCALES", ["en", "hu"])
+        if current_user.is_authenticated:
+            user_lang = getattr(current_user, "language", None)
+            if user_lang in supported:
+                return user_lang
+        return current_app.config.get("BABEL_DEFAULT_LOCALE", "en")
+
+    babel.init_app(app, locale_selector=_select_locale)
+
+    @app.before_request
+    def _reset_babel_locale_cache():
+        babel_refresh()
 
     @login_manager.user_loader
     def load_user(user_id):
@@ -131,112 +148,109 @@ def create_app(config_name: str | None = None) -> Flask:
         active_app_nav = None
         app_submenus = {
             "/finance": {
-                "name": "Family Finance",
+                "name": _("Family Finance"),
                 "icon": "bi-wallet2",
                 "color": "#198754",
                 "links": [
-                    ("Budgets & Wallets", url_for("finance.index"), "bi-wallet2"),
-                    ("Transactions & Splits", url_for("finance.transactions_list"), "bi-receipt"),
+                    (_("Budgets & Wallets"), url_for("finance.index"), "bi-wallet2"),
+                    (_("Transactions & Splits"), url_for("finance.transactions_list"), "bi-receipt"),
                 ],
             },
             "/inventory": {
-                "name": "Home Inventory",
+                "name": _("Home Inventory"),
                 "icon": "bi-box-seam-fill",
                 "color": "#fd7e14",
                 "links": [
-                    ("Master Data", url_for("inventory.index"), "bi-box-seam"),
-                    ("Stock Dashboard", url_for("inventory.stock_dashboard"), "bi-stack"),
-                    ("Bin Stocktake (Leltár)", url_for("inventory.stocktake_workspace"), "bi-clipboard2-check"),
-                    ("Transaction History", url_for("inventory.transaction_history"), "bi-clock-history"),
+                    (_("Master Data"), url_for("inventory.index"), "bi-box-seam"),
+                    (_("Stock Dashboard"), url_for("inventory.stock_dashboard"), "bi-stack"),
+                    (_("Bin Stocktake"), url_for("inventory.stocktake_workspace"), "bi-clipboard2-check"),
+                    (_("Transaction History"), url_for("inventory.transaction_history"), "bi-clock-history"),
                 ],
             },
             "/shopping": {
-                "name": "Shopping & Prices",
+                "name": _("Shopping & Prices"),
                 "icon": "bi-cart4",
                 "color": "#ffc107",
                 "links": [
-                    ("Shopping Lists (In-Store)", url_for("shopping.lists_workspace"), "bi-cart-check"),
-                    ("Stores & Aisle Routing", url_for("shopping.index"), "bi-shop"),
-                    ("Unified Item Catalog", url_for("shopping.catalog"), "bi-collection"),
+                    (_("Shopping Lists (In-Store)"), url_for("shopping.lists_workspace"), "bi-cart-check"),
+                    (_("Stores & Aisle Routing"), url_for("shopping.index"), "bi-shop"),
+                    (_("Unified Item Catalog"), url_for("shopping.catalog"), "bi-collection"),
                 ],
             },
             "/tasks": {
-                "name": "Projects & Tasks",
+                "name": _("Projects & Tasks"),
                 "icon": "bi-kanban-fill",
                 "color": "#20c997",
                 "links": [
-                    ("Kanban Board", url_for("tasks.kanban_board"), "bi-kanban"),
-                    ("Task Workspace", url_for("tasks.task_list"), "bi-list-check"),
-                    ("Projects & Tags", url_for("tasks.index"), "bi-folder2-open"),
+                    (_("Kanban Board"), url_for("tasks.kanban_board"), "bi-kanban"),
+                    (_("Task Workspace"), url_for("tasks.task_list"), "bi-list-check"),
+                    (_("Projects & Tags"), url_for("tasks.index"), "bi-folder2-open"),
                 ],
             },
             "/notes": {
-                "name": "Family Notes",
+                "name": _("Family Notes"),
                 "icon": "bi-journal-richtext",
                 "color": "#ffc107",
                 "links": [
-                    ("All Notes", url_for("notes.index"), "bi-journal-text"),
+                    (_("All Notes"), url_for("notes.index"), "bi-journal-text"),
                 ],
             },
-            
             "/master-data": {
-                "name": "Master Data Hub",
+                "name": _("Master Data Hub"),
                 "icon": "bi-database-fill-gear",
                 "color": "#0dcaf0",
                 "links": [
-                    ("Master Data Hub", url_for("master_data.index"), "bi-grid-1x2-fill"),
-                    ("Payees / Partners", url_for("master_data.payees_list"), "bi-person-badge"),
-                    ("Wallets / Pockets", url_for("master_data.wallets_list"), "bi-wallet2"),
-                    ("Finance Categories", url_for("master_data.finance_categories_list"), "bi-tags-fill"),
-                    ("Catalog Items", url_for("master_data.items_list"), "bi-box-seam"),
-                    ("Inventory Categories", url_for("master_data.inventory_categories_list"), "bi-collection"),
-                    ("Storage Locations", url_for("master_data.locations_list"), "bi-house-door"),
-                    ("Storage Bins", url_for("master_data.bins_list"), "bi-inboxes"),
-                    ("Units of Measure", url_for("master_data.units_list"), "bi-rulers"),
-                    ("Stores", url_for("master_data.stores_list"), "bi-shop"),
-                    ("Countries", url_for("master_data.countries_list"), "bi-flag"),
-                    ("Currencies", url_for("master_data.currencies_list"), "bi-currency-exchange"),
-                    ("Projects", url_for("master_data.projects_list"), "bi-kanban"),
-                    ("Global Tags", url_for("master_data.tags_list"), "bi-tags"),
-                    ("Document Types", url_for("master_data.document_types_list"), "bi-file-earmark-lock2"),
-                    ("Calendar Categories", url_for("master_data.calendar_categories_list"), "bi-calendar3"),
-                    
+                    (_("Master Data Hub"), url_for("master_data.index"), "bi-grid-1x2-fill"),
+                    (_("Payees / Partners"), url_for("master_data.payees_list"), "bi-person-badge"),
+                    (_("Wallets / Pockets"), url_for("master_data.wallets_list"), "bi-wallet2"),
+                    (_("Finance Categories"), url_for("master_data.finance_categories_list"), "bi-tags-fill"),
+                    (_("Catalog Items"), url_for("master_data.items_list"), "bi-box-seam"),
+                    (_("Inventory Categories"), url_for("master_data.inventory_categories_list"), "bi-collection"),
+                    (_("Storage Locations"), url_for("master_data.locations_list"), "bi-house-door"),
+                    (_("Storage Bins"), url_for("master_data.bins_list"), "bi-inboxes"),
+                    (_("Units of Measure"), url_for("master_data.units_list"), "bi-rulers"),
+                    (_("Stores"), url_for("master_data.stores_list"), "bi-shop"),
+                    (_("Countries"), url_for("master_data.countries_list"), "bi-flag"),
+                    (_("Currencies"), url_for("master_data.currencies_list"), "bi-currency-exchange"),
+                    (_("Projects"), url_for("master_data.projects_list"), "bi-kanban"),
+                    (_("Global Tags"), url_for("master_data.tags_list"), "bi-tags"),
+                    (_("Document Types"), url_for("master_data.document_types_list"), "bi-file-earmark-lock2"),
+                    (_("Calendar Categories"), url_for("master_data.calendar_categories_list"), "bi-calendar3"),
                 ],
             },
             "/admin": {
-                "name": "Admin & Settings",
+                "name": _("Admin & Settings"),
                 "icon": "bi-sliders",
                 "color": "#0d6efd",
                 "links": [
-                    ("Users & RBAC Matrix", url_for("admin.index"), "bi-people-fill"),
+                    (_("Users & RBAC Matrix"), url_for("admin.index"), "bi-people-fill"),
                 ],
             },
             "/docs": {
-                "name": "Documentation",
+                "name": _("Documentation"),
                 "icon": "bi-book-half",
                 "color": "#198754",
                 "links": [
-                    ("Documentation Hub", url_for("docs.index"), "bi-journal-code"),
+                    (_("Documentation Hub"), url_for("docs.index"), "bi-journal-code"),
                 ],
             },
             "/documents": {
-                "name": "Documents Vault",
+                "name": _("Documents Vault"),
                 "icon": "bi-file-earmark-lock2-fill",
                 "color": "#6f42c1",
                 "links": [
-                    ("All Documents (Iratok)", url_for("documents.index"), "bi-file-earmark-lock2"),
+                    (_("All Documents"), url_for("documents.index"), "bi-file-earmark-lock2"),
                 ],
             },
             "/calendar": {
-                "name": "Family Calendar",
+                "name": _("Family Calendar"),
                 "icon": "bi-calendar3",
                 "color": "#0ea5e9",
                 "links": [
-                    ("Monthly View", url_for("calendar.index", view="month"), "bi-calendar3"),
-                    ("Agenda (30 Days)", url_for("calendar.index", view="agenda"), "bi-list-ul"),
+                    (_("Monthly View"), url_for("calendar.index", view="month"), "bi-calendar3"),
+                    (_("Agenda (30 Days)"), url_for("calendar.index", view="agenda"), "bi-list-ul"),
                 ],
             },
-
         }
 
         for prefix, nav_data in app_submenus.items():
@@ -249,6 +263,7 @@ def create_app(config_name: str | None = None) -> Flask:
             "active_app_nav": active_app_nav,
             "available_themes": AVAILABLE_THEMES,
             "popular_icons": POPULAR_ICONS,
+            "current_locale": str(get_locale()),
         }
 
     # Register custom CLI commands
@@ -280,14 +295,14 @@ def create_app(config_name: str | None = None) -> Flask:
     @app.errorhandler(IntegrityError)
     def handle_integrity_error(error):
         db.session.rollback()
-        flash("Database constraint error (e.g. an item or record with this name/code already exists).", "danger")
+        flash(_("Database constraint error (e.g. an item or record with this name/code already exists)."), "danger")
         return redirect(request.referrer or url_for("desktop.index"))
 
     @app.errorhandler(OperationalError)
     def handle_operational_error(error):
         db.session.rollback()
         db.engine.dispose()
-        flash("Temporary database connection hiccup. Please try again.", "warning")
+        flash(_("Temporary database connection hiccup. Please try again."), "warning")
         return redirect(request.referrer or url_for("desktop.index"))
 
     return app

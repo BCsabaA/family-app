@@ -10,3 +10,5 @@ Markdown==3.7
 gunicorn==23.0.0
 pytest==8.3.4
 pytest-cov==6.0.0
+Flask-Babel==4.0.0
+
