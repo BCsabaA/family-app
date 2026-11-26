@@ -24,20 +24,21 @@ from app.services.finance_service import (
 )
 from app.models.document import DocumentRecord
 from app.services.calendar_service import get_unified_calendar_entries
+from flask_babel import gettext as _, lazy_gettext as _l
 
 
 AVAILABLE_THEMES = {
-    "default-dark": "Midnight Slate (Default)",
-    "ocean-blue": "Deep Ocean",
-    "emerald-forest": "Emerald Forest",
-    "sunset-amber": "Sunset Dusk",
-    "clean-light": "Clean Daylight",
+    "default-dark": _l("Midnight Slate (Default)"),
+    "ocean-blue": _l("Deep Ocean"),
+    "emerald-forest": _l("Emerald Forest"),
+    "sunset-amber": _l("Sunset Dusk"),
+    "clean-light": _l("Clean Daylight"),
 }
 
 POPULAR_ICONS = [
     ("bi-kanban", "Kanban / Project"),
     ("bi-tag-fill", "Tag / Label"),
-    ("bi-gift-fill", "Gift / Ajándék"),
+    ("bi-gift-fill", "Gift / Present"),
     ("bi-house-heart-fill", "Home / Family"),
     ("bi-tools", "Tools / DIY / Repair"),
     ("bi-car-front-fill", "Car / Vehicle"),
@@ -440,7 +441,7 @@ def approve_inbox_transaction(txn_id: int):
 
     txn.is_pending_review = False
     db.session.commit()
-    flash(f"Transaction #{txn.id} ({txn.total_amount}) finalized and approved.", "success")
+    flash(_("Transaction #%(id)s (%(amount)s) finalized and approved.", id=txn.id, amount=txn.total_amount), "success")
     return redirect(url_for("desktop.inbox_review"))
 
 
@@ -456,7 +457,7 @@ def approve_all_inbox_transactions():
     for txn in pending_list:
         txn.is_pending_review = False
     db.session.commit()
-    flash(f"Approved {count} pending transaction(s).", "success")
+    flash(_("Approved %(count)d pending transaction(s).", count=count), "success")
     return redirect(url_for("desktop.inbox_review"))
 
 
@@ -484,7 +485,7 @@ def assign_inbox_task(task_id: int):
             pass
     task.is_reviewed = True
     db.session.commit()
-    flash(f"Task '{task.title}' organized.", "success")
+    flash(_("Task '%(title)s' organized.", title=task.title), "success")
     return redirect(url_for("desktop.inbox_review"))
 
 
@@ -509,7 +510,7 @@ def assign_inbox_note(note_id: int):
             is_pinned=note.is_pinned,
             tag_ids=tag_ids,
         )
-        flash(f"Note '{note.title}' assigned to project.", "success")
+        flash(_("Note '%(title)s' assigned to project.", title=note.title), "success")
     return redirect(url_for("desktop.inbox_review"))
 
 @desktop_bp.route("/inbox/items/<int:item_id>/categorize", methods=["POST"])
@@ -529,9 +530,9 @@ def categorize_inbox_item(item_id: int):
     if category_id:
         item.category_id = category_id
         db.session.commit()
-        flash(f"Catalog item '{item.name}' assigned to category.", "success")
+        flash(_("Catalog item '%(name)s' assigned to category.", name=item.name), "success")
     else:
-        flash("Please select a product category.", "warning")
+        flash(_("Please select a product category."), "warning")
 
     return redirect(url_for("desktop.inbox_review"))
 
@@ -548,15 +549,15 @@ def set_inbox_batch_expiry(batch_id: int):
 
     exp_str = request.form.get("expiration_date", "").strip()
     if not exp_str:
-        flash("Please select an expiration date.", "warning")
+        flash(_("Please select an expiration date."), "warning")
         return redirect(url_for("desktop.inbox_review"))
 
     try:
         exp_date = date.fromisoformat(exp_str)
         edit_batch(batch_id=batch.id, expiration_date=exp_date, batch_code=batch.batch_code)
-        flash(f"Expiration date set to {exp_date.isoformat()} for '{batch.item.name}'.", "success")
+        flash(_("Expiration date set to %(date)s for '%(name)s'.", date=exp_date.isoformat(), name=batch.item.name), "success")
     except (InventoryServiceError, ValueError) as exc:
-        flash(f"Could not set expiration date: {exc}", "danger")
+        flash(_("Could not set expiration date: %(error)s", error=exc), "danger")
 
     return redirect(url_for("desktop.inbox_review"))
 
@@ -575,7 +576,7 @@ def split_inbox_batch_expiry(batch_id: int):
     split_qty = request.form.get("split_quantity", "").strip()
     exp_str = request.form.get("expiration_date", "").strip()
     if not split_qty or not exp_str:
-        flash("Split quantity and expiration date are required.", "warning")
+        flash(_("Split quantity and expiration date are required."), "warning")
         return redirect(url_for("desktop.inbox_review"))
 
     try:
@@ -585,9 +586,9 @@ def split_inbox_batch_expiry(batch_id: int):
             split_quantity=split_qty,
             new_expiration_date=exp_date,
         )
-        flash(f"Split {split_qty} {batch.item.unit.code} of '{batch.item.name}' with expiry {exp_date.isoformat()}.", "success")
+        flash(_("Split %(qty)s %(unit)s of '%(name)s' with expiry %(date)s.", qty=split_qty, unit=batch.item.unit.code, name=batch.item.name, date=exp_date.isoformat()), "success")
     except (InventoryServiceError, ValueError) as exc:
-        flash(f"Could not split batch: {exc}", "danger")
+        flash(_("Could not split batch: %(error)s", error=exc), "danger")
 
     return redirect(url_for("desktop.inbox_review"))
 
@@ -613,9 +614,9 @@ def scrap_inbox_batch(batch_id: int):
             movement_type="SCRAP",
             note="Scrapped expired batch during Evening Review",
         )
-        flash(f"Scrapped expired batch: {qty} {unit_code} of '{item_name}'.", "info")
+        flash(_("Scrapped expired batch: %(qty)s %(unit)s of '%(name)s'.", qty=qty, unit=unit_code, name=item_name), "info")
     except (InventoryServiceError, ValueError) as exc:
-        flash(f"Could not scrap batch: {exc}", "danger")
+        flash(_("Could not scrap batch: %(error)s", error=exc), "danger")
 
     return redirect(url_for("desktop.inbox_review"))
 
@@ -631,7 +632,7 @@ def add_bookmark():
     sort_order = request.form.get("sort_order", "100", type=int) or 100
 
     if not name or not target_url:
-        flash("Bookmark title and URL are required.", "warning")
+        flash(_("Bookmark title and URL are required."), "warning")
         return redirect(url_for("desktop.index"))
 
     bookmark = UserBookmark(
@@ -644,7 +645,7 @@ def add_bookmark():
     )
     db.session.add(bookmark)
     db.session.commit()
-    flash(f"Added shortcut '{bookmark.name}' to your desktop.", "success")
+    flash(_("Added shortcut '%(name)s' to your desktop.", name=bookmark.name), "success")
     return redirect(url_for("desktop.index"))
 
 
@@ -665,7 +666,7 @@ def edit_bookmark(bookmark_id: int):
     sort_order = request.form.get("sort_order", bookmark.sort_order, type=int)
 
     if not name or not target_url:
-        flash("Bookmark title and URL cannot be empty.", "warning")
+        flash(_("Bookmark title and URL cannot be empty."), "warning")
         return redirect(url_for("desktop.index"))
 
     bookmark.name = name[:120]
@@ -674,7 +675,7 @@ def edit_bookmark(bookmark_id: int):
     bookmark.icon_color = icon_color[:32]
     bookmark.sort_order = sort_order if sort_order is not None else 100
     db.session.commit()
-    flash(f"Updated shortcut '{bookmark.name}'.", "success")
+    flash(_("Updated shortcut '%(name)s'.", name=bookmark.name), "success")
     return redirect(url_for("desktop.index"))
 
 
@@ -691,7 +692,7 @@ def delete_bookmark(bookmark_id: int):
     name = bookmark.name
     db.session.delete(bookmark)
     db.session.commit()
-    flash(f"Removed shortcut '{name}'.", "info")
+    flash(_("Removed shortcut '%(name)s'.", name=name), "info")
     return redirect(url_for("desktop.index"))
 
 
@@ -701,10 +702,10 @@ def update_theme():
     """Update the current user's desktop wallpaper/theme preference."""
     selected_theme = request.form.get("desktop_theme", "default-dark").strip()
     if selected_theme not in AVAILABLE_THEMES:
-        flash("Invalid desktop theme selected.", "warning")
+        flash(_("Invalid desktop theme selected."), "warning")
         return redirect(url_for("desktop.index"))
 
     current_user.desktop_theme = selected_theme
     db.session.commit()
-    flash(f"Desktop theme changed to '{AVAILABLE_THEMES[selected_theme]}'.", "success")
+    flash(_("Desktop theme changed to '%(theme)s'.", theme=AVAILABLE_THEMES[selected_theme]), "success")
     return redirect(url_for("desktop.index"))

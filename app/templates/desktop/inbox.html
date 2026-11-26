@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "components/_searchable_select.html" import render_searchable_select, render_searchable_select_scripts %}
 
-{% block title %}Evening Review & Inbox — family-app{% endblock %}
+{% block title %}{{ _('Evening Review & Inbox')|forceescape }} — family-app{% endblock %}
 
 {% block content %}
 <div class="container py-4">
@@ -24,51 +24,48 @@
     {% for fc in fin_categories %}
         {% set _ = fcat_opts.append({'id': fc.id, 'label': fc.name ~ ' (' ~ fc.type ~ ')'}) %}
     {% endfor %}
-  
-{% set icat_opts = [] %}
-{% for ic in inv_categories %}
-    {% set _ = icat_opts.append({'id': ic.id, 'label': ic.name}) %}
-{% endfor %}
 
+    {% set icat_opts = [] %}
+    {% for ic in inv_categories %}
+        {% set _ = icat_opts.append({'id': ic.id, 'label': ic.name}) %}
+    {% endfor %}
 
     <!-- Top Header -->
     <div class="glass-panel rounded-4 p-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
         <div class="d-flex align-items-center gap-3">
             <a href="{{ url_for('desktop.index') }}" class="btn btn-sm btn-outline-light">
-                <i class="bi bi-arrow-left"></i> Desktop
+                <i class="bi bi-arrow-left"></i> {{ _('Desktop') }}
             </a>
             <div class="rounded-4 d-flex align-items-center justify-content-center text-dark bg-warning shadow" style="width: 48px; height: 48px;">
                 <i class="bi bi-inbox-fill fs-4"></i>
             </div>
             <div>
-                <h1 class="h4 fw-bold mb-0">Evening Review &amp; Pending Inbox</h1>
-                <p class="small opacity-75 mb-0">Finalize quick-captured expenses, assign Inbox tasks, and organize unassigned notes in one place</p>
+                <h1 class="h4 fw-bold mb-0">{{ _('Evening Review & Pending Inbox')|forceescape }}</h1>
+                <p class="small opacity-75 mb-0">{{ _('Finalize quick-captured expenses, assign Inbox tasks, and organize unassigned notes in one place') }}</p>
             </div>
         </div>
         <div class="d-flex flex-wrap gap-2">
             <span class="badge bg-warning text-dark px-3 py-2">
-                <i class="bi bi-receipt me-1"></i>{{ pending_txns|length }} Pending Txns
+                <i class="bi bi-receipt me-1"></i>{{ pending_txns|length }} {{ _('Pending Txns') }}
             </span>
             <span class="badge bg-info text-dark px-3 py-2">
-                <i class="bi bi-check2-square me-1"></i>{{ inbox_tasks|length }} Inbox Tasks
+                <i class="bi bi-check2-square me-1"></i>{{ inbox_tasks|length }} {{ _('Inbox Tasks') }}
             </span>
             <span class="badge bg-secondary px-3 py-2">
-                <i class="bi bi-journal-text me-1"></i>{{ unassigned_notes|length }} Unassigned Notes
+                <i class="bi bi-journal-text me-1"></i>{{ unassigned_notes|length }} {{ _('Unassigned Notes') }}
             </span>
-         <span class="badge bg-primary px-3 py-2">
-             <i class="bi bi-box-seam me-1"></i>{{ uncategorized_items|length }} Uncategorized Items
-         </span>
-           <span class="badge {% if expiring_docs %}bg-danger{% else %}bg-secondary{% endif %} px-3 py-2">
-               <i class="bi bi-file-earmark-lock2 me-1"></i>{{ expiring_docs|length }} Expiring Docs
-           </span>
+            <span class="badge bg-primary px-3 py-2">
+                <i class="bi bi-box-seam me-1"></i>{{ uncategorized_items|length }} {{ _('Uncategorized Items') }}
+            </span>
+            <span class="badge {% if expiring_docs %}bg-danger{% else %}bg-secondary{% endif %} px-3 py-2">
+                <i class="bi bi-file-earmark-lock2 me-1"></i>{{ expiring_docs|length }} {{ _('Expiring Docs') }}
+            </span>
             <span class="badge {% if missing_expiry_batches %}bg-warning text-dark{% else %}bg-secondary{% endif %} px-3 py-2">
-                <i class="bi bi-calendar-plus me-1"></i>{{ missing_expiry_batches|length }} Missing Expiry
+                <i class="bi bi-calendar-plus me-1"></i>{{ missing_expiry_batches|length }} {{ _('Missing Expiry') }}
             </span>
             <span class="badge {% if expired_batches %}bg-danger{% else %}bg-secondary{% endif %} px-3 py-2">
-                <i class="bi bi-trash3 me-1"></i>{{ expired_batches|length }} Expired Stock
+                <i class="bi bi-trash3 me-1"></i>{{ expired_batches|length }} {{ _('Expired Stock') }}
             </span>
-
-
         </div>
     </div>
 
@@ -79,15 +76,15 @@
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
             <div>
                 <h2 class="h5 fw-bold text-warning mb-0">
-                    <i class="bi bi-wallet2 me-2"></i>1. Pending Finance Transactions ({{ pending_txns|length }})
+                    <i class="bi bi-wallet2 me-2"></i>1. {{ _('Pending Finance Transactions') }} ({{ pending_txns|length }})
                 </h2>
-                <p class="small opacity-75 mb-0">Assign Payee, Finance Category, or adjust Wallet &amp; Amount before approving</p>
+                <p class="small opacity-75 mb-0">{{ _('Assign Payee, Finance Category, or adjust Wallet & Amount before approving') }}</p>
             </div>
             {% if pending_txns %}
             <form method="POST" action="{{ url_for('desktop.approve_all_inbox_transactions') }}" class="m-0">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button type="submit" class="btn btn-sm btn-success fw-bold px-3">
-                    <i class="bi bi-check-all me-1"></i> Approve All ({{ pending_txns|length }})
+                    <i class="bi bi-check-all me-1"></i> {{ _('Approve All') }} ({{ pending_txns|length }})
                 </button>
             </form>
             {% endif %}
@@ -101,55 +98,55 @@
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="row g-2 align-items-end">
                     <div class="col-md-2">
-                        <label class="form-label small opacity-75 mb-1">Date &amp; Amount</label>
+                        <label class="form-label small opacity-75 mb-1">{{ _('Date & Amount') }}</label>
                         <div class="input-group input-group-sm">
                             <span class="input-group-text bg-dark text-secondary border-secondary small">{{ txn.transaction_date }}</span>
                             <input type="number" step="0.01" class="form-control form-control-sm fw-bold text-warning" name="total_amount" value="{{ txn.total_amount }}" required>
                         </div>
                     </div>
                     <div class="col-md-2">
-                        <label class="form-label small opacity-75 mb-1">Wallet</label>
+                        <label class="form-label small opacity-75 mb-1">{{ _('Wallet') }}</label>
                         {{ render_searchable_select(
                             'inbox_txn_wallet_' ~ txn.id,
                             'source_wallet_id',
                             wallet_opts,
                             selected_id=txn.source_wallet_id,
                             selected_label=(txn.source_wallet.name ~ ' (' ~ txn.source_wallet.currency_code ~ ')') if txn.source_wallet else '',
-                            placeholder='Select wallet...',
+                            placeholder=_('Select wallet...'),
                             entity_type='wallet',
                             allow_empty=False
                         ) }}
                     </div>
                     <div class="col-md-3">
-                        <label class="form-label small opacity-75 mb-1">Payee / Partner</label>
+                        <label class="form-label small opacity-75 mb-1">{{ _('Payee / Partner') }}</label>
                         {{ render_searchable_select(
                             'inbox_txn_payee_' ~ txn.id,
                             'payee_id',
                             payee_opts,
                             selected_id=txn.payee_id,
                             selected_label=txn.payee.name if txn.payee else '',
-                            placeholder='Payee (type or + add)...',
+                            placeholder=_('Payee (type or + add)...'),
                             entity_type='payee',
                             allow_empty=True
                         ) }}
                     </div>
                     <div class="col-md-3">
-                        <label class="form-label small opacity-75 mb-1">Finance Category</label>
+                        <label class="form-label small opacity-75 mb-1">{{ _('Finance Category') }}</label>
                         {{ render_searchable_select(
                             'inbox_txn_cat_' ~ txn.id,
                             'category_id',
                             fcat_opts,
                             selected_id=first_split_cat.id if first_split_cat else None,
                             selected_label=(first_split_cat.name ~ ' (' ~ first_split_cat.type ~ ')') if first_split_cat else '',
-                            placeholder='Category (type or + add)...',
+                            placeholder=_('Category (type or + add)...'),
                             entity_type='finance_category',
                             allow_empty=True
                         ) }}
                     </div>
                     <div class="col-md-2 d-flex gap-1">
-                        <input type="text" class="form-control form-control-sm" name="description" value="{{ txn.description or '' }}" placeholder="Note...">
-                        <button type="submit" class="btn btn-sm btn-success fw-bold px-3 flex-shrink-0" title="Approve & Finalize">
-                            <i class="bi bi-check-lg"></i> Approve
+                        <input type="text" class="form-control form-control-sm" name="description" value="{{ txn.description or '' }}" placeholder="{{ _('Note...') }}">
+                        <button type="submit" class="btn btn-sm btn-success fw-bold px-3 flex-shrink-0" title="{{ _('Approve & Finalize') }}">
+                            <i class="bi bi-check-lg"></i> {{ _('Approve') }}
                         </button>
                     </div>
                 </div>
@@ -158,7 +155,7 @@
         </div>
         {% else %}
         <div class="text-center py-3 opacity-75 small">
-            <i class="bi bi-check-circle-fill text-success me-1"></i> All finance transactions are reviewed and finalized!
+            <i class="bi bi-check-circle-fill text-success me-1"></i> {{ _('All finance transactions are reviewed and finalized!') }}
         </div>
         {% endif %}
     </div>
@@ -169,9 +166,9 @@
     <div class="glass-panel rounded-4 p-4 mb-4 border border-info border-opacity-50">
         <div class="mb-3">
             <h2 class="h5 fw-bold text-info mb-0">
-                <i class="bi bi-check2-square me-2"></i>2. Inbox Tasks — No Project Assigned ({{ inbox_tasks|length }})
+                <i class="bi bi-check2-square me-2"></i>2. {{ _('Inbox Tasks — No Project Assigned') }} ({{ inbox_tasks|length }})
             </h2>
-            <p class="small opacity-75 mb-0">Assign captured tasks to a Project (or create a new project inline with <code>+</code>), set priority, assignee, and due date</p>
+            <p class="small opacity-75 mb-0">{{ _('Assign captured tasks to a Project (or create a new project inline with +), set priority, assignee, and due date') }}</p>
         </div>
 
         {% if inbox_tasks %}
@@ -191,7 +188,7 @@
                             project_opts,
                             selected_id=t.project_id,
                             selected_label='',
-                            placeholder='Assign Project (type or + add)...',
+                            placeholder=_('Assign Project (type or + add)...'),
                             entity_type='project',
                             allow_empty=True
                         ) }}
@@ -205,7 +202,7 @@
                     </div>
                     <div class="col-md-2">
                         <select class="form-select form-select-sm" name="assignee_id">
-                            <option value="">— Unassigned —</option>
+                            <option value="">{{ _('— Unassigned —') }}</option>
                             {% for u in users %}
                             <option value="{{ u.id }}" {% if t.assignee_id == u.id %}selected{% endif %}>{{ u.display_name }}</option>
                             {% endfor %}
@@ -213,7 +210,7 @@
                     </div>
                     <div class="col-md-2 d-flex gap-1">
                         <input type="date" class="form-control form-control-sm" name="due_date" value="{{ t.due_date.isoformat() if t.due_date else '' }}">
-                        <button type="submit" class="btn btn-sm btn-info text-dark fw-bold px-2 flex-shrink-0" title="Save & Organize Task">
+                        <button type="submit" class="btn btn-sm btn-info text-dark fw-bold px-2 flex-shrink-0" title="{{ _('Save & Organize Task') }}">
                             <i class="bi bi-check-lg"></i>
                         </button>
                     </div>
@@ -223,7 +220,7 @@
         </div>
         {% else %}
         <div class="text-center py-3 opacity-75 small">
-            <i class="bi bi-check-circle-fill text-success me-1"></i> Task Inbox is clean — all active tasks are assigned to projects!
+            <i class="bi bi-check-circle-fill text-success me-1"></i> {{ _('Task Inbox is clean — all active tasks are assigned to projects!') }}
         </div>
         {% endif %}
     </div>
@@ -231,12 +228,12 @@
     <!-- ================================================================= -->
     <!-- SECTION 3: UNASSIGNED NOTES (NO PROJECT)                          -->
     <!-- ================================================================= -->
-    <div class="glass-panel rounded-4 p-4 border border-secondary">
+    <div class="glass-panel rounded-4 p-4 mb-4 border border-secondary">
         <div class="mb-3">
             <h2 class="h5 fw-bold text-light mb-0">
-                <i class="bi bi-journal-richtext text-warning me-2"></i>3. Unassigned Notes ({{ unassigned_notes|length }})
+                <i class="bi bi-journal-richtext text-warning me-2"></i>3. {{ _('Unassigned Notes') }} ({{ unassigned_notes|length }})
             </h2>
-            <p class="small opacity-75 mb-0">Link quick notes to a Project or open them in the fullscreen Markdown editor</p>
+            <p class="small opacity-75 mb-0">{{ _('Link quick notes to a Project or open them in the fullscreen Markdown editor') }}</p>
         </div>
 
         {% if unassigned_notes %}
@@ -247,7 +244,7 @@
                 <div class="row g-2 align-items-center">
                     <div class="col-md-5">
                         <div class="fw-bold">{{ n.title }}</div>
-                        <div class="small opacity-75 text-truncate">{{ n.filename }} &bull; Updated {{ n.updated_at.strftime('%Y-%m-%d %H:%M') if n.updated_at else '' }}</div>
+                        <div class="small opacity-75 text-truncate">{{ n.filename }} &bull; {{ _('Updated') }} {{ n.updated_at.strftime('%Y-%m-%d %H:%M') if n.updated_at else '' }}</div>
                     </div>
                     <div class="col-md-4">
                         {{ render_searchable_select(
@@ -256,17 +253,17 @@
                             project_opts,
                             selected_id=n.project_id,
                             selected_label='',
-                            placeholder='Assign Project (type or + add)...',
+                            placeholder=_('Assign Project (type or + add)...'),
                             entity_type='project',
                             allow_empty=False
                         ) }}
                     </div>
                     <div class="col-md-3 d-flex justify-content-end gap-2">
                         <button type="button" class="btn btn-sm btn-outline-warning" onclick="openEditNoteModal({{ n.id }})">
-                            <i class="bi bi-pencil-square me-1"></i> Editor
+                            <i class="bi bi-pencil-square me-1"></i> {{ _('Editor') }}
                         </button>
                         <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold px-3">
-                            <i class="bi bi-folder-check me-1"></i> Assign
+                            <i class="bi bi-folder-check me-1"></i> {{ _('Assign') }}
                         </button>
                     </div>
                 </div>
@@ -275,76 +272,116 @@
         </div>
         {% else %}
         <div class="text-center py-3 opacity-75 small">
-            <i class="bi bi-check-circle-fill text-success me-1"></i> All notes are organized into projects!
+            <i class="bi bi-check-circle-fill text-success me-1"></i> {{ _('All notes are organized into projects!') }}
         </div>
         {% endif %}
     </div>
-</div>
-
- <!-- ================================================================= -->
- <!-- SECTION 4: UNCATEGORIZED ACTIVE CATALOG ITEMS (v9.0.0)            -->
- <!-- ================================================================= -->
- <div class="glass-panel rounded-4 p-4 mt-4 border border-primary border-opacity-50">
-     <div class="mb-3">
-         <h2 class="h5 fw-bold text-info mb-0">
-             <i class="bi bi-box-seam me-2"></i>4. Uncategorized Active Catalog Items ({{ uncategorized_items|length }})
-         </h2>
-         <p class="small opacity-75 mb-0">Assign a Product Category (or create one inline with <code>+</code>) to quick-captured shopping &amp; inventory items</p>
-     </div>
-
-     {% if uncategorized_items %}
-     <div class="d-flex flex-column gap-2">
-         {% for it in uncategorized_items %}
-         <form method="POST" action="{{ url_for('desktop.categorize_inbox_item', item_id=it.id) }}" class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary">
-             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-             <div class="row g-2 align-items-center">
-                 <div class="col-md-4">
-                     <div class="fw-bold">{{ it.name }} <code class="small">({{ it.unit.code }})</code></div>
-                     {% if it.sku %}<span class="small opacity-75">SKU: <code>{{ it.sku }}</code></span>{% endif %}
-                 </div>
-                 <div class="col-md-4">
-                     {{ render_searchable_select(
-                         'inbox_item_cat_' ~ it.id,
-                         'category_id',
-                         icat_opts,
-                         selected_id=it.category_id,
-                         selected_label='',
-                         placeholder='Assign Category (type or + add)...',
-                         entity_type='inventory_category',
-                         allow_empty=False
-                     ) }}
-                 </div>
-                 <div class="col-md-2">
-                     <select class="form-select form-select-sm" name="is_stocked">
-                         <option value="1" {% if it.is_stocked %}selected{% endif %}>📦 Stocked</option>
-                         <option value="0" {% if not it.is_stocked %}selected{% endif %}>🛒 Shopping-Only</option>
-                     </select>
-                 </div>
-                 <div class="col-md-2 text-end">
-                     <button type="submit" class="btn btn-sm btn-info text-dark fw-bold px-3 w-100">
-                         <i class="bi bi-tag-fill me-1"></i> Categorize
-                     </button>
-                 </div>
-             </div>
-         </form>
-         {% endfor %}
-     </div>
-     {% else %}
-     <div class="text-center py-3 opacity-75 small">
-         <i class="bi bi-check-circle-fill text-success me-1"></i> All active catalog items have a product category assigned!
-     </div>
-     {% endif %}
- </div>
 
     <!-- ================================================================= -->
-    <!-- SECTION 6: STOCK MISSING EXPIRATION DATE (v9.6.0)                 -->
+    <!-- SECTION 4: UNCATEGORIZED ACTIVE CATALOG ITEMS                     -->
     <!-- ================================================================= -->
-    <div class="glass-panel rounded-4 p-4 mt-4 border border-warning border-opacity-50">
+    <div class="glass-panel rounded-4 p-4 mb-4 border border-primary border-opacity-50">
+        <div class="mb-3">
+            <h2 class="h5 fw-bold text-info mb-0">
+                <i class="bi bi-box-seam me-2"></i>4. {{ _('Uncategorized Active Catalog Items') }} ({{ uncategorized_items|length }})
+            </h2>
+            <p class="small opacity-75 mb-0">{{ _('Assign a Product Category (or create one inline with +) to quick-captured shopping & inventory items') }}</p>
+        </div>
+
+        {% if uncategorized_items %}
+        <div class="d-flex flex-column gap-2">
+            {% for it in uncategorized_items %}
+            <form method="POST" action="{{ url_for('desktop.categorize_inbox_item', item_id=it.id) }}" class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="row g-2 align-items-center">
+                    <div class="col-md-4">
+                        <div class="fw-bold">{{ it.name }} <code class="small">({{ it.unit.code }})</code></div>
+                        {% if it.sku %}<span class="small opacity-75">SKU: <code>{{ it.sku }}</code></span>{% endif %}
+                    </div>
+                    <div class="col-md-4">
+                        {{ render_searchable_select(
+                            'inbox_item_cat_' ~ it.id,
+                            'category_id',
+                            icat_opts,
+                            selected_id=it.category_id,
+                            selected_label='',
+                            placeholder=_('Assign Category (type or + add)...'),
+                            entity_type='inventory_category',
+                            allow_empty=False
+                        ) }}
+                    </div>
+                    <div class="col-md-2">
+                        <select class="form-select form-select-sm" name="is_stocked">
+                            <option value="1" {% if it.is_stocked %}selected{% endif %}>📦 {{ _('Stocked') }}</option>
+                            <option value="0" {% if not it.is_stocked %}selected{% endif %}>🛒 {{ _('Shopping-Only') }}</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2 text-end">
+                        <button type="submit" class="btn btn-sm btn-info text-dark fw-bold px-3 w-100">
+                            <i class="bi bi-tag-fill me-1"></i> {{ _('Categorize') }}
+                        </button>
+                    </div>
+                </div>
+            </form>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-3 opacity-75 small">
+            <i class="bi bi-check-circle-fill text-success me-1"></i> {{ _('All active catalog items have a product category assigned!') }}
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- SECTION 5: EXPIRING & EXPIRED DOCUMENTS                           -->
+    <!-- ================================================================= -->
+    <div class="glass-panel rounded-4 p-4 mb-4 border border-danger border-opacity-50">
+        <div class="mb-3">
+            <h2 class="h5 fw-bold text-danger mb-0">
+                <i class="bi bi-file-earmark-lock2-fill me-2"></i>5. {{ _('Expiring & Expired Documents') }} ({{ expiring_docs|length }})
+            </h2>
+            <p class="small opacity-75 mb-0">{{ _('Official documents approaching expiry or already expired — open to renew or schedule a task') }}</p>
+        </div>
+        {% if expiring_docs %}
+        <div class="d-flex flex-column gap-2">
+            {% for d in expiring_docs %}
+            <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div>
+                    <span class="badge me-2" style="background-color: {{ d.doc_type.color_code }};">{{ d.doc_type.name }}</span>
+                    <strong>{{ d.title }}</strong>
+                    {% if d.document_number %}<code class="small text-info ms-2">{{ d.document_number }}</code>{% endif %}
+                    <div class="small opacity-75 mt-1">
+                        {{ _('Owner') }}: {{ d.owner.display_name if d.owner else '—' }} &bull;
+                        {{ _('Valid until') }}: <code>{{ d.valid_until }}</code>
+                        {% if d.expiry_state == 'EXPIRED' %}
+                        <span class="badge bg-danger ms-1">{{ _('Expired (%(days)dd ago)', days=d.days_until_expiry|abs) }}</span>
+                        {% else %}
+                        <span class="badge bg-warning text-dark ms-1">{{ _('In %(days)d days', days=d.days_until_expiry) }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <a href="{{ url_for('documents.detail', doc_id=d.id) }}" class="btn btn-sm btn-outline-warning fw-semibold px-3">
+                    {{ _('Open & Renew') }} &rarr;
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-3 opacity-75 small">
+            <i class="bi bi-check-circle-fill text-success me-1"></i> {{ _('No expiring or expired documents!') }}
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- SECTION 6: STOCK MISSING EXPIRATION DATE                          -->
+    <!-- ================================================================= -->
+    <div class="glass-panel rounded-4 p-4 mb-4 border border-warning border-opacity-50">
         <div class="mb-3">
             <h2 class="h5 fw-bold text-warning mb-0">
-                <i class="bi bi-calendar-plus-fill me-2"></i>6. Stock Missing Expiration Date ({{ missing_expiry_batches|length }})
+                <i class="bi bi-calendar-plus-fill me-2"></i>6. {{ _('Stock Missing Expiration Date') }} ({{ missing_expiry_batches|length }})
             </h2>
-            <p class="small opacity-75 mb-0">Expiration-tracked items received without a date (e.g. from quick checkout) — set a date or split into multiple expiration dates</p>
+            <p class="small opacity-75 mb-0">{{ _('Expiration-tracked items received without a date (e.g. from quick checkout) — set a date or split into multiple expiration dates') }}</p>
         </div>
 
         {% if missing_expiry_batches %}
@@ -365,7 +402,7 @@
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <input type="date" class="form-control form-control-sm" name="expiration_date" required>
                             <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold flex-shrink-0 px-3">
-                                <i class="bi bi-check-lg me-1"></i>Set All
+                                <i class="bi bi-check-lg me-1"></i>{{ _('Set All') }}
                             </button>
                         </form>
                     </div>
@@ -373,10 +410,10 @@
                     <div class="col-lg-7">
                         <form method="POST" action="{{ url_for('desktop.split_inbox_batch_expiry', batch_id=b.id) }}" class="d-flex gap-2 align-items-center m-0">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <input type="number" step="0.01" min="0.01" max="{{ b.quantity }}" class="form-control form-control-sm" name="split_quantity" placeholder="Split qty..." style="max-width: 110px;" required>
+                            <input type="number" step="0.01" min="0.01" max="{{ b.quantity }}" class="form-control form-control-sm" name="split_quantity" placeholder="{{ _('Split qty...') }}" style="max-width: 110px;" required>
                             <input type="date" class="form-control form-control-sm" name="expiration_date" required>
                             <button type="submit" class="btn btn-sm btn-outline-info fw-semibold flex-shrink-0 px-3">
-                                <i class="bi bi-scissors me-1"></i>Split
+                                <i class="bi bi-scissors me-1"></i>{{ _('Split') }}
                             </button>
                         </form>
                     </div>
@@ -386,20 +423,20 @@
         </div>
         {% else %}
         <div class="text-center py-3 opacity-75 small">
-            <i class="bi bi-check-circle-fill text-success me-1"></i> All expiration-tracked stock batches have an expiration date!
+            <i class="bi bi-check-circle-fill text-success me-1"></i> {{ _('All expiration-tracked stock batches have an expiration date!') }}
         </div>
         {% endif %}
     </div>
 
     <!-- ================================================================= -->
-    <!-- SECTION 7: EXPIRED STOCK BATCHES (v9.6.0)                         -->
+    <!-- SECTION 7: EXPIRED STOCK BATCHES                                  -->
     <!-- ================================================================= -->
-    <div class="glass-panel rounded-4 p-4 mt-4 border border-danger border-opacity-50">
+    <div class="glass-panel rounded-4 p-4 border border-danger border-opacity-50">
         <div class="mb-3">
             <h2 class="h5 fw-bold text-danger mb-0">
-                <i class="bi bi-calendar-x-fill me-2"></i>7. Expired Stock Batches ({{ expired_batches|length }})
+                <i class="bi bi-calendar-x-fill me-2"></i>7. {{ _('Expired Stock Batches') }} ({{ expired_batches|length }})
             </h2>
-            <p class="small opacity-75 mb-0">Inventory batches past their expiration date — scrap them or correct their expiration date</p>
+            <p class="small opacity-75 mb-0">{{ _('Inventory batches past their expiration date — scrap them or correct their expiration date') }}</p>
         </div>
 
         {% if expired_batches %}
@@ -408,10 +445,10 @@
             <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary d-flex flex-wrap align-items-center justify-content-between gap-2">
                 <div>
                     <strong>{{ b.item.name }}</strong>
-                    <span class="badge bg-danger ms-2">Expired: {{ b.expiration_date }}</span>
+                    <span class="badge bg-danger ms-2">{{ _('Expired') }}: {{ b.expiration_date }}</span>
                     <div class="small opacity-75 mt-1">
-                        Qty: <strong>{{ b.quantity }} {{ b.item.unit.code }}</strong> &bull;
-                        Bin: {{ b.bin.location.name }} &gt; {{ b.bin.name }}
+                        {{ _('Qty') }}: <strong>{{ b.quantity }} {{ b.item.unit.code }}</strong> &bull;
+                        {{ _('Bin') }}: {{ b.bin.location.name }} &gt; {{ b.bin.name }}
                         {% if b.batch_code %}&bull; LOT: <code>{{ b.batch_code }}</code>{% endif %}
                     </div>
                 </div>
@@ -419,12 +456,12 @@
                     <form method="POST" action="{{ url_for('desktop.set_inbox_batch_expiry', batch_id=b.id) }}" class="d-flex gap-1 m-0">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="date" class="form-control form-control-sm" name="expiration_date" value="{{ b.expiration_date.isoformat() }}" required>
-                        <button type="submit" class="btn btn-sm btn-outline-warning px-2" title="Update Expiration Date">Update</button>
+                        <button type="submit" class="btn btn-sm btn-outline-warning px-2" title="{{ _('Update Expiration Date') }}">{{ _('Update') }}</button>
                     </form>
                     <form method="POST" action="{{ url_for('desktop.scrap_inbox_batch', batch_id=b.id) }}" class="m-0">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <button type="submit" class="btn btn-sm btn-danger fw-bold px-3">
-                            <i class="bi bi-trash3 me-1"></i>Scrap Expired
+                            <i class="bi bi-trash3 me-1"></i>{{ _('Scrap Expired') }}
                         </button>
                     </form>
                 </div>
@@ -433,51 +470,12 @@
         </div>
         {% else %}
         <div class="text-center py-3 opacity-75 small">
-            <i class="bi bi-check-circle-fill text-success me-1"></i> No expired stock batches!
+            <i class="bi bi-check-circle-fill text-success me-1"></i> {{ _('No expired stock batches!') }}
         </div>
         {% endif %}
     </div>
+</div>
 
-<!-- ================================================================= -->
-<!-- SECTION 5: EXPIRING & EXPIRED DOCUMENTS (v9.2.0)                  -->
-<!-- ================================================================= -->
-<div class="glass-panel rounded-4 p-4 mt-4 border border-danger border-opacity-50">
-<div class="mb-3">
-<h2 class="h5 fw-bold text-danger mb-0">
-<i class="bi bi-file-earmark-lock2-fill me-2"></i>5. Expiring & Expired Documents ({{ expiring_docs|length }})
-</h2>
-<p class="small opacity-75 mb-0">Official documents approaching expiry or already expired — open to renew or schedule a task</p>
-</div>
-​{% if expiring_docs %}
-<div class="d-flex flex-column gap-2">
-{% for d in expiring_docs %}
-<div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary d-flex flex-wrap align-items-center justify-content-between gap-2">
-<div>
-<span class="badge me-2" style="background-color: {{ d.doc_type.color_code }};">{{ d.doc_type.name }}</span>
-<strong>{{ d.title }}</strong>
-{% if d.document_number %}<code class="small text-info ms-2">{{ d.document_number }}</code>{% endif %}
-<div class="small opacity-75 mt-1">
-Owner: {{ d.owner.display_name if d.owner else '—' }} •
-Valid until: <code>{{ d.valid_until }}</code>
-{% if d.expiry_state == 'EXPIRED' %}
-<span class="badge bg-danger ms-1">Expired ({{ d.days_until_expiry|abs }}d ago)</span>
-{% else %}
-<span class="badge bg-warning text-dark ms-1">In {{ d.days_until_expiry }} days</span>
-{% endif %}
-</div>
-</div>
-<a href="{{ url_for('documents.detail', doc_id=d.id) }}" class="btn btn-sm btn-outline-warning fw-semibold px-3">
-Open & Renew →
-</a>
-</div>
-{% endfor %}
-</div>
-{% else %}
-<div class="text-center py-3 opacity-75 small">
-<i class="bi bi-check-circle-fill text-success me-1"></i> No expiring or expired documents!
-</div>
-{% endif %}
-</div>
 {% include "notes/_editor_modal.html" %}
 {{ render_searchable_select_scripts() }}
 {% endblock %}

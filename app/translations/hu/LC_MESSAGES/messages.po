@@ -544,3 +544,485 @@ msgstr "Nincs találat erre a városnévre."
 
 msgid "City Matches"
 msgstr "Város találatok"
+
+# --- v9.8.1: Searchable Select Component ---
+msgid "Select or type..."
+msgstr "Válassz vagy gépelj..."
+
+msgid "Clear selection"
+msgstr "Kiválasztás törlése"
+
+msgid "Quick create new record from typed text"
+msgstr "Új elem gyors létrehozása a beírt névvel"
+
+msgid "— None / Default —"
+msgstr "— Nincs / Alapértelmezett —"
+
+msgid "No match — click + to create"
+msgstr "Nincs találat — kattints a + gombra a létrehozáshoz"
+
+# --- v9.8.1: Desktop, Quick Command Center & Widgets ---
+msgid "Quick Command Center"
+msgstr "Gyors vezérlőközpont"
+
+msgid "Evening Review / Inbox"
+msgstr "Esti átnézés / Inbox"
+
+msgid "Quick Task"
+msgstr "Gyors feladat"
+
+msgid "Board"
+msgstr "Tábla"
+
+msgid "Task title..."
+msgstr "Feladat címe..."
+
+msgid "Project"
+msgstr "Projekt"
+
+msgid "Project (type or + add)..."
+msgstr "Projekt (gépelj vagy + új)..."
+
+msgid "Quick Shopping Item"
+msgstr "Gyors bevásárló tétel"
+
+msgid "Open"
+msgstr "Megnyitás"
+
+msgid "Search item or + create..."
+msgstr "Cikk keresése vagy + új..."
+
+msgid "Quantity"
+msgstr "Mennyiség"
+
+msgid "Add to Shopping List"
+msgstr "Hozzáadás a bevásárlólistához"
+
+msgid "List (type or + add)..."
+msgstr "Lista (gépelj vagy + új)..."
+
+msgid "Quick Expense"
+msgstr "Gyors kiadás"
+
+msgid "Txns"
+msgstr "Tételek"
+
+msgid "Amount..."
+msgstr "Összeg..."
+
+msgid "Wallet"
+msgstr "Pénztárca"
+
+msgid "Wallet (type or + add)..."
+msgstr "Pénztárca (gépelj vagy + új)..."
+
+msgid "Payee"
+msgstr "Partner"
+
+msgid "Payee..."
+msgstr "Partner..."
+
+msgid "Category"
+msgstr "Kategória"
+
+msgid "Category..."
+msgstr "Kategória..."
+
+msgid "Quick Note"
+msgstr "Gyors jegyzet"
+
+msgid "Open Fullscreen Markdown Editor"
+msgstr "Teljes képernyős Markdown szerkesztő megnyitása"
+
+msgid "Editor"
+msgstr "Szerkesztő"
+
+msgid "All"
+msgstr "Összes"
+
+msgid "Quick note title..."
+msgstr "Gyors jegyzet címe..."
+
+msgid "Quick Save Note"
+msgstr "Jegyzet gyors mentése"
+
+msgid "Next 7 Days — Family Calendar"
+msgstr "Következő 7 nap — Családi Naptár"
+
+msgid "Agenda"
+msgstr "Napirend"
+
+msgid "Month"
+msgstr "Hónap"
+
+msgid "TODAY"
+msgstr "MA"
+
+#, python-format
+msgid "+%(count)d more..."
+msgstr "+%(count)d további..."
+
+msgid "No upcoming events, deadlines, or holidays in the next 7 days."
+msgstr "Nincs közelgő esemény, határidő vagy ünnepnap a következő 7 napban."
+
+msgid "Liquid Cash Balance"
+msgstr "Likvid kasszaállapot"
+
+msgid "Op"
+msgstr "Op"
+
+msgid "Sav"
+msgstr "Megt"
+
+msgid "No active wallets"
+msgstr "Nincsenek aktív pénztárcák"
+
+msgid "Monthly Budget"
+msgstr "Havi keret"
+
+msgid "Transactions awaiting review"
+msgstr "Átnézésre váró tételek"
+
+#, python-format
+msgid "%(count)d pending"
+msgstr "%(count)d függő"
+
+msgid "Applications & Shared Shortcuts"
+msgstr "Alkalmazások és megosztott parancsikonok"
+
+msgid "Read-Only"
+msgstr "Csak olvasható"
+
+msgid "No system applications are currently assigned to your account."
+msgstr "Jelenleg nincs alkalmazás hozzárendelve a fiókodhoz."
+
+msgid "My Personal Bookmarks"
+msgstr "Saját könyvjelzőim"
+
+msgid "Edit"
+msgstr "Szerkesztés"
+
+msgid "Delete"
+msgstr "Törlés"
+
+msgid "You haven't added any personal bookmarks yet."
+msgstr "Még nem adtál hozzá saját könyvjelzőt."
+
+msgid "Create Your First Shortcut"
+msgstr "Első parancsikon létrehozása"
+
+msgid "Edit Bookmark"
+msgstr "Könyvjelző szerkesztése"
+
+msgid "Title"
+msgstr "Cím"
+
+msgid "Icon"
+msgstr "Ikon"
+
+msgid "Color"
+msgstr "Szín"
+
+msgid "Save Changes"
+msgstr "Módosítások mentése"
+
+msgid "Change Password"
+msgstr "Jelszó módosítása"
+
+msgid "Current Password"
+msgstr "Jelenlegi jelszó"
+
+msgid "New Password (min. 6 characters)"
+msgstr "Új jelszó (min. 6 karakter)"
+
+msgid "Confirm New Password"
+msgstr "Új jelszó megerősítése"
+
+msgid "Update Password"
+msgstr "Jelszó frissítése"
+
+# --- v9.8.1: Desktop Themes & Route Flashes ---
+msgid "Midnight Slate (Default)"
+msgstr "Éjféli pala (Alapértelmezett)"
+
+msgid "Deep Ocean"
+msgstr "Mélyóceán"
+
+msgid "Emerald Forest"
+msgstr "Smaragderdő"
+
+msgid "Sunset Dusk"
+msgstr "Naplemente"
+
+msgid "Clean Daylight"
+msgstr "Világos nappali"
+
+#, python-format
+msgid "Transaction #%(id)s (%(amount)s) finalized and approved."
+msgstr "A(z) #%(id)s tranzakció (%(amount)s) véglegesítve és jóváhagyva."
+
+#, python-format
+msgid "Approved %(count)d pending transaction(s)."
+msgstr "%(count)d függő tranzakció jóváhagyva."
+
+#, python-format
+msgid "Task '%(title)s' organized."
+msgstr "A(z) '%(title)s' feladat rendezve."
+
+#, python-format
+msgid "Note '%(title)s' assigned to project."
+msgstr "A(z) '%(title)s' jegyzet projekthez rendelve."
+
+#, python-format
+msgid "Catalog item '%(name)s' assigned to category."
+msgstr "A(z) '%(name)s' cikk kategóriához rendelve."
+
+msgid "Please select a product category."
+msgstr "Kérjük, válassz egy termékkategóriát."
+
+msgid "Please select an expiration date."
+msgstr "Kérjük, válassz lejárati dátumot."
+
+#, python-format
+msgid "Expiration date set to %(date)s for '%(name)s'."
+msgstr "A(z) '%(name)s' lejárati dátuma beállítva: %(date)s."
+
+#, python-format
+msgid "Could not set expiration date: %(error)s"
+msgstr "Nem sikerült beállítani a lejárati dátumot: %(error)s"
+
+msgid "Split quantity and expiration date are required."
+msgstr "A leválasztandó mennyiség és a lejárati dátum megadása kötelező."
+
+#, python-format
+msgid "Split %(qty)s %(unit)s of '%(name)s' with expiry %(date)s."
+msgstr "Leválasztva %(qty)s %(unit)s a(z) '%(name)s' készletből (%(date)s lejárattal)."
+
+#, python-format
+msgid "Could not split batch: %(error)s"
+msgstr "Nem sikerült kettébontani a készletet: %(error)s"
+
+#, python-format
+msgid "Scrapped expired batch: %(qty)s %(unit)s of '%(name)s'."
+msgstr "Lejárt tétel kiselejtezve: %(qty)s %(unit)s — '%(name)s'."
+
+#, python-format
+msgid "Could not scrap batch: %(error)s"
+msgstr "Nem sikerült kiselejtezni a tételt: %(error)s"
+
+msgid "Bookmark title and URL are required."
+msgstr "A könyvjelző címe és URL-je kötelező."
+
+#, python-format
+msgid "Added shortcut '%(name)s' to your desktop."
+msgstr "A(z) '%(name)s' parancsikon hozzáadva az asztalhoz."
+
+msgid "Bookmark title and URL cannot be empty."
+msgstr "A könyvjelző címe és URL-je nem lehet üres."
+
+#, python-format
+msgid "Updated shortcut '%(name)s'."
+msgstr "A(z) '%(name)s' parancsikon frissítve."
+
+#, python-format
+msgid "Removed shortcut '%(name)s'."
+msgstr "A(z) '%(name)s' parancsikon eltávolítva."
+
+msgid "Invalid desktop theme selected."
+msgstr "Érvénytelen asztali téma lett kiválasztva."
+
+#, python-format
+msgid "Desktop theme changed to '%(theme)s'."
+msgstr "Asztali téma módosítva: '%(theme)s'."
+
+# --- v9.8.1: Evening Review & Pending Inbox (/inbox) ---
+msgid "Evening Review & Inbox"
+msgstr "Esti átnézés és beérkezők"
+
+msgid "Evening Review & Pending Inbox"
+msgstr "Esti átnézés és függő beérkezők"
+
+msgid "Finalize quick-captured expenses, assign Inbox tasks, and organize unassigned notes in one place"
+msgstr "Véglegesítsd a gyorsan rögzített kiadásokat, rendezd a beérkező feladatokat és jegyzeteket egy helyen"
+
+msgid "Pending Txns"
+msgstr "Függő tételek"
+
+msgid "Inbox Tasks"
+msgstr "Beérkező feladatok"
+
+msgid "Unassigned Notes"
+msgstr "Projekt nélküli jegyzetek"
+
+msgid "Uncategorized Items"
+msgstr "Kategória nélküli cikkek"
+
+msgid "Expiring Docs"
+msgstr "Lejáró iratok"
+
+msgid "Missing Expiry"
+msgstr "Hiányzó lejárat"
+
+msgid "Expired Stock"
+msgstr "Lejárt készlet"
+
+msgid "Pending Finance Transactions"
+msgstr "Jóváhagyásra váró pénzügyi tételek"
+
+msgid "Assign Payee, Finance Category, or adjust Wallet & Amount before approving"
+msgstr "Rendelj hozzá partnert, pénzügyi kategóriát, vagy módosítsd a pénztárcát és összeget jóváhagyás előtt"
+
+msgid "Approve All"
+msgstr "Összes jóváhagyása"
+
+msgid "Date & Amount"
+msgstr "Dátum és összeg"
+
+msgid "Select wallet..."
+msgstr "Pénztárca választása..."
+
+msgid "Payee / Partner"
+msgstr "Partner / Eladó"
+
+msgid "Payee (type or + add)..."
+msgstr "Partner (gépelj vagy + új)..."
+
+msgid "Finance Category"
+msgstr "Pénzügyi kategória"
+
+msgid "Category (type or + add)..."
+msgstr "Kategória (gépelj vagy + új)..."
+
+msgid "Note..."
+msgstr "Megjegyzés..."
+
+msgid "Approve & Finalize"
+msgstr "Jóváhagyás és véglegesítés"
+
+msgid "Approve"
+msgstr "Jóváhagyás"
+
+msgid "All finance transactions are reviewed and finalized!"
+msgstr "Minden pénzügyi tranzakció át van nézve és véglegesítve!"
+
+msgid "Inbox Tasks — No Project Assigned"
+msgstr "Beérkező feladatok — Projekt nélkül"
+
+msgid "Assign captured tasks to a Project (or create a new project inline with +), set priority, assignee, and due date"
+msgstr "Rendeld a rögzített feladatokat projekthez (vagy hozz létre újat a + gombbal), állíts be prioritást, felelőst és határidőt"
+
+msgid "Assign Project (type or + add)..."
+msgstr "Projekt hozzárendelése (gépelj vagy + új)..."
+
+msgid "— Unassigned —"
+msgstr "— Nincs felelős —"
+
+msgid "Save & Organize Task"
+msgstr "Feladat mentése és rendezése"
+
+msgid "Task Inbox is clean — all active tasks are assigned to projects!"
+msgstr "A feladatlista tiszta — minden aktív feladat rendezve van!"
+
+msgid "Link quick notes to a Project or open them in the fullscreen Markdown editor"
+msgstr "Kösd a gyors jegyzeteket projekthez, vagy nyisd meg őket a teljes képernyős Markdown szerkesztőben"
+
+msgid "Updated"
+msgstr "Frissítve"
+
+msgid "Assign"
+msgstr "Hozzárendelés"
+
+msgid "All notes are organized into projects!"
+msgstr "Minden jegyzet be van sorolva projektekbe!"
+
+msgid "Uncategorized Active Catalog Items"
+msgstr "Kategória nélküli aktív cikkek"
+
+msgid "Assign a Product Category (or create one inline with +) to quick-captured shopping & inventory items"
+msgstr "Rendelj termékkategóriát (vagy hozz létre újat a + gombbal) a gyorsan rögzített cikkekhez"
+
+msgid "Assign Category (type or + add)..."
+msgstr "Kategória választása (gépelj vagy + új)..."
+
+msgid "Stocked"
+msgstr "Raktározott"
+
+msgid "Shopping-Only"
+msgstr "Csak bevásárlólistás"
+
+msgid "Categorize"
+msgstr "Kategorizálás"
+
+msgid "All active catalog items have a product category assigned!"
+msgstr "Minden aktív cikkhez tartozik termékkategória!"
+
+msgid "Expiring & Expired Documents"
+msgstr "Lejáró és lejárt iratok"
+
+msgid "Official documents approaching expiry or already expired — open to renew or schedule a task"
+msgstr "Hamarosan lejáró vagy lejárt hivatalos iratok — nyisd meg megújításhoz vagy emlékeztető feladathoz"
+
+msgid "Owner"
+msgstr "Tulajdonos"
+
+msgid "Valid until"
+msgstr "Érvényes eddig"
+
+#, python-format
+msgid "Expired (%(days)dd ago)"
+msgstr "Lejárt (%(days)d napja)"
+
+#, python-format
+msgid "In %(days)d days"
+msgstr "%(days)d nap múlva"
+
+msgid "Open & Renew"
+msgstr "Megnyitás és megújítás"
+
+msgid "No expiring or expired documents!"
+msgstr "Nincs lejáró vagy lejárt irat!"
+
+msgid "Stock Missing Expiration Date"
+msgstr "Lejárati idő nélküli készletek"
+
+msgid "Expiration-tracked items received without a date (e.g. from quick checkout) — set a date or split into multiple expiration dates"
+msgstr "Lejáratkezelt cikkek dátum nélküli bevételezéssel (pl. gyors kasszából) — adj meg dátumot vagy bontsd több lejáratra"
+
+msgid "Set All"
+msgstr "Összes beállítása"
+
+msgid "Split qty..."
+msgstr "Leválasztás..."
+
+msgid "Split"
+msgstr "Bontás"
+
+msgid "All expiration-tracked stock batches have an expiration date!"
+msgstr "Minden lejáratkezelt készlethez meg van adva a lejárati dátum!"
+
+msgid "Expired Stock Batches"
+msgstr "Lejárt készletek"
+
+msgid "Inventory batches past their expiration date — scrap them or correct their expiration date"
+msgstr "Lejárt szavatosságú készlettételek — selejtezd őket vagy javítsd a lejárati dátumot"
+
+msgid "Expired"
+msgstr "Lejárt"
+
+msgid "Qty"
+msgstr "Menny."
+
+msgid "Bin"
+msgstr "Polc"
+
+msgid "Update Expiration Date"
+msgstr "Lejárati dátum frissítése"
+
+msgid "Update"
+msgstr "Frissítés"
+
+msgid "Scrap Expired"
+msgstr "Lejárt selejtezése"
+
+msgid "No expired stock batches!"
+msgstr "Nincs lejárt készlettétel!"

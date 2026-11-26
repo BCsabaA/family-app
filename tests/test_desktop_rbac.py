@@ -240,8 +240,8 @@ def test_desktop_finance_widget_rendered_for_authorized_users(client, app):
 
     resp = client.get("/")
     assert resp.status_code == 200
-    assert b"Likvid Kassza" in resp.data
-    assert b"Havi keret" in resp.data
+    assert b"Liquid Cash Balance" in resp.data
+    assert b"Monthly Budget" in resp.data
 
 def test_flash_messages_auto_dismiss_after_5_seconds(client, app):
     """Verify flash notifications include the 5-second (5000ms) auto-dismiss markup and script (v5.14.0)."""

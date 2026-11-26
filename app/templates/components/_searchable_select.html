@@ -1,7 +1,7 @@
 {#
-  Reusable Searchable Select Component with Contains Filtering, Inline '+' Quick Creation & Auto Stacking Context Elevation (v8.3.0)
+  Reusable Searchable Select Component with Contains Filtering, Inline '+' Quick Creation & Auto Stacking Context Elevation (v9.8.1 i18n)
 #}
-{% macro render_searchable_select(widget_id, field_name, options, selected_id=None, selected_label='', placeholder='Select or type...', entity_type='', allow_empty=True, input_name='', required=False) %}
+{% macro render_searchable_select(widget_id, field_name, options, selected_id=None, selected_label='', placeholder='', entity_type='', allow_empty=True, input_name='', required=False) %}
 <div class="searchable-select-widget position-relative" id="{{ widget_id }}_container" data-entity-type="{{ entity_type }}" data-allow-empty="{{ '1' if allow_empty else '0' }}">
     <input type="hidden" name="{{ field_name }}" id="{{ widget_id }}_hidden" value="{{ selected_id if selected_id is not none else '' }}">
     <div class="input-group input-group-sm">
@@ -13,7 +13,7 @@
                id="{{ widget_id }}_input"
                {% if input_name %}name="{{ input_name }}"{% endif %}
                value="{{ selected_label }}"
-               placeholder="{{ placeholder }}"
+               placeholder="{{ placeholder or _('Select or type...') }}"
                autocomplete="off"
                {% if required %}required{% endif %}
                onfocus="openSearchableDropdown('{{ widget_id }}')"
@@ -23,7 +23,7 @@
                 class="btn btn-outline-secondary px-2 searchable-select-clear {% if not selected_id %}d-none{% endif %}"
                 id="{{ widget_id }}_clear"
                 onclick="clearSearchableSelect('{{ widget_id }}')"
-                title="Clear selection">
+                title="{{ _('Clear selection') }}">
             <i class="bi bi-x-lg" style="font-size: 0.7rem;"></i>
         </button>
         {% endif %}
@@ -32,7 +32,7 @@
                 class="btn btn-success text-dark fw-bold px-2 d-none searchable-select-add-btn"
                 id="{{ widget_id }}_add_btn"
                 onclick="quickCreateSearchableEntity('{{ widget_id }}', '{{ entity_type }}')"
-                title="Quick create new record from typed text">
+                title="{{ _('Quick create new record from typed text') }}">
             <i class="bi bi-plus-lg"></i>
         </button>
         {% endif %}
@@ -44,7 +44,7 @@
         {% if allow_empty %}
         <li class="searchable-select-empty-opt">
             <button type="button" class="dropdown-item small opacity-75 py-1 px-2" onclick="chooseSearchableOption('{{ widget_id }}', '', '')">
-                — None / Default —
+                {{ _('— None / Default —') }}
             </button>
         </li>
         {% endif %}
@@ -58,7 +58,7 @@
         </li>
         {% endfor %}
         <li class="px-2 py-1 small text-warning d-none" id="{{ widget_id }}_no_match">
-            No match — click <strong>+</strong> to create
+            {{ _('No match — click + to create') }}
         </li>
     </ul>
 </div>

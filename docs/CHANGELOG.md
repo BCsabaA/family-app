@@ -6,6 +6,13 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [9.8.1] - 2026-11-26
+### Added & Improved
+- Localized Desktop (`app/templates/desktop/index.html`), Quick Command Center, Evening Review / Inbox (`app/templates/desktop/inbox.html`), desktop routes/flashes (`app/blueprints/desktop/routes.py`), and the reusable Searchable Select component (`app/templates/components/_searchable_select.html`) for English (`en`) and Hungarian (`hu`).
+- Standardized the Desktop Finance Pulse widget from hardcoded Hungarian strings to clean English source strings (`Liquid Cash Balance`, `Monthly Budget`) with full Hungarian translations.
+- Fixed container nesting and section ordering (Sections 1–7) in `app/templates/desktop/inbox.html`.
+- Added bilingual Desktop & Inbox integration test suite (`tests/test_v981_i18n_desktop_inbox.py`).
+
 ## [9.8.0] - 2026-11-26
 ### Added
 - Integrated `Flask-Babel` (`en` default + `hu` optional) with per-user `language` preference (`core_users.language`), idempotent schema upgrade in `app/cli.py`, `babel.cfg`, compiled Hungarian catalog (`app/translations/hu/LC_MESSAGES/messages.po`), and automatic `pybabel compile` in `Dockerfile`.
