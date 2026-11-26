@@ -3,14 +3,14 @@
 {% from "components/_searchable_select.html" import render_searchable_select, render_searchable_select_scripts %}
 {% from "components/_attachment_modal.html" import render_item_thumbnail, render_item_image_lightbox_modal %}
 
-{% block title %}Shopping Lists - family-app{% endblock %}
+{% block title %}{{ _('Shopping Lists') }} — family-app{% endblock %}
 
 {% block content %}
 <div class="container-fluid py-4 px-3 px-lg-5">
     {% include "shopping/_nav.html" %}
 
     <!-- Top Header & List Switcher -->
-    <div class="glass-panel rounded-4 p-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3 position-relative" style="z-index: 1030;"">
+    <div class="glass-panel rounded-4 p-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3 position-relative" style="z-index: 1030;">
         <div class="d-flex align-items-center gap-3">
             <div class="rounded-4 d-flex align-items-center justify-content-center text-white shadow" style="width: 52px; height: 52px; background-color: #e83e8c;">
                 <i class="bi bi-cart-check-fill fs-3"></i>
@@ -18,17 +18,17 @@
             <div>
                 <div class="d-flex flex-wrap align-items-center gap-2">
                     <h1 class="h4 fw-bold mb-0">{{ current_list.name }}</h1>
-                    <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" data-bs-toggle="modal" data-bs-target="#editListModal" title="Edit Shopping List">
+                    <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" data-bs-toggle="modal" data-bs-target="#editListModal" title="{{ _('Edit Shopping List') }}">
                         <i class="bi bi-pencil"></i>
                     </button>
                     {% if selected_store %}
-                        <span class="badge" style="background-color: {{ selected_store.color_code }};">
-                            <i class="bi {{ selected_store.icon_class }} me-1"></i>In-Store: {{ selected_store.name }} ({{ selected_store.currency_code }})
-                        </span>
+                    <span class="badge" style="background-color: {{ selected_store.color_code }};">
+                        <i class="bi {{ selected_store.icon_class }} me-1"></i>{{ _('In-Store') }}: {{ selected_store.name }} ({{ selected_store.currency_code }})
+                    </span>
                     {% endif %}
                 </div>
                 <p class="small opacity-75 mb-0">
-                    Needed: <strong>{{ needed_count }}</strong> &middot; In Cart: <strong class="text-success">{{ in_cart_count }}</strong>
+                    {{ _('Needed') }}: <strong>{{ needed_count }}</strong> &middot; {{ _('In Cart') }}: <strong class="text-success">{{ in_cart_count }}</strong>
                 </p>
             </div>
         </div>
@@ -37,20 +37,20 @@
             <!-- List Selector Dropdown -->
             <div class="dropdown">
                 <button class="btn btn-sm btn-outline-light dropdown-toggle px-3 py-2" type="button" data-bs-toggle="dropdown">
-                    <i class="bi bi-list-ul me-1"></i> Switch List ({{ active_lists|length }})
+                    <i class="bi bi-list-ul me-1"></i> {{ _('Switch List') }} ({{ active_lists|length }})
                 </button>
                 <ul class="dropdown-menu dropdown-menu-dark shadow-lg" style="z-index: 1050;">
                     {% for sl in active_lists %}
-                        <li>
-                            <a class="dropdown-item {% if sl.id == current_list.id %}active{% endif %}" href="{{ url_for('shopping.lists_workspace', list_id=sl.id) }}">
-                                {{ sl.name }}
-                            </a>
-                        </li>
+                    <li>
+                        <a class="dropdown-item {% if sl.id == current_list.id %}active{% endif %}" href="{{ url_for('shopping.lists_workspace', list_id=sl.id) }}">
+                            {{ sl.name }}
+                        </a>
+                    </li>
                     {% endfor %}
                     <li><hr class="dropdown-divider"></li>
                     <li>
                         <button class="dropdown-item text-info" type="button" data-bs-toggle="modal" data-bs-target="#newListModal">
-                            <i class="bi bi-plus-circle me-1"></i> Create New List...
+                            <i class="bi bi-plus-circle me-1"></i> {{ _('Create New List...') }}
                         </button>
                     </li>
                 </ul>
@@ -61,17 +61,17 @@
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="next" value="{{ request.full_path }}">
                 <button type="submit" class="btn btn-sm btn-outline-warning px-3 py-2">
-                    <i class="bi bi-box-arrow-in-down me-1"></i> Import Low-Stock ({{ low_stock_count }})
+                    <i class="bi bi-box-arrow-in-down me-1"></i> {{ _('Import Low-Stock') }} ({{ low_stock_count }})
                 </button>
             </form>
 
             <button type="button" class="btn btn-sm btn-success px-3 py-2 fw-semibold" data-bs-toggle="modal" data-bs-target="#addListItemModal">
-                <i class="bi bi-plus-circle-fill me-1"></i> Add Item
+                <i class="bi bi-plus-circle-fill me-1"></i> {{ _('Add Item') }}
             </button>
 
             {% if in_cart_count > 0 %}
             <button type="button" class="btn btn-sm btn-info text-dark px-3 py-2 fw-bold" data-bs-toggle="modal" data-bs-target="#checkoutModal">
-                <i class="bi bi-bag-check-fill me-1"></i> Checkout Cart ({{ in_cart_count }})
+                <i class="bi bi-bag-check-fill me-1"></i> {{ _('Checkout Cart') }} ({{ in_cart_count }})
             </button>
             {% endif %}
         </div>
@@ -83,51 +83,51 @@
             <input type="hidden" name="list_id" value="{{ current_list.id }}">
 
             <div class="col-sm-6 col-lg-3">
-                <label class="form-label small mb-1 opacity-75"><i class="bi bi-geo-alt-fill text-danger me-1"></i>Where am I? (Store Filter &amp; Route)</label>
+                <label class="form-label small mb-1 opacity-75"><i class="bi bi-geo-alt-fill text-danger me-1"></i>{{ _('Where am I? (Store Filter & Route)')|forceescape }}</label>
                 <select name="store_id" class="form-select form-select-sm">
-                    <option value="0" {% if not selected_store_id %}selected{% endif %}>🌍 All Stores (No Aisle Filter)</option>
+                    <option value="0" {% if not selected_store_id %}selected{% endif %}>🌍 {{ _('All Stores (No Aisle Filter)') }}</option>
                     {% for st in stores %}
-                        <option value="{{ st.id }}" {% if selected_store_id == st.id %}selected{% endif %}>
-                            {{ st.country.flag_emoji if st.country else '' }} {{ st.name }} [{{ st.currency_code }}]
-                        </option>
+                    <option value="{{ st.id }}" {% if selected_store_id == st.id %}selected{% endif %}>
+                        {{ st.country.flag_emoji if st.country else '' }} {{ st.name }} [{{ st.currency_code }}]
+                    </option>
                     {% endfor %}
                 </select>
             </div>
 
             <div class="col-sm-6 col-lg-2">
-                <label class="form-label small mb-1 opacity-75">Product Category</label>
+                <label class="form-label small mb-1 opacity-75">{{ _('Product Category') }}</label>
                 <select name="category_id" class="form-select form-select-sm">
-                    <option value="">All Categories</option>
-                    <option value="0" {% if selected_category_id == 0 %}selected{% endif %}>Uncategorized Only</option>
+                    <option value="">{{ _('All Categories') }}</option>
+                    <option value="0" {% if selected_category_id == 0 %}selected{% endif %}>{{ _('Uncategorized Only') }}</option>
                     {% for cat in categories %}
-                        <option value="{{ cat.id }}" {% if selected_category_id == cat.id %}selected{% endif %}>{{ cat.name }}</option>
+                    <option value="{{ cat.id }}" {% if selected_category_id == cat.id %}selected{% endif %}>{{ cat.name }}</option>
                     {% endfor %}
                 </select>
             </div>
 
             <div class="col-sm-6 col-lg-2">
-                <label class="form-label small mb-1 opacity-75">Global Tag</label>
+                <label class="form-label small mb-1 opacity-75">{{ _('Global Tag') }}</label>
                 <select name="tag_id" class="form-select form-select-sm">
-                    <option value="">All Global Tags</option>
+                    <option value="">{{ _('All Global Tags') }}</option>
                     {% for t in tags %}
-                        <option value="{{ t.id }}" {% if selected_tag_id == t.id %}selected{% endif %}>#{{ t.slug }}</option>
+                    <option value="{{ t.id }}" {% if selected_tag_id == t.id %}selected{% endif %}>#{{ t.slug }}</option>
                     {% endfor %}
                 </select>
             </div>
 
             <div class="col-sm-6 col-lg-3">
-                <label class="form-label small mb-1 opacity-75">Uncategorized Items</label>
+                <label class="form-label small mb-1 opacity-75">{{ _('Uncategorized Items') }}</label>
                 <select name="show_uncategorized" class="form-select form-select-sm">
-                    <option value="1" {% if show_uncategorized %}selected{% endif %}>👁️ Show Uncategorized Items</option>
-                    <option value="0" {% if not show_uncategorized %}selected{% endif %}>🙈 Hide Uncategorized in Store</option>
+                    <option value="1" {% if show_uncategorized %}selected{% endif %}>👁️ {{ _('Show Uncategorized Items') }}</option>
+                    <option value="0" {% if not show_uncategorized %}selected{% endif %}>🙈 {{ _('Hide Uncategorized in Store') }}</option>
                 </select>
             </div>
 
             <div class="col-12 col-lg-2 d-flex gap-2 align-self-end">
                 <button type="submit" class="btn btn-sm btn-primary px-3 w-100">
-                    <i class="bi bi-funnel me-1"></i> Apply Route
+                    <i class="bi bi-funnel me-1"></i> {{ _('Apply Route') }}
                 </button>
-                <a href="{{ url_for('shopping.lists_workspace', list_id=current_list.id, store_id=0) }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+                <a href="{{ url_for('shopping.lists_workspace', list_id=current_list.id, store_id=0) }}" class="btn btn-sm btn-outline-secondary">{{ _('Reset') }}</a>
             </div>
         </form>
     </div>
@@ -138,12 +138,12 @@
             <table class="table table-hover align-middle mb-0" id="shoppingListTable">
                 <thead>
                     <tr class="small text-uppercase opacity-75">
-                        <th style="width: 60px;">Cart</th>
-                        <th>Aisle / Category</th>
-                        <th>Item Name &amp; Tags</th>
-                        <th>Quantity</th>
-                        <th>Mode</th>
-                        <th class="text-end">Actions</th>
+                        <th style="width: 60px;">{{ _('Cart') }}</th>
+                        <th>{{ _('Aisle / Category') }}</th>
+                        <th>{{ _('Item Name & Tags')|forceescape }}</th>
+                        <th>{{ _('Quantity') }}</th>
+                        <th>{{ _('Mode') }}</th>
+                        <th class="text-end">{{ _('Actions') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -154,78 +154,77 @@
                             <form method="POST" action="{{ url_for('shopping.toggle_list_item_route', list_item_id=ln.id) }}" class="m-0">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <input type="hidden" name="next" value="{{ request.full_path }}">
-                                <button type="submit" class="btn btn-sm {% if ln.status == 'IN_CART' %}btn-success{% else %}btn-outline-light{% endif %} px-2 py-1" title="Toggle In Cart">
+                                <button type="submit" class="btn btn-sm {% if ln.status == 'IN_CART' %}btn-success{% else %}btn-outline-light{% endif %} px-2 py-1" title="{{ _('Toggle In Cart') }}">
                                     <i class="bi {% if ln.status == 'IN_CART' %}bi-cart-check-fill{% else %}bi-cart-plus{% endif %}"></i>
                                 </button>
                             </form>
                         </td>
                         <td>
                             {% if row.aisle_order is not none %}
-                                <span class="badge bg-primary rounded-pill me-1" title="Store Aisle Order">#{{ row.aisle_order }}</span>
+                            <span class="badge bg-primary rounded-pill me-1" title="{{ _('Store Aisle Order') }}">#{{ row.aisle_order }}</span>
                             {% endif %}
                             {% if ln.item.category %}
-                                <span class="badge" style="background-color: {{ ln.item.category.color_code }};">
-                                    {{ ln.item.category.name }}
-                                </span>
+                            <span class="badge" style="background-color: {{ ln.item.category.color_code }};">
+                                {{ ln.item.category.name }}
+                            </span>
                             {% else %}
-                                <span class="badge bg-secondary">Uncategorized</span>
+                            <span class="badge bg-secondary">{{ _('Uncategorized') }}</span>
                             {% endif %}
                             {% if row.aisle_label %}
-                                <div class="small text-info mt-1"><code>{{ row.aisle_label }}</code></div>
+                            <div class="small text-info mt-1"><code>{{ row.aisle_label }}</code></div>
                             {% endif %}
                         </td>
-                     <td>
-                         <div class="d-flex align-items-center gap-2">
-                             {{ render_item_thumbnail(ln.item.id, ln.item.name, 40) }}
-                             <div>
-                                 <div class="fw-semibold {% if ln.status == 'IN_CART' %}text-decoration-line-through{% endif %}">
-                                     {{ ln.item.name }}
-                                 </div>
-                                 {% if ln.note %}
-                                 <div class="small opacity-75">{{ ln.note }}</div>
-                                 {% endif %}
-                                 {% if ln.tags %}
-                                 <div class="d-flex flex-wrap gap-1 mt-1">
-                                     {% for tag in ln.tags %}
-                                     <span class="badge rounded-pill" style="background-color: {{ tag.color_code }}; font-size: 0.65rem;">
-                                         #{{ tag.slug }}
-                                     </span>
-                                     {% endfor %}
-                                 </div>
-                                 {% endif %}
-                             </div>
-                         </div>
-                     </td>
-
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                {{ render_item_thumbnail(ln.item.id, ln.item.name, 40) }}
+                                <div>
+                                    <div class="fw-semibold {% if ln.status == 'IN_CART' %}text-decoration-line-through{% endif %}">
+                                        {{ ln.item.name }}
+                                    </div>
+                                    {% if ln.note %}
+                                    <div class="small opacity-75">{{ ln.note }}</div>
+                                    {% endif %}
+                                    {% if ln.tags %}
+                                    <div class="d-flex flex-wrap gap-1 mt-1">
+                                        {% for tag in ln.tags %}
+                                        <span class="badge rounded-pill" style="background-color: {{ tag.color_code }}; font-size: 0.65rem;">
+                                            #{{ tag.slug }}
+                                        </span>
+                                        {% endfor %}
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </td>
                         <td>
                             <span class="fw-bold fs-6 text-info">{{ ln.planned_quantity }}</span>
                             <code>{{ ln.item.unit.code }}</code>
                             {% if ln.unit_price %}
-                                <div class="small opacity-75">
-                                    Est: {{ ln.unit_price }} {{ selected_store.currency.symbol if selected_store else '' }}
-                                </div>
+                            <div class="small opacity-75">
+                                {{ _('Est') }}: {{ ln.unit_price }} {{ selected_store.currency.symbol if selected_store else '' }}
+                            </div>
                             {% endif %}
                         </td>
                         <td>
                             {% if ln.item.is_stocked %}
-                                <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size: 0.7rem;">
-                                    <i class="bi bi-box-seam me-1"></i>Stocked
-                                </span>
+                            <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size: 0.7rem;">
+                                <i class="bi bi-box-seam me-1"></i>{{ _('Stocked') }}
+                            </span>
                             {% else %}
-                                <span class="badge bg-secondary-subtle text-light border border-secondary" style="font-size: 0.7rem;">
-                                    Shopping-Only
-                                </span>
+                            <span class="badge bg-secondary-subtle text-light border border-secondary" style="font-size: 0.7rem;">
+                                {{ _('Shopping-Only') }}
+                            </span>
                             {% endif %}
                         </td>
                         <td class="text-end">
                             <div class="d-inline-flex gap-1">
-                                <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" data-bs-toggle="modal" data-bs-target="#editListItemModal-{{ ln.id }}" title="Edit Line Item">
+                                <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" data-bs-toggle="modal" data-bs-target="#editListItemModal-{{ ln.id }}" title="{{ _('Edit Line Item') }}">
                                     <i class="bi bi-pencil"></i>
                                 </button>
                                 <form method="POST" action="{{ url_for('shopping.delete_list_item_route', list_item_id=ln.id) }}" class="m-0 d-inline">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <input type="hidden" name="next" value="{{ request.full_path }}">
-                                    <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" title="Delete from list">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" title="{{ _('Delete from list') }}">
                                         <i class="bi bi-trash"></i>
                                     </button>
                                 </form>
@@ -235,7 +234,7 @@
                     {% else %}
                     <tr>
                         <td colspan="6" class="text-center py-5 opacity-75">
-                            No shopping items match the current store/category filters. Click "Add Item" or "Import Low-Stock" to populate your list.
+                            {{ _('No shopping items match the current store/category filters. Click "Add Item" or "Import Low-Stock" to populate your list.') }}
                         </td>
                     </tr>
                     {% endfor %}
@@ -271,13 +270,12 @@
     {% set _ = modal_wallet_opts.append({'id': w.id, 'label': w.name ~ ' (' ~ w.currency_code ~ ')'}) %}
 {% endfor %}
 
-
-<!-- Add Item to Shopping List Modal (Upgraded to Searchable Select + Inline Create in v8.1.0) -->
+<!-- Add Item to Shopping List Modal -->
 <div class="modal fade" id="addListItemModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
             <div class="modal-header border-secondary">
-                <h5 class="modal-title"><i class="bi bi-cart-plus-fill me-2 text-success"></i>Add Item to {{ current_list.name }}</h5>
+                <h5 class="modal-title"><i class="bi bi-cart-plus-fill me-2 text-success"></i>{{ _('Add Item to %(name)s', name=current_list.name) }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form method="POST" action="{{ url_for('shopping.add_list_item_route', list_id=current_list.id) }}">
@@ -286,14 +284,14 @@
                     <input type="hidden" name="next" value="{{ request.full_path }}">
 
                     <div class="mb-3">
-                        <label class="form-label small fw-bold">Catalog Item <span class="opacity-75">(type to search or click <code>+</code> to create a new item)</span></label>
+                        <label class="form-label small fw-bold">{{ _('Catalog Item') }} <span class="opacity-75">({{ _('type to search or click + to create a new item') }})</span></label>
                         {{ render_searchable_select(
                             'shopping_add_item',
                             'item_id',
                             modal_item_opts,
                             selected_id=None,
                             selected_label='',
-                            placeholder='Search catalog item by name, category, or + create...',
+                            placeholder=_('Search catalog item by name, category, or + create...'),
                             entity_type='item',
                             allow_empty=False,
                             input_name='new_item_name',
@@ -303,22 +301,22 @@
 
                     <div class="row g-3 mb-3">
                         <div class="col-md-4">
-                            <label class="form-label small">Planned Quantity</label>
+                            <label class="form-label small">{{ _('Planned Quantity') }}</label>
                             <input type="number" step="0.01" min="0.01" class="form-control" name="planned_quantity" value="1" required>
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label small">Est. Unit Price <span class="opacity-50">(optional)</span></label>
+                            <label class="form-label small">{{ _('Est. Unit Price') }} <span class="opacity-50">({{ _('optional') }})</span></label>
                             <input type="number" step="0.01" class="form-control" name="unit_price" placeholder="0.00">
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label small">Pin to Specific Store <span class="opacity-50">(optional)</span></label>
+                            <label class="form-label small">{{ _('Pin to Specific Store') }} <span class="opacity-50">({{ _('optional') }})</span></label>
                             {{ render_searchable_select(
                                 'shopping_add_store',
                                 'preferred_store_id',
                                 modal_store_opts,
                                 selected_id=selected_store_id if selected_store_id else None,
                                 selected_label=(selected_store.name ~ ' (' ~ selected_store.currency_code ~ ')') if selected_store else '',
-                                placeholder='Any Store (or type / + add)...',
+                                placeholder=_('Any Store (or type / + add)...'),
                                 entity_type='store',
                                 allow_empty=True
                             ) }}
@@ -327,73 +325,72 @@
 
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label class="form-label small">Note</label>
-                            <input type="text" class="form-control" name="note" maxlength="255" placeholder="e.g. Only if on sale">
+                            <label class="form-label small">{{ _('Note') }}</label>
+                            <input type="text" class="form-control" name="note" maxlength="255" placeholder="{{ _('e.g. Only if on sale') }}">
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small">Inline Global Tags <span class="opacity-50">(comma-separated)</span></label>
-                            <input type="text" class="form-control" name="inline_tags" placeholder="e.g. Party, Weekend">
+                            <label class="form-label small">{{ _('Inline Global Tags') }} <span class="opacity-50">({{ _('comma-separated') }})</span></label>
+                            <input type="text" class="form-control" name="inline_tags" placeholder="{{ _('e.g. Party, Weekend') }}">
                         </div>
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-success">Add to Shopping List</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-success">{{ _('Add to Shopping List') }}</button>
                 </div>
             </form>
         </div>
     </div>
 </div>
 
-
-<!-- Create New Shopping List Modal (Upgraded to Searchable Select in v8.4.0) -->
+<!-- Create New Shopping List Modal -->
 <div class="modal fade" id="newListModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
             <div class="modal-header border-secondary">
-                <h5 class="modal-title"><i class="bi bi-list-plus me-2 text-primary"></i>Create New Shopping List</h5>
+                <h5 class="modal-title"><i class="bi bi-list-plus me-2 text-primary"></i>{{ _('Create New Shopping List') }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form method="POST" action="{{ url_for('shopping.add_shopping_list_route') }}">
                 <div class="modal-body">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="mb-3">
-                        <label class="form-label small">List Name</label>
-                        <input type="text" class="form-control" name="name" required maxlength="120" placeholder="e.g. Romania Monthly Stock-Up">
+                        <label class="form-label small">{{ _('List Name') }}</label>
+                        <input type="text" class="form-control" name="name" required maxlength="120" placeholder="{{ _('e.g. Monthly Stock-Up') }}">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">Default Store <span class="opacity-50">(optional)</span></label>
+                        <label class="form-label small">{{ _('Default Store') }} <span class="opacity-50">({{ _('optional') }})</span></label>
                         {{ render_searchable_select(
                             'new_list_default_store',
                             'default_store_id',
                             modal_store_opts,
                             selected_id=None,
                             selected_label='',
-                            placeholder='No Default Store (or type / + add)...',
+                            placeholder=_('No Default Store (or type / + add)...'),
                             entity_type='store',
                             allow_empty=True
                         ) }}
                     </div>
                     <div class="mb-2">
-                        <label class="form-label small">Inline Global Tags</label>
-                        <input type="text" class="form-control" name="inline_tags" placeholder="e.g. Groceries, Holiday">
+                        <label class="form-label small">{{ _('Inline Global Tags') }}</label>
+                        <input type="text" class="form-control" name="inline_tags" placeholder="{{ _('e.g. Groceries, Holiday') }}">
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-primary">Create List</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-primary">{{ _('Create List') }}</button>
                 </div>
             </form>
         </div>
     </div>
 </div>
 
-<!-- Edit Current Shopping List Modal (Upgraded to Searchable Select in v8.4.0) -->
+<!-- Edit Current Shopping List Modal -->
 <div class="modal fade" id="editListModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
             <div class="modal-header border-secondary">
-                <h5 class="modal-title"><i class="bi bi-pencil-square me-2 text-info"></i>Edit Shopping List</h5>
+                <h5 class="modal-title"><i class="bi bi-pencil-square me-2 text-info"></i>{{ _('Edit Shopping List') }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form method="POST" action="{{ url_for('shopping.edit_shopping_list_route', list_id=current_list.id) }}">
@@ -401,46 +398,46 @@
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="next" value="{{ request.full_path }}">
                     <div class="mb-3">
-                        <label class="form-label small">List Name</label>
+                        <label class="form-label small">{{ _('List Name') }}</label>
                         <input type="text" class="form-control" name="name" value="{{ current_list.name }}" required maxlength="120">
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-7">
-                            <label class="form-label small">Default Store</label>
+                            <label class="form-label small">{{ _('Default Store') }}</label>
                             {{ render_searchable_select(
                                 'edit_list_default_store',
                                 'default_store_id',
                                 modal_store_opts,
                                 selected_id=current_list.default_store_id,
                                 selected_label=(current_list.default_store.name ~ ' (' ~ current_list.default_store.currency_code ~ ')') if current_list.default_store else '',
-                                placeholder='No Default Store (or type / + add)...',
+                                placeholder=_('No Default Store (or type / + add)...'),
                                 entity_type='store',
                                 allow_empty=True
                             ) }}
                         </div>
                         <div class="col-5">
-                            <label class="form-label small">Status</label>
+                            <label class="form-label small">{{ _('Status') }}</label>
                             <select class="form-select form-select-sm" name="status">
-                                <option value="ACTIVE" {% if current_list.status == 'ACTIVE' %}selected{% endif %}>ACTIVE</option>
-                                <option value="ARCHIVED" {% if current_list.status == 'ARCHIVED' %}selected{% endif %}>ARCHIVED</option>
+                                <option value="ACTIVE" {% if current_list.status == 'ACTIVE' %}selected{% endif %}>{{ _('ACTIVE') }}</option>
+                                <option value="ARCHIVED" {% if current_list.status == 'ARCHIVED' %}selected{% endif %}>{{ _('ARCHIVED') }}</option>
                             </select>
                         </div>
                     </div>
                     <div class="mb-2">
-                        <label class="form-label small">Inline Global Tags</label>
-                        <input type="text" class="form-control" name="inline_tags" placeholder="e.g. Weekend, Urgent">
+                        <label class="form-label small">{{ _('Inline Global Tags') }}</label>
+                        <input type="text" class="form-control" name="inline_tags" placeholder="{{ _('e.g. Weekend, Urgent') }}">
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-primary">Save Changes</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-primary">{{ _('Save Changes') }}</button>
                 </div>
             </form>
         </div>
     </div>
 </div>
 
-<!-- Per-Line Edit List Item Modals (Upgraded to Searchable Select in v8.4.0) -->
+<!-- Per-Line Edit List Item Modals -->
 {% for row in decorated_items %}
 {% set ln = row.line %}
 {% set ln_tag_ids = ln.tags | map(attribute='id') | list %}
@@ -448,7 +445,7 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
             <div class="modal-header border-secondary">
-                <h5 class="modal-title"><i class="bi bi-pencil-square me-2 text-info"></i>Edit Item: {{ ln.item.name }}</h5>
+                <h5 class="modal-title"><i class="bi bi-pencil-square me-2 text-info"></i>{{ _('Edit Item') }}: {{ ln.item.name }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form method="POST" action="{{ url_for('shopping.edit_list_item_route', list_item_id=ln.id) }}">
@@ -457,34 +454,34 @@
                     <input type="hidden" name="next" value="{{ request.full_path }}">
                     <div class="row g-2 mb-3">
                         <div class="col-6">
-                            <label class="form-label small">Planned Quantity ({{ ln.item.unit.code }})</label>
+                            <label class="form-label small">{{ _('Planned Quantity') }} ({{ ln.item.unit.code }})</label>
                             <input type="number" step="0.01" min="0.01" class="form-control" name="planned_quantity" value="{{ ln.planned_quantity }}" required>
                         </div>
                         <div class="col-6">
-                            <label class="form-label small">Est. Unit Price</label>
+                            <label class="form-label small">{{ _('Est. Unit Price') }}</label>
                             <input type="number" step="0.01" class="form-control" name="unit_price" value="{{ ln.unit_price or '' }}">
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">Preferred Store</label>
+                        <label class="form-label small">{{ _('Preferred Store') }}</label>
                         {{ render_searchable_select(
                             'edit_line_store_' ~ ln.id,
                             'preferred_store_id',
                             modal_store_opts,
                             selected_id=ln.preferred_store_id,
                             selected_label=(ln.preferred_store.name ~ ' (' ~ ln.preferred_store.currency_code ~ ')') if ln.preferred_store else '',
-                            placeholder='Any Store (or type / + add)...',
+                            placeholder=_('Any Store (or type / + add)...'),
                             entity_type='store',
                             allow_empty=True
                         ) }}
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">Note</label>
+                        <label class="form-label small">{{ _('Note') }}</label>
                         <input type="text" class="form-control" name="note" value="{{ ln.note or '' }}" maxlength="255">
                     </div>
                     {% if tags %}
                     <div class="mb-3">
-                        <label class="form-label small d-block">Attached Global Tags</label>
+                        <label class="form-label small d-block">{{ _('Attached Global Tags') }}</label>
                         <div class="d-flex flex-wrap gap-2">
                             {% for t in tags %}
                             <div class="form-check form-check-inline m-0">
@@ -498,13 +495,13 @@
                     </div>
                     {% endif %}
                     <div class="mb-2">
-                        <label class="form-label small">Add New Inline Tags</label>
-                        <input type="text" class="form-control" name="inline_tags" placeholder="e.g. Discount, Bio">
+                        <label class="form-label small">{{ _('Add New Inline Tags') }}</label>
+                        <input type="text" class="form-control" name="inline_tags" placeholder="{{ _('e.g. Discount, Bio') }}">
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-primary">Save Item</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-primary">{{ _('Save Item') }}</button>
                 </div>
             </form>
         </div>
@@ -512,12 +509,12 @@
 </div>
 {% endfor %}
 
-<!-- Checkout, Inventory Putaway & Finance Expense Modal (Upgraded to Searchable Select in v8.4.0) -->
+<!-- Checkout, Inventory Putaway & Finance Expense Modal -->
 <div class="modal fade" id="checkoutModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
             <div class="modal-header border-secondary">
-                <h5 class="modal-title"><i class="bi bi-bag-check-fill me-2 text-info"></i>Checkout Cart ({{ in_cart_count }} items)</h5>
+                <h5 class="modal-title"><i class="bi bi-bag-check-fill me-2 text-info"></i>{{ _('Checkout Cart (%(count)d items)', count=in_cart_count) }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form method="POST" action="{{ url_for('shopping.checkout_list_route', list_id=current_list.id) }}">
@@ -531,10 +528,10 @@
                     <!-- 1. Inventory Putaway Section -->
                     <div class="mb-3 pb-3 border-bottom border-secondary">
                         <label class="form-label small fw-bold text-info">
-                            <i class="bi bi-box-seam me-1"></i>1. Inventory Putaway (Raktári elhelyezés)
+                            <i class="bi bi-box-seam me-1"></i>{{ _('1. Inventory Putaway') }}
                         </label>
                         <p class="small opacity-75 mb-2">
-                            Fallback bin for <strong>Stocked</strong> items without a default bin:
+                            {{ _('Fallback bin for Stocked items without a default bin:') }}
                         </p>
                         {{ render_searchable_select(
                             'checkout_fallback_bin',
@@ -542,7 +539,7 @@
                             modal_bin_opts,
                             selected_id=current_user.default_bin_id,
                             selected_label=(current_user.default_bin.location.name ~ ' > ' ~ current_user.default_bin.name) if current_user.default_bin else '',
-                            placeholder='Use Item Default Bin (or search / + add)...',
+                            placeholder=_('Use Item Default Bin (or search / + add)...'),
                             entity_type='bin',
                             allow_empty=True
                         ) }}
@@ -551,10 +548,10 @@
                     <!-- 2. Finance Expense Logging Section -->
                     <div>
                         <label class="form-label small fw-bold text-success">
-                            <i class="bi bi-wallet2 me-1"></i>2. Finance Expense (Pénzügyi könyvelés - opcionális)
+                            <i class="bi bi-wallet2 me-1"></i>{{ _('2. Finance Expense (Optional)') }}
                         </label>
                         <div class="mb-2">
-                            <label class="form-label small mb-1">Pay from Wallet (Zseb)</label>
+                            <label class="form-label small mb-1">{{ _('Pay from Wallet') }}</label>
                             {% set def_chk_wallet = current_user.default_wallet if current_user.default_wallet else (wallets[0] if wallets else None) %}
                             {{ render_searchable_select(
                                 'checkout_wallet',
@@ -562,7 +559,7 @@
                                 modal_wallet_opts,
                                 selected_id=def_chk_wallet.id if def_chk_wallet else None,
                                 selected_label=(def_chk_wallet.name ~ ' (' ~ def_chk_wallet.currency_code ~ ')') if def_chk_wallet else '',
-                                placeholder='Do Not Record Finance Txn (or search wallet)...',
+                                placeholder=_('Do Not Record Finance Txn (or search wallet)...'),
                                 entity_type='wallet',
                                 allow_empty=True
                             ) }}
@@ -570,25 +567,25 @@
                         <div class="row g-2">
                             <div class="col-6">
                                 <label class="form-label small mb-1">
-                                    Receipt Total ({{ selected_store.currency_code if selected_store else 'Receipt' }})
+                                    {{ _('Receipt Total') }} ({{ selected_store.currency_code if selected_store else _('Receipt') }})
                                 </label>
                                 <input type="number" step="0.01" min="0" class="form-control form-control-sm" name="paid_amount" value="{{ cart_estimated_total if cart_estimated_total and cart_estimated_total > 0 else '' }}" placeholder="e.g. 12500">
                             </div>
                             <div class="col-6">
                                 <label class="form-label small mb-1">
-                                    Wallet Deducted <span class="opacity-50">(if FX)</span>
+                                    {{ _('Wallet Deducted') }} <span class="opacity-50">({{ _('if FX') }})</span>
                                 </label>
-                                <input type="number" step="0.01" min="0" class="form-control form-control-sm" name="wallet_amount" placeholder="Optional override">
+                                <input type="number" step="0.01" min="0" class="form-control form-control-sm" name="wallet_amount" placeholder="{{ _('Optional override') }}">
                             </div>
                         </div>
                         <div class="small opacity-50 mt-1">
-                            If item unit prices match the receipt total, category splits are generated automatically!
+                            {{ _('If item unit prices match the receipt total, category splits are generated automatically!') }}
                         </div>
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-info text-dark fw-bold">Complete Checkout &amp; Putaway</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-info text-dark fw-bold">{{ _('Complete Checkout & Putaway')|forceescape }}</button>
                 </div>
             </form>
         </div>
@@ -597,5 +594,4 @@
 
 {{ render_item_image_lightbox_modal() }}
 {{ render_searchable_select_scripts() }}
-
 {% endblock %}

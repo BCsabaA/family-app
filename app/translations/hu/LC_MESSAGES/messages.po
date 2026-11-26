@@ -1899,3 +1899,492 @@ msgstr "A(z) #%(id)s leltár lezárva! Egyeztetve: '%(loc)s > %(bin)s' (%(plus)d
 #, python-format
 msgid "Could not complete stocktake: %(error)s"
 msgstr "Nem sikerült lezárni a leltárt: %(error)s"
+
+# --- v9.8.3: Shopping Lists (shopping/lists.html) ---
+msgid "Shopping Lists"
+msgstr "Bevásárlólisták"
+
+msgid "Edit Shopping List"
+msgstr "Bevásárlólista szerkesztése"
+
+msgid "In-Store"
+msgstr "Boltban"
+
+msgid "Needed"
+msgstr "Szükséges"
+
+msgid "In Cart"
+msgstr "Kosárban"
+
+msgid "Switch List"
+msgstr "Lista váltása"
+
+msgid "Create New List..."
+msgstr "Új lista létrehozása..."
+
+msgid "Import Low-Stock"
+msgstr "Hiánycikkek importálása"
+
+msgid "Checkout Cart"
+msgstr "Kosár fizetése"
+
+msgid "Where am I? (Store Filter & Route)"
+msgstr "Hol vagyok? (Bolti szűrő és útvonal)"
+
+msgid "All Stores (No Aisle Filter)"
+msgstr "Összes bolt (Sorrend szűrés nélkül)"
+
+msgid "Product Category"
+msgstr "Termékkategória"
+
+msgid "Uncategorized Only"
+msgstr "Csak kategória nélküliek"
+
+msgid "Global Tag"
+msgstr "Globális címke"
+
+msgid "All Global Tags"
+msgstr "Összes globális címke"
+
+msgid "Show Uncategorized Items"
+msgstr "Kategória nélküliek megjelenítése"
+
+msgid "Hide Uncategorized in Store"
+msgstr "Kategória nélküliek elrejtése a boltban"
+
+msgid "Apply Route"
+msgstr "Útvonal alkalmazása"
+
+msgid "Cart"
+msgstr "Kosár"
+
+msgid "Aisle / Category"
+msgstr "Sor / Kategória"
+
+msgid "Item Name & Tags"
+msgstr "Cikk neve és címkék"
+
+msgid "Toggle In Cart"
+msgstr "Kosárba / kivesz"
+
+msgid "Store Aisle Order"
+msgstr "Bolti bejárási sorrend"
+
+msgid "Uncategorized"
+msgstr "Kategória nélkül"
+
+msgid "Est"
+msgstr "Becs."
+
+msgid "Edit Line Item"
+msgstr "Tétel szerkesztése"
+
+msgid "Delete from list"
+msgstr "Törlés a listáról"
+
+msgid "No shopping items match the current store/category filters. Click \"Add Item\" or \"Import Low-Stock\" to populate your list."
+msgstr "Nincs a jelenlegi bolti/kategória szűrésnek megfelelő tétel. Kattints a \"Cikk hozzáadása\" vagy a \"Hiánycikkek importálása\" gombra."
+
+#, python-format
+msgid "Add Item to %(name)s"
+msgstr "Cikk hozzáadása ehhez: %(name)s"
+
+msgid "type to search or click + to create a new item"
+msgstr "gépelj a kereséshez vagy kattints a + gombra új cikkhez"
+
+msgid "Search catalog item by name, category, or + create..."
+msgstr "Cikk keresése név, kategória alapján vagy + új..."
+
+msgid "Planned Quantity"
+msgstr "Tervezett mennyiség"
+
+msgid "Est. Unit Price"
+msgstr "Becsült egységár"
+
+msgid "Pin to Specific Store"
+msgstr "Konkrét bolthoz rögzítés"
+
+msgid "Any Store (or type / + add)..."
+msgstr "Bármely bolt (vagy gépelj / + új)..."
+
+msgid "e.g. Only if on sale"
+msgstr "Pl. Csak ha akciós"
+
+msgid "Inline Global Tags"
+msgstr "Gyors globális címkék"
+
+msgid "comma-separated"
+msgstr "vesszővel elválasztva"
+
+msgid "e.g. Party, Weekend"
+msgstr "Pl. Buli, Hétvége"
+
+msgid "Create New Shopping List"
+msgstr "Új bevásárlólista létrehozása"
+
+msgid "List Name"
+msgstr "Lista neve"
+
+msgid "e.g. Monthly Stock-Up"
+msgstr "Pl. Havi nagybevásárlás"
+
+msgid "Default Store"
+msgstr "Alapértelmezett bolt"
+
+msgid "No Default Store (or type / + add)..."
+msgstr "Nincs alapért. bolt (vagy gépelj / + új)..."
+
+msgid "e.g. Groceries, Holiday"
+msgstr "Pl. Élelmiszer, Nyaralás"
+
+msgid "Create List"
+msgstr "Lista létrehozása"
+
+msgid "Status"
+msgstr "Állapot"
+
+msgid "ACTIVE"
+msgstr "AKTÍV"
+
+msgid "ARCHIVED"
+msgstr "ARCHIVÁLT"
+
+msgid "e.g. Weekend, Urgent"
+msgstr "Pl. Hétvége, Sürgős"
+
+msgid "Edit Item"
+msgstr "Tétel szerkesztése"
+
+msgid "Preferred Store"
+msgstr "Preferált bolt"
+
+msgid "Attached Global Tags"
+msgstr "Csatolt globális címkék"
+
+msgid "Add New Inline Tags"
+msgstr "Új címkék hozzáadása"
+
+msgid "e.g. Discount, Bio"
+msgstr "Pl. Akciós, Bio"
+
+msgid "Save Item"
+msgstr "Tétel mentése"
+
+#, python-format
+msgid "Checkout Cart (%(count)d items)"
+msgstr "Kosár fizetése (%(count)d tétel)"
+
+msgid "1. Inventory Putaway"
+msgstr "1. Raktári elhelyezés"
+
+msgid "Fallback bin for Stocked items without a default bin:"
+msgstr "Tartalék polc az alapértelmezett polc nélküli raktározott cikkekhez:"
+
+msgid "Use Item Default Bin (or search / + add)..."
+msgstr "Cikk alapért. polca (vagy keresés / + új)..."
+
+msgid "2. Finance Expense (Optional)"
+msgstr "2. Pénzügyi kiadás rögzítése (Opcionális)"
+
+msgid "Pay from Wallet"
+msgstr "Fizetés pénztárcából"
+
+msgid "Do Not Record Finance Txn (or search wallet)..."
+msgstr "Ne rögzítsen pénzügyi tételt (vagy válassz tárcát)..."
+
+msgid "Receipt Total"
+msgstr "Blokk végösszege"
+
+msgid "Receipt"
+msgstr "Blokk"
+
+msgid "Wallet Deducted"
+msgstr "Tárcából levonva"
+
+msgid "if FX"
+msgstr "deviza esetén"
+
+msgid "Optional override"
+msgstr "Opcionális felülírás"
+
+msgid "If item unit prices match the receipt total, category splits are generated automatically!"
+msgstr "Ha a tételek egységára megegyezik a blokk végösszegével, a kategória-bontás automatikusan elkészül!"
+
+msgid "Complete Checkout & Putaway"
+msgstr "Fizetés és bevételezés véglegesítése"
+
+# --- v9.8.3: Stores & Aisle Routing (shopping/stores.html) ---
+msgid "Configure multi-country stores and interactive category walk-through sequences"
+msgstr "Több országos boltok és interaktív kategória-bejárási sorrendek beállítása"
+
+msgid "New Store"
+msgstr "Új bolt"
+
+msgid "Inactive"
+msgstr "Inaktív"
+
+msgid "Currency"
+msgstr "Pénznem"
+
+msgid "Edit Store"
+msgstr "Bolt szerkesztése"
+
+msgid "Walk-Through Aisle Order"
+msgstr "Bejárási sorrend"
+
+msgid "Map Category Aisles"
+msgstr "Kategória-sorrend beállítása"
+
+msgid "Remove"
+msgstr "Eltávolítás"
+
+msgid "No aisle routing mapped yet. Click \"Map Category Aisles\" to tick categories in your walk-through order."
+msgstr "Még nincs bejárási sorrend megadva. Kattints a \"Kategória-sorrend beállítása\" gombra a kategóriák sorrendbe pipálásához."
+
+msgid "No stores configured yet. Click \"New Store\" to set up your first store."
+msgstr "Még nincsenek boltok felvéve. Kattints az \"Új bolt\" gombra az első bolt létrehozásához."
+
+msgid "Create New Store"
+msgstr "Új bolt létrehozása"
+
+msgid "Store Name"
+msgstr "Bolt neve"
+
+msgid "e.g. Lidl"
+msgstr "Pl. Lidl"
+
+msgid "e.g. LIDL-HU"
+msgstr "Pl. LIDL-HU"
+
+msgid "Country"
+msgstr "Ország"
+
+msgid "— Use Country Default —"
+msgstr "— Ország alapértelmezettje —"
+
+msgid "City / Address / Region"
+msgstr "Város / Cím / Régió"
+
+msgid "e.g. Budapest"
+msgstr "Pl. Budapest"
+
+msgid "Create Store"
+msgstr "Bolt létrehozása"
+
+msgid "City / Address"
+msgstr "Város / Cím"
+
+msgid "Store Active"
+msgstr "Bolt aktív"
+
+msgid "Tick categories in the exact walk-through order. Unchecking a category automatically renumbers the rest."
+msgstr "Pipáld ki a kategóriákat a pontos bolti bejárási sorrendben. Egy pipa levétele automatikusan újraszámozza a többit."
+
+msgid "Copy Aisle Order from Store:"
+msgstr "Sorrend másolása másik boltból:"
+
+msgid "— Choose store to copy from —"
+msgstr "— Válassz forrás boltot —"
+
+#, python-format
+msgid "%(count)d categories"
+msgstr "%(count)d kategória"
+
+msgid "Copy Order"
+msgstr "Sorrend másolása"
+
+msgid "Uncheck All"
+msgstr "Összes törlése"
+
+msgid "Clear All"
+msgstr "Összes törlése"
+
+msgid "No inventory categories defined yet."
+msgstr "Még nincsenek készletkategóriák létrehozva."
+
+msgid "categories selected"
+msgstr "kategória kiválasztva"
+
+msgid "Save Aisle Sequence"
+msgstr "Sorrend mentése"
+
+# --- v9.8.3: Unified Item Catalog (shopping/catalog.html) ---
+msgid "Shared product master for both Stocked Inventory items and Non-Stocked Shopping items"
+msgstr "Közös cikktörzs a raktározott készletcikkekhez és a csak bevásárlólistás termékekhez"
+
+msgid "New Catalog Item"
+msgstr "Új cikktörzs tétel"
+
+msgid "Search item name..."
+msgstr "Cikk nevének keresése..."
+
+msgid "— None (Uncategorized) —"
+msgstr "— Nincs (Kategória nélkül) —"
+
+msgid "All Modes"
+msgstr "Összes mód"
+
+msgid "No items match your filter."
+msgstr "Nincs a szűrésnek megfelelő cikk."
+
+msgid "Add Item to Unified Catalog"
+msgstr "Cikk hozzáadása az egységes cikktörzshöz"
+
+msgid "e.g. Fresh Bakery Baguette"
+msgstr "Pl. Friss péksütemény"
+
+msgid "Category (or + add)..."
+msgstr "Kategória (vagy + új)..."
+
+msgid "Unit (or + add)..."
+msgstr "Mértékegység (vagy + új)..."
+
+msgid "Inventory Stock Tracking"
+msgstr "Készletkövetés"
+
+msgid "Shopping-Only (Do NOT track stock in bins)"
+msgstr "Csak bevásárlás (NE kövesse polcon a készletet)"
+
+msgid "Stocked Item (Track quantities & putaway in bins)"
+msgstr "Raktározott cikk (Mennyiség és polcelhelyezés követése)"
+
+msgid "Default bin (or + add)..."
+msgstr "Alapért. polc (vagy + új)..."
+
+msgid "Min. Stock Threshold"
+msgstr "Min. készletszint"
+
+msgid "Product Photo / Image"
+msgstr "Termékfotó / Kép"
+
+msgid "optional .jpg, .png, .webp"
+msgstr "opcionális .jpg, .png, .webp"
+
+msgid "Create Catalog Item"
+msgstr "Cikk létrehozása"
+
+msgid "Stocked Item (Track in inventory bins)"
+msgstr "Raktározott cikk (Polcokon követve)"
+
+msgid "Upload New Product Photo"
+msgstr "Új termékfotó feltöltése"
+
+# --- v9.8.3: Shopping Route Flashes ---
+#, python-format
+msgid "Store '%(name)s' (%(code)s) created successfully."
+msgstr "A(z) '%(name)s' (%(code)s) bolt sikeresen létrehozva."
+
+#, python-format
+msgid "Could not create store: %(error)s"
+msgstr "Nem sikerült létrehozni a boltot: %(error)s"
+
+#, python-format
+msgid "Updated store '%(name)s'."
+msgstr "A(z) '%(name)s' bolt frissítve."
+
+#, python-format
+msgid "Could not update store: %(error)s"
+msgstr "Nem sikerült frissíteni a boltot: %(error)s"
+
+#, python-format
+msgid "Updated walk-through aisle order for '%(name)s' (%(count)d categories)."
+msgstr "A(z) '%(name)s' bejárási sorrendje frissítve (%(count)d kategória)."
+
+msgid "Store aisle routing updated."
+msgstr "Bolti bejárási sorrend frissítve."
+
+#, python-format
+msgid "Could not update aisle routing: %(error)s"
+msgstr "Nem sikerült frissíteni a bejárási sorrendet: %(error)s"
+
+msgid "Category removed from store aisle routing."
+msgstr "Kategória eltávolítva a bolti sorrendből."
+
+#, python-format
+msgid "Could not remove mapping: %(error)s"
+msgstr "Nem sikerült eltávolítani a hozzárendelést: %(error)s"
+
+#, python-format
+msgid "Item created, but photo upload failed: %(error)s"
+msgstr "A cikk létrejött, de a fotó feltöltése sikertelen: %(error)s"
+
+#, python-format
+msgid "Added '%(name)s' (%(mode)s) to the unified catalog."
+msgstr "A(z) '%(name)s' (%(mode)s) hozzáadva az egységes cikktörzshöz."
+
+#, python-format
+msgid "Could not add catalog item: %(error)s"
+msgstr "Nem sikerült hozzáadni a cikket: %(error)s"
+
+#, python-format
+msgid "Item updated, but photo upload failed: %(error)s"
+msgstr "A cikk frissült, de a fotó feltöltése sikertelen: %(error)s"
+
+#, python-format
+msgid "Could not update catalog item: %(error)s"
+msgstr "Nem sikerült frissíteni a cikket: %(error)s"
+
+#, python-format
+msgid "Shopping list '%(name)s' created."
+msgstr "A(z) '%(name)s' bevásárlólista létrehozva."
+
+#, python-format
+msgid "Could not create shopping list: %(error)s"
+msgstr "Nem sikerült létrehozni a bevásárlólistát: %(error)s"
+
+#, python-format
+msgid "Updated shopping list '%(name)s'."
+msgstr "A(z) '%(name)s' bevásárlólista frissítve."
+
+#, python-format
+msgid "Could not update shopping list: %(error)s"
+msgstr "Nem sikerült frissíteni a bevásárlólistát: %(error)s"
+
+#, python-format
+msgid "Added '%(name)s' to shopping list."
+msgstr "A(z) '%(name)s' hozzáadva a bevásárlólistához."
+
+#, python-format
+msgid "Could not add item to list: %(error)s"
+msgstr "Nem sikerült hozzáadni a tételt a listához: %(error)s"
+
+#, python-format
+msgid "Updated '%(name)s' on shopping list."
+msgstr "A(z) '%(name)s' frissítve a bevásárlólistán."
+
+#, python-format
+msgid "Could not update list item: %(error)s"
+msgstr "Nem sikerült frissíteni a lista tételét: %(error)s"
+
+#, python-format
+msgid "Could not update cart item: %(error)s"
+msgstr "Nem sikerült frissíteni a kosár tételét: %(error)s"
+
+msgid "Removed item from shopping list."
+msgstr "Tétel eltávolítva a bevásárlólistáról."
+
+#, python-format
+msgid "Imported/updated %(count)d low-stock item(s) onto the shopping list."
+msgstr "%(count)d alacsony készletű tétel importálva/frissítve a bevásárlólistára."
+
+#, python-format
+msgid "Could not import low-stock items: %(error)s"
+msgstr "Nem sikerült importálni a hiánycikkeket: %(error)s"
+
+msgid " + Finance expense recorded!"
+msgstr " + Pénzügyi kiadás rögzítve!"
+
+#, python-format
+msgid "Checkout complete: %(stocked)d stocked item(s) received into Inventory, %(non_stocked)d non-stocked item(s) completed%(fin_msg)s"
+msgstr "Fizetés kész: %(stocked)d raktározott cikk bevételezve a készletbe, %(non_stocked)d nem raktározott tétel lezárva%(fin_msg)s"
+
+#, python-format
+msgid "Checkout failed: %(error)s"
+msgstr "A fizetés sikertelen: %(error)s"
+
+msgid "Item added to shopping list."
+msgstr "Tétel hozzáadva a bevásárlólistához."
+
+#, python-format
+msgid "Could not add shopping item: %(error)s"
+msgstr "Nem sikerült hozzáadni a bevásárló tételt: %(error)s"

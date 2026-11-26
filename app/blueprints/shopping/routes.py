@@ -1,6 +1,7 @@
 """Shopping List routes (Stores, Aisle Routing, Unified Catalog, and In-Store Lists Workspace - v4.0.0)."""
 from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user
+from flask_babel import gettext as _
 from app.blueprints.desktop.routes import POPULAR_ICONS
 from app.blueprints.shopping import shopping_bp
 from app.decorators import require_permission
@@ -101,15 +102,11 @@ def add_store():
             color_code=color_code,
             icon_class=icon_class,
         )
-        flash(f"Store '{store.name}' ({store.code}) created successfully.", "success")
-        # Auto-sync to Payees
+        flash(_("Store '%(name)s' (%(code)s) created successfully.", name=store.name, code=store.code), "success")
         sync_stores_to_payees()
-
-        flash(f"Created store '{store.name}'.", "success")
-
     except (ShoppingServiceError, ValueError) as exc:
-        flash(f"Could not create store: {exc}", "danger")
-
+        flash(_("Could not create store: %(error)s", error=exc), "danger")
+    
     return redirect(url_for("shopping.index"))
 
 
@@ -147,16 +144,13 @@ def edit_store(store_id: int):
             tag_ids=tag_ids,
             inline_tag_names=inline_tags,
         )
-        flash(f"Updated store '{store.name}'.", "success")
-        # Update linked Payee if exists
         linked_payee = db.session.scalar(db.select(Payee).filter_by(store_id=store.id))
         if linked_payee:
             linked_payee.name = store.name[:120]
-
-        flash(f"Updated store '{store.name}'.", "success")
-        
+            db.session.commit()
+        flash(_("Updated store '%(name)s'.", name=store.name), "success")
     except (ShoppingServiceError, ValueError) as exc:
-        flash(f"Could not update store: {exc}", "danger")
+        flash(_("Could not update store: %(error)s", error=exc), "danger")
 
     return redirect(url_for("shopping.index"))
 
@@ -179,7 +173,7 @@ def save_store_aisle(store_id: int):
                 if part.strip().isdigit()
             ]
             replace_store_aisles(store_id=store_id, ordered_category_ids=ordered_ids)
-            flash(f"Updated walk-through aisle order for '{store.name}' ({len(ordered_ids)} categories).", "success")
+            flash(_("Updated walk-through aisle order for '%(name)s' (%(count)d categories).", name=store.name, count=len(ordered_ids)), "success")
             return redirect(url_for("shopping.index"))
 
         # Legacy single-category fallback
@@ -196,10 +190,9 @@ def save_store_aisle(store_id: int):
             aisle_order=aisle_order,
             aisle_label=aisle_label,
         )
-        flash("Store aisle routing updated.", "success")
+        flash(_("Store aisle routing updated."), "success")
     except (ShoppingServiceError, ValueError) as exc:
-        flash(f"Could not update aisle routing: {exc}", "danger")
-
+        flash(_("Could not update aisle routing: %(error)s", error=exc), "danger")
     return redirect(url_for("shopping.index"))
 
 
@@ -214,10 +207,9 @@ def remove_store_aisle(store_id: int, category_id: int):
 
     try:
         remove_store_category(store_id, category_id)
-        flash("Category removed from store aisle routing.", "info")
+        flash(_("Category removed from store aisle routing."), "info")
     except ShoppingServiceError as exc:
-        flash(f"Could not remove mapping: {exc}", "danger")
-
+        flash(_("Could not remove mapping: %(error)s", error=exc), "danger")
     return redirect(url_for("shopping.index"))
 
 
@@ -305,12 +297,12 @@ def add_catalog_item_route():
                     uploaded_by_id=current_user.id,
                 )
             except AttachmentServiceError as att_exc:
-                flash(f"Item created, but photo upload failed: {att_exc}", "warning")
+                flash(_("Item created, but photo upload failed: %(error)s", error=att_exc), "warning")
 
-        mode_str = "Stocked" if item.is_stocked else "Shopping-Only"
-        flash(f"Added '{item.name}' ({mode_str}) to the unified catalog.", "success")
+        mode_str = _("Stocked") if item.is_stocked else _("Shopping-Only")
+        flash(_("Added '%(name)s' (%(mode)s) to the unified catalog.", name=item.name, mode=mode_str), "success")
     except (ShoppingServiceError, ValueError) as exc:
-        flash(f"Could not add catalog item: {exc}", "danger")
+        flash(_("Could not add catalog item: %(error)s", error=exc), "danger")
 
     return _redirect_back("shopping.catalog")
 
@@ -359,11 +351,11 @@ def edit_catalog_item_route(item_id: int):
                     uploaded_by_id=current_user.id,
                 )
             except AttachmentServiceError as att_exc:
-                flash(f"Item updated, but photo upload failed: {att_exc}", "warning")
+                flash(_("Item updated, but photo upload failed: %(error)s", error=att_exc), "warning")
 
-        flash(f"Updated catalog item '{item.name}'.", "success")
+        flash(_("Updated catalog item '%(name)s'.", name=item.name), "success")
     except (ShoppingServiceError, ValueError) as exc:
-        flash(f"Could not update catalog item: {exc}", "danger")
+        flash(_("Could not update catalog item: %(error)s", error=exc), "danger")
 
     return _redirect_back("shopping.catalog")
 
@@ -484,10 +476,10 @@ def add_shopping_list_route():
             tag_ids=tag_ids,
             inline_tag_names=inline_tags,
         )
-        flash(f"Shopping list '{slist.name}' created.", "success")
+        flash(_("Shopping list '%(name)s' created.", name=slist.name), "success")
         return redirect(url_for("shopping.lists_workspace", list_id=slist.id))
     except ShoppingServiceError as exc:
-        flash(f"Could not create shopping list: {exc}", "danger")
+        flash(_("Could not create shopping list: %(error)s", error=exc), "danger")
         return redirect(url_for("shopping.lists_workspace"))
 
 
@@ -513,10 +505,10 @@ def edit_shopping_list_route(list_id: int):
             tag_ids=tag_ids,
             inline_tag_names=inline_tags,
         )
-        flash(f"Updated shopping list '{slist.name}'.", "success")
+        flash(_("Updated shopping list '%(name)s'.", name=slist.name), "success")
         return _redirect_back("shopping.lists_workspace", list_id=slist.id)
     except ShoppingServiceError as exc:
-        flash(f"Could not update shopping list: {exc}", "danger")
+        flash(_("Could not update shopping list: %(error)s", error=exc), "danger")
         return _redirect_back("shopping.lists_workspace", list_id=list_id)
 
 
@@ -560,9 +552,9 @@ def add_list_item_route(list_id: int):
             tag_ids=tag_ids,
             inline_tag_names=inline_tags,
         )
-        flash(f"Added '{line.item.name}' to shopping list.", "success")
+        flash(_("Added '%(name)s' to shopping list.", name=line.item.name), "success")
     except (ShoppingServiceError, ValueError) as exc:
-        flash(f"Could not add item to list: {exc}", "danger")
+        flash(_("Could not add item to list: %(error)s", error=exc), "danger")
 
     return _redirect_back("shopping.lists_workspace", list_id=list_id)
 
@@ -592,9 +584,9 @@ def edit_list_item_route(list_item_id: int):
             tag_ids=tag_ids,
             inline_tag_names=inline_tags,
         )
-        flash(f"Updated '{updated.item.name}' on shopping list.", "success")
+        flash(_("Updated '%(name)s' on shopping list.", name=updated.item.name), "success")
     except (ShoppingServiceError, ValueError) as exc:
-        flash(f"Could not update list item: {exc}", "danger")
+        flash(_("Could not update list item: %(error)s", error=exc), "danger")
 
     return _redirect_back("shopping.lists_workspace", list_id=line.list_id)
 
@@ -613,7 +605,7 @@ def toggle_list_item_route(list_item_id: int):
         )
         return _redirect_back("shopping.lists_workspace", list_id=line.list_id)
     except (ShoppingServiceError, ValueError) as exc:
-        flash(f"Could not update cart item: {exc}", "danger")
+        flash(_("Could not update cart item: %(error)s", error=exc), "danger")
         return _redirect_back("shopping.lists_workspace")
 
 
@@ -627,7 +619,7 @@ def delete_list_item_route(list_item_id: int):
     list_id = line.list_id
     db.session.delete(line)
     db.session.commit()
-    flash("Removed item from shopping list.", "info")
+    flash(_("Removed item from shopping list."), "info")
     return _redirect_back("shopping.lists_workspace", list_id=list_id)
 
 
@@ -637,9 +629,9 @@ def import_low_stock_route(list_id: int):
     """One-click import of all Low-Stock Inventory items onto the current shopping list."""
     try:
         imported = import_low_stock_to_list(list_id)
-        flash(f"Imported/updated {len(imported)} low-stock item(s) onto the shopping list.", "success")
+        flash(_("Imported/updated %(count)d low-stock item(s) onto the shopping list.", count=len(imported)), "success")
     except ShoppingServiceError as exc:
-        flash(f"Could not import low-stock items: {exc}", "danger")
+        flash(_("Could not import low-stock items: %(error)s", error=exc), "danger")
 
     return _redirect_back("shopping.lists_workspace", list_id=list_id)
 
@@ -663,14 +655,19 @@ def checkout_list_route(list_id: int):
             paid_amount=paid_amount,
             wallet_amount=wallet_amount,
         )
-        fin_msg = " + Finance expense recorded!" if summary.get("finance_transaction_id") else "."
+        fin_msg = _(" + Finance expense recorded!") if summary.get("finance_transaction_id") else "."
         flash(
-            f"Checkout complete: {summary['stocked_to_inventory']} stocked item(s) received into Inventory, "
-            f"{summary['completed_non_stocked']} non-stocked item(s) completed{fin_msg}",
+            _(
+                "Checkout complete: %(stocked)d stocked item(s) received into Inventory, "
+                "%(non_stocked)d non-stocked item(s) completed%(fin_msg)s",
+                stocked=summary["stocked_to_inventory"],
+                non_stocked=summary["completed_non_stocked"],
+                fin_msg=fin_msg,
+            ),
             "success",
         )
     except (ShoppingServiceError, ValueError) as exc:
-        flash(f"Checkout failed: {exc}", "danger")
+        flash(_("Checkout failed: %(error)s", error=exc), "danger")
 
     return _redirect_back("shopping.lists_workspace", list_id=list_id)
 
@@ -720,9 +717,9 @@ def quick_add_shopping_item():
             raise ShoppingServiceError("Item is required.")
 
         add_item_to_shopping_list(list_id=list_id, item_id=item_id, planned_quantity=quantity)
-        flash("Item added to shopping list.", "success")
+        flash(_("Item added to shopping list."), "success")
     except Exception as exc:
-        flash(f"Could not add shopping item: {exc}", "danger")
+        flash(_("Could not add shopping item: %(error)s", error=exc), "danger")
 
     next_url = request.form.get("next") or url_for("shopping.lists_workspace", list_id=list_id)
     return redirect(next_url)

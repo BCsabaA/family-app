@@ -6,6 +6,12 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [9.8.3] - 2026-11-26
+### Added & Improved
+- Localized the entire Shopping & Prices module (`shopping/lists.html`, `shopping/stores.html`, `shopping/catalog.html`, `app/blueprints/shopping/routes.py`) for English (`en`) and Hungarian (`hu`).
+- Cleaned up stray Hungarian parentheticals in the Checkout modal and Catalog form, fixed garbled emoji characters, fixed a stray double-quote in `lists.html`, and fixed `min_quantity` prefill in the Catalog edit modal.
+- Added bilingual Shopping integration test suite (`tests/test_v983_i18n_shopping.py`).
+
 ## [9.8.2] - 2026-11-26
 ### Added & Improved
 - Localized the entire Home Inventory module (`inventory/index.html`, `inventory/stock.html`, `inventory/stocktake.html`, `inventory/history.html`, `app/blueprints/inventory/routes.py`) and the shared attachment/lightbox component (`components/_attachment_modal.html`) for English (`en`) and Hungarian (`hu`).

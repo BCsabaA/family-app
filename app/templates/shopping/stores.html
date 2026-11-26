@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Stores & Aisle Routing - family-app{% endblock %}
+{% block title %}{{ _('Stores & Aisle Routing')|forceescape }} — family-app{% endblock %}
 
 {% block content %}
 {% set user_def_country = current_user.default_country_code or 'HU' %}
@@ -16,13 +16,13 @@
                 <i class="bi bi-shop fs-3"></i>
             </div>
             <div>
-                <h1 class="h4 fw-bold mb-1">Stores &amp; Aisle Routing</h1>
-                <p class="small opacity-75 mb-0">Configure multi-country stores and interactive category walk-through sequences</p>
+                <h1 class="h4 fw-bold mb-1">{{ _('Stores & Aisle Routing')|forceescape }}</h1>
+                <p class="small opacity-75 mb-0">{{ _('Configure multi-country stores and interactive category walk-through sequences') }}</p>
             </div>
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
             <button type="button" class="btn btn-sm btn-primary px-3 py-2 fw-semibold" data-bs-toggle="modal" data-bs-target="#addStoreModal">
-                <i class="bi bi-shop-window me-1"></i> New Store
+                <i class="bi bi-shop-window me-1"></i> {{ _('New Store') }}
             </button>
         </div>
     </div>
@@ -43,21 +43,21 @@
                                     <h2 class="h5 fw-bold mb-0">{{ store.name }}</h2>
                                     <span class="badge bg-dark border border-secondary"><code>{{ store.code }}</code></span>
                                     {% if not store.is_active %}
-                                    <span class="badge bg-secondary">Inactive</span>
+                                    <span class="badge bg-secondary">{{ _('Inactive') }}</span>
                                     {% endif %}
                                 </div>
                                 <div class="small opacity-75 mt-1">
                                     {% if store.country %}
                                     <span class="me-2">{{ store.country.flag_emoji or '' }} {{ store.country.name }}</span>
                                     {% endif %}
-                                    <span class="badge bg-secondary">Currency: {{ store.currency_code }}</span>
+                                    <span class="badge bg-secondary">{{ _('Currency') }}: {{ store.currency_code }}</span>
                                     {% if store.city_or_address %}
                                     <span class="ms-2"><i class="bi bi-geo-alt me-1"></i>{{ store.city_or_address }}</span>
                                     {% endif %}
                                 </div>
                             </div>
                         </div>
-                        <button type="button" class="btn btn-sm btn-outline-info py-1 px-2" data-bs-toggle="modal" data-bs-target="#editStoreModal-{{ store.id }}" title="Edit Store">
+                        <button type="button" class="btn btn-sm btn-outline-info py-1 px-2" data-bs-toggle="modal" data-bs-target="#editStoreModal-{{ store.id }}" title="{{ _('Edit Store') }}">
                             <i class="bi bi-pencil"></i>
                         </button>
                     </div>
@@ -66,10 +66,10 @@
                     <div class="mb-3">
                         <div class="d-flex align-items-center justify-content-between mb-2">
                             <h3 class="small text-uppercase opacity-75 fw-bold mb-0">
-                                <i class="bi bi-signpost-split me-1 text-info"></i>Walk-Through Aisle Order ({{ store.store_categories|length }})
+                                <i class="bi bi-signpost-split me-1 text-info"></i>{{ _('Walk-Through Aisle Order') }} ({{ store.store_categories|length }})
                             </h3>
                             <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" data-bs-toggle="modal" data-bs-target="#aisleModal-{{ store.id }}">
-                                <i class="bi bi-list-ol me-1"></i> Map Category Aisles
+                                <i class="bi bi-list-ol me-1"></i> {{ _('Map Category Aisles') }}
                             </button>
                         </div>
 
@@ -86,7 +86,7 @@
                                 {% endif %}
                                 <form method="POST" action="{{ url_for('shopping.remove_store_aisle', store_id=store.id, category_id=sc.category_id) }}" class="m-0 d-inline">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                    <button type="submit" class="btn btn-sm btn-link text-danger p-0 ms-1" title="Remove">
+                                    <button type="submit" class="btn btn-sm btn-link text-danger p-0 ms-1" title="{{ _('Remove') }}">
                                         <i class="bi bi-x"></i>
                                     </button>
                                 </form>
@@ -94,7 +94,7 @@
                             {% endfor %}
                         </div>
                         {% else %}
-                        <p class="small opacity-50 mb-0">No aisle routing mapped yet. Click "Map Category Aisles" to tick categories in your walk-through order.</p>
+                        <p class="small opacity-50 mb-0">{{ _('No aisle routing mapped yet. Click "Map Category Aisles" to tick categories in your walk-through order.') }}</p>
                         {% endif %}
                     </div>
                 </div>
@@ -102,7 +102,7 @@
         </div>
         {% else %}
         <div class="col-12 text-center py-5 glass-panel rounded-4 opacity-75">
-            No stores configured yet. Click "New Store" to set up your first store.
+            {{ _('No stores configured yet. Click "New Store" to set up your first store.') }}
         </div>
         {% endfor %}
     </div>
@@ -112,12 +112,12 @@
 <!-- TOP-LEVEL MODALS                                                      -->
 <!-- ===================================================================== -->
 
-<!-- Add Store Modal (Pre-filled with User's Default Country & Currency in v8.3.0) -->
+<!-- Add Store Modal -->
 <div class="modal fade" id="addStoreModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
             <div class="modal-header border-secondary">
-                <h5 class="modal-title"><i class="bi bi-shop-window me-2 text-primary"></i>Create New Store</h5>
+                <h5 class="modal-title"><i class="bi bi-shop-window me-2 text-primary"></i>{{ _('Create New Store') }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form method="POST" action="{{ url_for('shopping.add_store') }}">
@@ -125,17 +125,17 @@
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="row g-2 mb-3">
                         <div class="col-8">
-                            <label class="form-label small">Store Name</label>
-                            <input type="text" class="form-control" name="name" required maxlength="120" placeholder="e.g. Lidl">
+                            <label class="form-label small">{{ _('Store Name') }}</label>
+                            <input type="text" class="form-control" name="name" required maxlength="120" placeholder="{{ _('e.g. Lidl') }}">
                         </div>
                         <div class="col-4">
-                            <label class="form-label small">Short Code</label>
-                            <input type="text" class="form-control" name="code" required maxlength="32" placeholder="e.g. LIDL-HU">
+                            <label class="form-label small">{{ _('Short Code') }}</label>
+                            <input type="text" class="form-control" name="code" required maxlength="32" placeholder="{{ _('e.g. LIDL-HU') }}">
                         </div>
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-6">
-                            <label class="form-label small">Country</label>
+                            <label class="form-label small">{{ _('Country') }}</label>
                             <select class="form-select" name="country_code" required>
                                 {% for cnt in countries %}
                                 <option value="{{ cnt.code }}" {% if cnt.code == user_def_country %}selected{% endif %}>{{ cnt.flag_emoji or '' }} {{ cnt.name }} ({{ cnt.default_currency_code }})</option>
@@ -143,9 +143,9 @@
                             </select>
                         </div>
                         <div class="col-6">
-                            <label class="form-label small">Currency</label>
+                            <label class="form-label small">{{ _('Currency') }}</label>
                             <select class="form-select" name="currency_code">
-                                <option value="">— Use Country Default —</option>
+                                <option value="">{{ _('— Use Country Default —') }}</option>
                                 {% for curr in currencies %}
                                 <option value="{{ curr.code }}" {% if curr.code == user_def_currency %}selected{% endif %}>{{ curr.code }} ({{ curr.symbol }})</option>
                                 {% endfor %}
@@ -153,23 +153,23 @@
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">City / Address / Region <span class="opacity-50">(optional)</span></label>
-                        <input type="text" class="form-control" name="city_or_address" maxlength="255" placeholder="e.g. Budapest">
+                        <label class="form-label small">{{ _('City / Address / Region') }} <span class="opacity-50">({{ _('optional') }})</span></label>
+                        <input type="text" class="form-control" name="city_or_address" maxlength="255" placeholder="{{ _('e.g. Budapest') }}">
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-8">
-                            <label class="form-label small">Bootstrap Icon</label>
+                            <label class="form-label small">{{ _('Bootstrap Icon') }}</label>
                             <input type="text" class="form-control" name="icon_class" value="bi-shop" required>
                         </div>
                         <div class="col-4">
-                            <label class="form-label small">Color</label>
+                            <label class="form-label small">{{ _('Color') }}</label>
                             <input type="color" class="form-control form-control-color w-100" name="color_code" value="#0d6efd">
                         </div>
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-primary">Create Store</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-primary">{{ _('Create Store') }}</button>
                 </div>
             </form>
         </div>
@@ -184,19 +184,19 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
             <div class="modal-header border-secondary">
-                <h5 class="modal-title"><i class="bi bi-pencil-square me-2 text-info"></i>Edit Store: <code>{{ store.code }}</code></h5>
+                <h5 class="modal-title"><i class="bi bi-pencil-square me-2 text-info"></i>{{ _('Edit Store') }}: <code>{{ store.code }}</code></h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form method="POST" action="{{ url_for('shopping.edit_store', store_id=store.id) }}">
                 <div class="modal-body">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="mb-3">
-                        <label class="form-label small">Store Name</label>
+                        <label class="form-label small">{{ _('Store Name') }}</label>
                         <input type="text" class="form-control" name="name" value="{{ store.name }}" required maxlength="120">
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-6">
-                            <label class="form-label small">Country</label>
+                            <label class="form-label small">{{ _('Country') }}</label>
                             <select class="form-select" name="country_code" required>
                                 {% for cnt in countries %}
                                 <option value="{{ cnt.code }}" {% if store.country_code == cnt.code %}selected{% endif %}>{{ cnt.flag_emoji or '' }} {{ cnt.name }}</option>
@@ -204,7 +204,7 @@
                             </select>
                         </div>
                         <div class="col-6">
-                            <label class="form-label small">Currency</label>
+                            <label class="form-label small">{{ _('Currency') }}</label>
                             <select class="form-select" name="currency_code" required>
                                 {% for curr in currencies %}
                                 <option value="{{ curr.code }}" {% if store.currency_code == curr.code %}selected{% endif %}>{{ curr.code }} ({{ curr.symbol }})</option>
@@ -213,43 +213,43 @@
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">City / Address</label>
+                        <label class="form-label small">{{ _('City / Address') }}</label>
                         <input type="text" class="form-control" name="city_or_address" value="{{ store.city_or_address or '' }}" maxlength="255">
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-8">
-                            <label class="form-label small">Bootstrap Icon</label>
+                            <label class="form-label small">{{ _('Bootstrap Icon') }}</label>
                             <input type="text" class="form-control" name="icon_class" value="{{ store.icon_class }}" required>
                         </div>
                         <div class="col-4">
-                            <label class="form-label small">Color</label>
+                            <label class="form-label small">{{ _('Color') }}</label>
                             <input type="color" class="form-control form-control-color w-100" name="color_code" value="{{ store.color_code }}">
                         </div>
                     </div>
                     <div class="form-check form-switch">
                         <input type="hidden" name="is_active" value="0">
                         <input class="form-check-input" type="checkbox" name="is_active" value="1" id="storeActive-{{ store.id }}" {% if store.is_active %}checked{% endif %}>
-                        <label class="form-check-label small" for="storeActive-{{ store.id }}">Store Active</label>
+                        <label class="form-check-label small" for="storeActive-{{ store.id }}">{{ _('Store Active') }}</label>
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-primary">Save Changes</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-primary">{{ _('Save Changes') }}</button>
                 </div>
             </form>
         </div>
     </div>
 </div>
 
-<!-- Interactive Checkbox Aisle Mapping Modal (v8.3.0) -->
+<!-- Interactive Checkbox Aisle Mapping Modal -->
 {% set current_ordered_ids = store.store_categories | sort(attribute='aisle_order') | map(attribute='category_id') | list %}
 <div class="modal fade aisle-wizard-modal" id="aisleModal-{{ store.id }}" data-store-id="{{ store.id }}" data-initial-order="{{ current_ordered_ids | join(',') }}" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content glass-panel border-secondary">
             <div class="modal-header border-secondary">
                 <div>
-                    <h5 class="modal-title"><i class="bi bi-signpost-split me-2 text-info"></i>Map Category Aisles: {{ store.name }}</h5>
-                    <p class="small opacity-75 mb-0">Tick categories in the exact walk-through order. Unchecking a category automatically renumbers the rest.</p>
+                    <h5 class="modal-title"><i class="bi bi-signpost-split me-2 text-info"></i>{{ _('Map Category Aisles') }}: {{ store.name }}</h5>
+                    <p class="small opacity-75 mb-0">{{ _('Tick categories in the exact walk-through order. Unchecking a category automatically renumbers the rest.') }}</p>
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
@@ -262,21 +262,21 @@
                     <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
                         <div class="d-flex align-items-center gap-2 flex-grow-1">
                             <i class="bi bi-files text-warning"></i>
-                            <span class="small fw-semibold">Copy Aisle Order from Store:</span>
+                            <span class="small fw-semibold">{{ _('Copy Aisle Order from Store:') }}</span>
                             <select class="form-select form-select-sm w-auto flex-grow-1" id="copySourceStore-{{ store.id }}">
-                                <option value="">— Choose store to copy from —</option>
+                                <option value="">{{ _('— Choose store to copy from —') }}</option>
                                 {% for other in stores if other.id != store.id %}
                                 {% set other_ids = other.store_categories | sort(attribute='aisle_order') | map(attribute='category_id') | list %}
-                                <option value="{{ other_ids | join(',') }}">{{ other.name }} ({{ other_ids|length }} categories)</option>
+                                <option value="{{ other_ids | join(',') }}">{{ other.name }} ({{ _('%(count)d categories', count=other_ids|length) }})</option>
                                 {% endfor %}
                             </select>
                         </div>
                         <div class="d-flex gap-2">
                             <button type="button" class="btn btn-sm btn-outline-warning fw-semibold" onclick="copyStoreAisles({{ store.id }})">
-                                <i class="bi bi-clipboard-check me-1"></i> Copy Order
+                                <i class="bi bi-clipboard-check me-1"></i> {{ _('Copy Order') }}
                             </button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="clearAllStoreAisles({{ store.id }})" title="Uncheck All">
-                                Clear All
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="clearAllStoreAisles({{ store.id }})" title="{{ _('Uncheck All') }}">
+                                {{ _('Clear All') }}
                             </button>
                         </div>
                     </div>
@@ -306,15 +306,15 @@
                             </span>
                         </label>
                         {% else %}
-                        <div class="p-3 text-center small opacity-75">No inventory categories defined yet.</div>
+                        <div class="p-3 text-center small opacity-75">{{ _('No inventory categories defined yet.') }}</div>
                         {% endfor %}
                     </div>
                 </div>
                 <div class="modal-footer border-secondary d-flex justify-content-between">
-                    <span class="small opacity-75" id="aisleSummaryCount-{{ store.id }}">{{ current_ordered_ids|length }} categories selected</span>
+                    <span class="small opacity-75" id="aisleSummaryCount-{{ store.id }}">{{ current_ordered_ids|length }} {{ _('categories selected') }}</span>
                     <div class="d-flex gap-2">
-                        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-sm btn-info text-dark fw-bold px-3">Save Aisle Sequence</button>
+                        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                        <button type="submit" class="btn btn-sm btn-info text-dark fw-bold px-3">{{ _('Save Aisle Sequence') }}</button>
                     </div>
                 </div>
             </form>
@@ -324,8 +324,8 @@
 {% endfor %}
 
 <script>
-// Store per-store ordered array of selected category IDs
 const storeAisleOrders = {};
+const AISLE_SELECTED_SUFFIX = {{ _('categories selected')|tojson }};
 
 function initStoreAisleOrders() {
     document.querySelectorAll('.aisle-wizard-modal').forEach(function(modalEl) {
@@ -370,7 +370,7 @@ function renderStoreAisleSequence(storeId) {
 
     const summaryEl = document.getElementById('aisleSummaryCount-' + storeId);
     if (summaryEl) {
-        summaryEl.textContent = seq.length + ' categories selected';
+        summaryEl.textContent = seq.length + ' ' + AISLE_SELECTED_SUFFIX;
     }
 }
 

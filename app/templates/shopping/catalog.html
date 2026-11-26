@@ -2,7 +2,7 @@
 {% from "components/_searchable_select.html" import render_searchable_select, render_searchable_select_scripts %}
 {% from "components/_attachment_modal.html" import render_attachment_button, render_attachment_modal, render_item_thumbnail, render_item_image_lightbox_modal %}
 
-{% block title %}Unified Item Catalog - family-app{% endblock %}
+{% block title %}{{ _('Unified Item Catalog') }} — family-app{% endblock %}
 
 {% block content %}
 {% set cat_opts = [] %}
@@ -30,52 +30,52 @@
                 <i class="bi bi-collection-fill fs-3"></i>
             </div>
             <div>
-                <h1 class="h4 fw-bold mb-1">Unified Item Catalog</h1>
-                <p class="small opacity-75 mb-0">Shared product master for both Stocked Inventory items and Non-Stocked Shopping items</p>
+                <h1 class="h4 fw-bold mb-1">{{ _('Unified Item Catalog') }}</h1>
+                <p class="small opacity-75 mb-0">{{ _('Shared product master for both Stocked Inventory items and Non-Stocked Shopping items') }}</p>
             </div>
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
-            <a href="{{ url_for('shopping.catalog') }}" class="btn btn-sm {% if not selected_mode %}btn-light{% else %}btn-outline-light{% endif %}">All ({{ items|length }})</a>
-            <a href="{{ url_for('shopping.catalog', mode='stocked') }}" class="btn btn-sm {% if selected_mode == 'stocked' %}btn-success{% else %}btn-outline-success{% endif %}">Stocked</a>
-            <a href="{{ url_for('shopping.catalog', mode='non_stocked') }}" class="btn btn-sm {% if selected_mode == 'non_stocked' %}btn-warning text-dark{% else %}btn-outline-warning{% endif %}">Shopping-Only</a>
+            <a href="{{ url_for('shopping.catalog') }}" class="btn btn-sm {% if not selected_mode %}btn-light{% else %}btn-outline-light{% endif %}">{{ _('All') }} ({{ items|length }})</a>
+            <a href="{{ url_for('shopping.catalog', mode='stocked') }}" class="btn btn-sm {% if selected_mode == 'stocked' %}btn-success{% else %}btn-outline-success{% endif %}">{{ _('Stocked') }}</a>
+            <a href="{{ url_for('shopping.catalog', mode='non_stocked') }}" class="btn btn-sm {% if selected_mode == 'non_stocked' %}btn-warning text-dark{% else %}btn-outline-warning{% endif %}">{{ _('Shopping-Only') }}</a>
             <button type="button" class="btn btn-sm btn-primary px-3 py-2 fw-semibold" data-bs-toggle="modal" data-bs-target="#addCatalogItemModal">
-                <i class="bi bi-plus-circle-fill me-1"></i> New Catalog Item
+                <i class="bi bi-plus-circle-fill me-1"></i> {{ _('New Catalog Item') }}
             </button>
         </div>
     </div>
 
- <!-- Filter Bar -->
- <div class="glass-panel rounded-4 p-3 mb-4">
-     <form method="GET" action="{{ url_for('shopping.catalog') }}" class="row g-2 align-items-end">
-         <div class="col-md-4">
-             <label class="form-label small mb-1 opacity-75">Item Name</label>
-             <input type="text" class="form-control form-control-sm" name="q" value="{{ search_query or '' }}" placeholder="Search item name...">
-         </div>
-         <div class="col-md-3">
-             <label class="form-label small mb-1 opacity-75">Category</label>
-             {% set sel_cat = selected_category or request.args.get('category_id', '') %}
-             <select class="form-select form-select-sm" name="category_id">
-                 <option value="">All Categories</option>
-                 <option value="none" {% if sel_cat in ('none', '0') %}selected{% endif %}>— None (Uncategorized) —</option>
-                 {% for c in categories %}
-                 <option value="{{ c.id }}" {% if sel_cat == (c.id ~ '') %}selected{% endif %}>{{ c.name }}</option>
-                 {% endfor %}
-             </select>
-         </div>
-         <div class="col-md-3">
-             <label class="form-label small mb-1 opacity-75">Tracking Mode</label>
-             <select class="form-select form-select-sm" name="mode">
-                 <option value="">All Modes</option>
-                 <option value="stocked" {% if selected_mode == 'stocked' %}selected{% endif %}>Stocked</option>
-                 <option value="non_stocked" {% if selected_mode == 'non_stocked' %}selected{% endif %}>Shopping-Only</option>
-             </select>
-         </div>
-         <div class="col-md-2 d-flex gap-2">
-             <button type="submit" class="btn btn-sm btn-primary flex-grow-1"><i class="bi bi-funnel me-1"></i>Filter</button>
-             <a href="{{ url_for('shopping.catalog') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
-         </div>
-     </form>
- </div>
+    <!-- Filter Bar -->
+    <div class="glass-panel rounded-4 p-3 mb-4">
+        <form method="GET" action="{{ url_for('shopping.catalog') }}" class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label small mb-1 opacity-75">{{ _('Item Name') }}</label>
+                <input type="text" class="form-control form-control-sm" name="q" value="{{ search_query or '' }}" placeholder="{{ _('Search item name...') }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small mb-1 opacity-75">{{ _('Category') }}</label>
+                {% set sel_cat = selected_category or request.args.get('category_id', '') %}
+                <select class="form-select form-select-sm" name="category_id">
+                    <option value="">{{ _('All Categories') }}</option>
+                    <option value="none" {% if sel_cat in ('none', '0') %}selected{% endif %}>{{ _('— None (Uncategorized) —') }}</option>
+                    {% for c in categories %}
+                    <option value="{{ c.id }}" {% if sel_cat == (c.id ~ '') %}selected{% endif %}>{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small mb-1 opacity-75">{{ _('Tracking Mode') }}</label>
+                <select class="form-select form-select-sm" name="mode">
+                    <option value="">{{ _('All Modes') }}</option>
+                    <option value="stocked" {% if selected_mode == 'stocked' %}selected{% endif %}>{{ _('Stocked') }}</option>
+                    <option value="non_stocked" {% if selected_mode == 'non_stocked' %}selected{% endif %}>{{ _('Shopping-Only') }}</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary flex-grow-1"><i class="bi bi-funnel me-1"></i>{{ _('Filter') }}</button>
+                <a href="{{ url_for('shopping.catalog') }}" class="btn btn-sm btn-outline-secondary">{{ _('Reset') }}</a>
+            </div>
+        </form>
+    </div>
 
     <!-- Catalog Table -->
     <section class="glass-panel rounded-4 p-4">
@@ -83,12 +83,12 @@
             <table class="table table-hover align-middle mb-0">
                 <thead>
                     <tr class="small text-uppercase opacity-75">
-                        <th>Item Name</th>
-                        <th>Tracking Mode</th>
-                        <th>Category</th>
-                        <th>Unit</th>
-                        <th>Default Bin</th>
-                        <th class="text-end">Actions</th>
+                        <th>{{ _('Item Name') }}</th>
+                        <th>{{ _('Tracking Mode') }}</th>
+                        <th>{{ _('Category') }}</th>
+                        <th>{{ _('Unit') }}</th>
+                        <th>{{ _('Default Bin') }}</th>
+                        <th class="text-end">{{ _('Actions') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -108,11 +108,11 @@
                         <td>
                             {% if item.is_stocked %}
                             <span class="badge bg-success-subtle text-success border border-success-subtle">
-                                <i class="bi bi-box-seam me-1"></i>Stocked (Inventory + Shopping)
+                                <i class="bi bi-box-seam me-1"></i>{{ _('Stocked (Inventory + Shopping)') }}
                             </span>
                             {% else %}
                             <span class="badge bg-warning-subtle text-warning border border-warning-subtle">
-                                <i class="bi bi-cart me-1"></i>Shopping-Only (Non-Stocked)
+                                <i class="bi bi-cart me-1"></i>{{ _('Shopping-Only (Non-Stocked)') }}
                             </span>
                             {% endif %}
                         </td>
@@ -122,7 +122,7 @@
                                 {{ item.category.name }}
                             </span>
                             {% else %}
-                            <span class="opacity-50">Uncategorized</span>
+                            <span class="opacity-50">{{ _('Uncategorized') }}</span>
                             {% endif %}
                         </td>
                         <td><code>{{ item.unit.code }}</code></td>
@@ -136,7 +136,7 @@
                         <td class="text-end">
                             <div class="d-inline-flex gap-1">
                                 {{ render_attachment_button('inventory_item', item.id) }}
-                                <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" data-bs-toggle="modal" data-bs-target="#editCatalogItemModal-{{ item.id }}" title="Edit Catalog Item">
+                                <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" data-bs-toggle="modal" data-bs-target="#editCatalogItemModal-{{ item.id }}" title="{{ _('Edit Catalog Item') }}">
                                     <i class="bi bi-pencil"></i>
                                 </button>
                             </div>
@@ -145,7 +145,7 @@
                     {% else %}
                     <tr>
                         <td colspan="6" class="text-center py-4 opacity-75">
-                            No items match your filter.
+                            {{ _('No items match your filter.') }}
                         </td>
                     </tr>
                     {% endfor %}
@@ -155,37 +155,37 @@
     </section>
 </div>
 
-<!-- Add Catalog Item Modal (Upgraded to Searchable Select & Photo Upload in v8.5.0) -->
+<!-- Add Catalog Item Modal -->
 <div class="modal fade" id="addCatalogItemModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
             <div class="modal-header border-secondary">
-                <h5 class="modal-title"><i class="bi bi-plus-circle-fill me-2 text-primary"></i>Add Item to Unified Catalog</h5>
+                <h5 class="modal-title"><i class="bi bi-plus-circle-fill me-2 text-primary"></i>{{ _('Add Item to Unified Catalog') }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form method="POST" action="{{ url_for('shopping.add_catalog_item_route') }}" enctype="multipart/form-data">
                 <div class="modal-body">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="mb-3">
-                        <label class="form-label small">Item Name</label>
-                        <input type="text" class="form-control" name="name" required maxlength="150" placeholder="e.g. Fresh Bakery Baguette">
+                        <label class="form-label small">{{ _('Item Name') }}</label>
+                        <input type="text" class="form-control" name="name" required maxlength="150" placeholder="{{ _('e.g. Fresh Bakery Baguette') }}">
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-6">
-                            <label class="form-label small">Product Category</label>
+                            <label class="form-label small">{{ _('Product Category') }}</label>
                             {{ render_searchable_select(
                                 'cat_add_item_category',
                                 'category_id',
                                 cat_opts,
                                 selected_id=None,
                                 selected_label='',
-                                placeholder='Category (or + add)...',
+                                placeholder=_('Category (or + add)...'),
                                 entity_type='inventory_category',
                                 allow_empty=True
                             ) }}
                         </div>
                         <div class="col-6">
-                            <label class="form-label small">Unit of Measure</label>
+                            <label class="form-label small">{{ _('Unit of Measure') }}</label>
                             {% set first_unit = units[0] if units else None %}
                             {{ render_searchable_select(
                                 'cat_add_item_unit',
@@ -193,7 +193,7 @@
                                 unit_opts,
                                 selected_id=first_unit.id if first_unit else None,
                                 selected_label=(first_unit.code ~ ' (' ~ first_unit.name ~ ')') if first_unit else '',
-                                placeholder='Unit (or + add)...',
+                                placeholder=_('Unit (or + add)...'),
                                 entity_type='unit',
                                 allow_empty=False,
                                 required=True
@@ -201,100 +201,100 @@
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small fw-bold">Inventory Stock Tracking</label>
+                        <label class="form-label small fw-bold">{{ _('Inventory Stock Tracking') }}</label>
                         <select class="form-select" name="is_stocked">
-                            <option value="0" selected>🛒 Shopping-Only (Do NOT track stock in bins)</option>
-                            <option value="1">📦 Stocked Item (Track quantities &amp; putaway in bins)</option>
+                            <option value="0" selected>🛒 {{ _('Shopping-Only (Do NOT track stock in bins)') }}</option>
+                            <option value="1">📦 {{ _('Stocked Item (Track quantities & putaway in bins)')|forceescape }}</option>
                         </select>
                     </div>
                     <div class="form-check form-switch mb-3">
                         <input class="form-check-input" type="checkbox" name="track_expiration" value="1" id="catAddTrackExp">
-                        <label class="form-check-label small" for="catAddTrackExp">Track Expiration Date (Lejárati idő kezelt cikk)</label>
+                        <label class="form-check-label small" for="catAddTrackExp">{{ _('Track Expiration Date') }}</label>
                     </div>
 
                     <div class="row g-2 mb-3">
                         <div class="col-6">
-                            <label class="form-label small">Default Storage Bin</label>
+                            <label class="form-label small">{{ _('Default Storage Bin') }}</label>
                             {{ render_searchable_select(
                                 'cat_add_item_bin',
                                 'default_bin_id',
                                 bin_opts,
                                 selected_id=current_user.default_bin_id,
                                 selected_label=(current_user.default_bin.location.name ~ ' > ' ~ current_user.default_bin.name) if current_user.default_bin else '',
-                                placeholder='Default bin (or + add)...',
+                                placeholder=_('Default bin (or + add)...'),
                                 entity_type='bin',
                                 allow_empty=True
                             ) }}
                         </div>
                         <div class="col-6">
-                            <label class="form-label small">Min. Stock Threshold</label>
+                            <label class="form-label small">{{ _('Min. Stock Threshold') }}</label>
                             <input type="number" step="0.01" min="0" class="form-control" name="min_stock_quantity" value="0">
                         </div>
                     </div>
                     <div class="row g-2">
                         <div class="col-5">
-                            <label class="form-label small">SKU / Barcode</label>
+                            <label class="form-label small">{{ _('SKU / Barcode') }}</label>
                             <input type="text" class="form-control" name="sku" maxlength="64">
                         </div>
                         <div class="col-7">
-                            <label class="form-label small">Notes</label>
+                            <label class="form-label small">{{ _('Notes') }}</label>
                             <input type="text" class="form-control" name="notes" maxlength="255">
                         </div>
                     </div>
                     <div class="mt-3">
-                        <label class="form-label small"><i class="bi bi-camera-fill text-info me-1"></i>Product Photo / Image <span class="opacity-50">(optional .jpg, .png, .webp)</span></label>
+                        <label class="form-label small"><i class="bi bi-camera-fill text-info me-1"></i>{{ _('Product Photo / Image') }} <span class="opacity-50">({{ _('optional .jpg, .png, .webp') }})</span></label>
                         <input type="file" class="form-control form-control-sm" name="photo" accept="image/*">
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-primary">Create Catalog Item</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-primary">{{ _('Create Catalog Item') }}</button>
                 </div>
             </form>
         </div>
     </div>
 </div>
 
-<!-- Edit Catalog Item Modals (Upgraded to Searchable Select & Photo Upload in v8.5.0) -->
+<!-- Edit Catalog Item Modals -->
 {% for item in items %}
 {{ render_attachment_modal('inventory_item', item.id, item.name) }}
 <div class="modal fade" id="editCatalogItemModal-{{ item.id }}" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
             <div class="modal-header border-secondary">
-                <h5 class="modal-title"><i class="bi bi-pencil-square me-2 text-info"></i>Edit Catalog Item: {{ item.name }}</h5>
+                <h5 class="modal-title"><i class="bi bi-pencil-square me-2 text-info"></i>{{ _('Edit Catalog Item') }}: {{ item.name }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form method="POST" action="{{ url_for('shopping.edit_catalog_item_route', item_id=item.id) }}" enctype="multipart/form-data">
                 <div class="modal-body">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="mb-3">
-                        <label class="form-label small">Item Name</label>
+                        <label class="form-label small">{{ _('Item Name') }}</label>
                         <input type="text" class="form-control" name="name" value="{{ item.name }}" required maxlength="150">
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-6">
-                            <label class="form-label small">Product Category</label>
+                            <label class="form-label small">{{ _('Product Category') }}</label>
                             {{ render_searchable_select(
                                 'cat_edit_item_cat_' ~ item.id,
                                 'category_id',
                                 cat_opts,
                                 selected_id=item.category_id,
                                 selected_label=item.category.name if item.category else '',
-                                placeholder='Category (or + add)...',
+                                placeholder=_('Category (or + add)...'),
                                 entity_type='inventory_category',
                                 allow_empty=True
                             ) }}
                         </div>
                         <div class="col-6">
-                            <label class="form-label small">Unit of Measure</label>
+                            <label class="form-label small">{{ _('Unit of Measure') }}</label>
                             {{ render_searchable_select(
                                 'cat_edit_item_unit_' ~ item.id,
                                 'unit_id',
                                 unit_opts,
                                 selected_id=item.unit_id,
                                 selected_label=(item.unit.code ~ ' (' ~ item.unit.name ~ ')') if item.unit else '',
-                                placeholder='Unit (or + add)...',
+                                placeholder=_('Unit (or + add)...'),
                                 entity_type='unit',
                                 allow_empty=False,
                                 required=True
@@ -302,54 +302,54 @@
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small fw-bold">Inventory Stock Tracking</label>
+                        <label class="form-label small fw-bold">{{ _('Inventory Stock Tracking') }}</label>
                         <select class="form-select" name="is_stocked">
-                            <option value="1" {% if item.is_stocked %}selected{% endif %}>📦 Stocked Item (Track in inventory bins)</option>
-                            <option value="0" {% if not item.is_stocked %}selected{% endif %}>🛒 Shopping-Only (Non-Stocked)</option>
+                            <option value="1" {% if item.is_stocked %}selected{% endif %}>📦 {{ _('Stocked Item (Track in inventory bins)') }}</option>
+                            <option value="0" {% if not item.is_stocked %}selected{% endif %}>🛒 {{ _('Shopping-Only (Non-Stocked)') }}</option>
                         </select>
                     </div>
                     <div class="form-check form-switch mb-3">
                         <input class="form-check-input" type="checkbox" name="track_expiration" value="1" id="catEditTrackExp-{{ item.id }}" {% if item.track_expiration %}checked{% endif %}>
-                        <label class="form-check-label small" for="catEditTrackExp-{{ item.id }}">Track Expiration Date (Lejárati idő kezelt cikk)</label>
+                        <label class="form-check-label small" for="catEditTrackExp-{{ item.id }}">{{ _('Track Expiration Date') }}</label>
                     </div>
 
                     <div class="row g-2 mb-3">
                         <div class="col-6">
-                            <label class="form-label small">Default Storage Bin</label>
+                            <label class="form-label small">{{ _('Default Storage Bin') }}</label>
                             {{ render_searchable_select(
                                 'cat_edit_item_bin_' ~ item.id,
                                 'default_bin_id',
                                 bin_opts,
                                 selected_id=item.default_bin_id,
                                 selected_label=(item.default_bin.location.name ~ ' > ' ~ item.default_bin.name) if item.default_bin else '',
-                                placeholder='Default bin (or + add)...',
+                                placeholder=_('Default bin (or + add)...'),
                                 entity_type='bin',
                                 allow_empty=True
                             ) }}
                         </div>
                         <div class="col-6">
-                            <label class="form-label small">Min. Stock Threshold</label>
-                            <input type="number" step="0.01" min="0" class="form-control" name="min_stock_quantity" value="{{ item.min_stock_quantity }}">
+                            <label class="form-label small">{{ _('Min. Stock Threshold') }}</label>
+                            <input type="number" step="0.01" min="0" class="form-control" name="min_stock_quantity" value="{{ item.min_quantity }}">
                         </div>
                     </div>
                     <div class="row g-2">
                         <div class="col-5">
-                            <label class="form-label small">SKU / Barcode</label>
+                            <label class="form-label small">{{ _('SKU / Barcode') }}</label>
                             <input type="text" class="form-control" name="sku" value="{{ item.sku or '' }}" maxlength="64">
                         </div>
                         <div class="col-7">
-                            <label class="form-label small">Notes</label>
+                            <label class="form-label small">{{ _('Notes') }}</label>
                             <input type="text" class="form-control" name="notes" value="{{ item.notes or '' }}" maxlength="255">
                         </div>
                     </div>
                     <div class="mt-3">
-                        <label class="form-label small"><i class="bi bi-camera-fill text-info me-1"></i>Upload New Product Photo <span class="opacity-50">(optional .jpg, .png, .webp)</span></label>
+                        <label class="form-label small"><i class="bi bi-camera-fill text-info me-1"></i>{{ _('Upload New Product Photo') }} <span class="opacity-50">({{ _('optional .jpg, .png, .webp') }})</span></label>
                         <input type="file" class="form-control form-control-sm" name="photo" accept="image/*">
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-primary">Save Changes</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-primary">{{ _('Save Changes') }}</button>
                 </div>
             </form>
         </div>
