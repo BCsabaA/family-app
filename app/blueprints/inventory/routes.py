@@ -1,6 +1,7 @@
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from flask import abort, flash, redirect, render_template, request, url_for
+from flask_babel import gettext as _
 from app.blueprints.inventory import inventory_bp
 from app.decorators import require_permission
 from app.extensions import db
@@ -82,7 +83,7 @@ def add_location():
     icon_class = request.form.get("icon_class", "bi-house-door").strip() or "bi-house-door"
 
     if not code or not name:
-        flash("Location code and name are required.", "warning")
+        flash(_("Location code and name are required."), "warning")
         return redirect(url_for("inventory.index"))
 
     existing = db.session.scalar(
@@ -91,7 +92,7 @@ def add_location():
         )
     )
     if existing:
-        flash("A location with this code or name already exists.", "danger")
+        flash(_("A location with this code or name already exists."), "danger")
         return redirect(url_for("inventory.index"))
 
     loc = InventoryLocation(code=code[:32], name=name[:100], icon_class=icon_class[:64])
@@ -102,7 +103,7 @@ def add_location():
     db.session.add(default_bin)
     db.session.commit()
 
-    flash(f"Created location '{loc.name}' with default storage bin.", "success")
+    flash(_("Created location '%(name)s' with default storage bin.", name=loc.name), "success")
     return redirect(url_for("inventory.index"))
 
 
@@ -118,7 +119,7 @@ def edit_location(loc_id: int):
     icon_class = request.form.get("icon_class", loc.icon_class).strip() or "bi-house-door"
 
     if not name:
-        flash("Location name is required.", "warning")
+        flash(_("Location name is required."), "warning")
         return redirect(url_for("inventory.index"))
 
     existing = db.session.scalar(
@@ -128,13 +129,13 @@ def edit_location(loc_id: int):
         )
     )
     if existing:
-        flash("Another location with this name already exists.", "danger")
+        flash(_("Another location with this name already exists."), "danger")
         return redirect(url_for("inventory.index"))
 
     loc.name = name[:100]
     loc.icon_class = icon_class[:64]
     db.session.commit()
-    flash(f"Updated location '{loc.name}'.", "success")
+    flash(_("Updated location '%(name)s'.", name=loc.name), "success")
     return redirect(url_for("inventory.index"))
 
 
@@ -146,7 +147,7 @@ def add_bin():
     name = request.form.get("name", "").strip()
 
     if not location_id or not name:
-        flash("Location and bin name are required.", "warning")
+        flash(_("Location and bin name are required."), "warning")
         return redirect(url_for("inventory.index"))
 
     loc = db.session.get(InventoryLocation, location_id)
@@ -157,14 +158,14 @@ def add_bin():
         db.select(InventoryBin).filter_by(location_id=location_id, name=name)
     )
     if existing:
-        flash(f"Bin '{name}' already exists in {loc.name}.", "danger")
+        flash(_("Bin '%(name)s' already exists in %(loc)s.", name=name, loc=loc.name), "danger")
         return redirect(url_for("inventory.index"))
 
     bin_obj = InventoryBin(location_id=location_id, name=name[:100])
     db.session.add(bin_obj)
     db.session.commit()
 
-    flash(f"Created storage bin '{bin_obj.name}' in {loc.name}.", "success")
+    flash(_("Created storage bin '%(name)s' in %(loc)s.", name=bin_obj.name, loc=loc.name), "success")
     return redirect(url_for("inventory.index"))
 
 
@@ -180,7 +181,7 @@ def edit_bin(bin_id: int):
     is_active = str(request.form.get("is_active", "")).lower() in ("1", "true", "on", "yes")
 
     if not name:
-        flash("Bin name is required.", "warning")
+        flash(_("Bin name is required."), "warning")
         return redirect(url_for("inventory.index"))
 
     existing = db.session.scalar(
@@ -191,13 +192,13 @@ def edit_bin(bin_id: int):
         )
     )
     if existing:
-        flash(f"Another bin named '{name}' already exists in this location.", "danger")
+        flash(_("Another bin named '%(name)s' already exists in this location.", name=name), "danger")
         return redirect(url_for("inventory.index"))
 
     bin_obj.name = name[:100]
     bin_obj.is_active = is_active
     db.session.commit()
-    flash(f"Updated storage bin '{bin_obj.name}'.", "success")
+    flash(_("Updated storage bin '%(name)s'.", name=bin_obj.name), "success")
     return redirect(url_for("inventory.index"))
 
 
@@ -209,12 +210,12 @@ def add_category():
     color_code = request.form.get("color_code", "#0d6efd").strip() or "#0d6efd"
 
     if not name:
-        flash("Category name is required.", "warning")
+        flash(_("Category name is required."), "warning")
         return redirect(url_for("inventory.index"))
 
     existing = db.session.scalar(db.select(InventoryCategory).filter_by(name=name))
     if existing:
-        flash(f"Category '{name}' already exists.", "danger")
+        flash(_("Category '%(name)s' already exists.", name=name), "danger")
         return redirect(url_for("inventory.index"))
 
     cat = InventoryCategory(name=name[:100], color_code=color_code[:32])
@@ -223,7 +224,7 @@ def add_category():
     # Auto-sync to Finance
     sync_inventory_categories_to_finance()
 
-    flash(f"Created category '{cat.name}'.", "success")
+    flash(_("Created category '%(name)s'.", name=cat.name), "success")
     return redirect(url_for("inventory.index"))
 
 
@@ -239,7 +240,7 @@ def edit_category(cat_id: int):
     color_code = request.form.get("color_code", cat.color_code).strip() or "#0d6efd"
 
     if not name:
-        flash("Category name is required.", "warning")
+        flash(_("Category name is required."), "warning")
         return redirect(url_for("inventory.index"))
 
     existing = db.session.scalar(
@@ -249,7 +250,7 @@ def edit_category(cat_id: int):
         )
     )
     if existing:
-        flash(f"Another category named '{name}' already exists.", "danger")
+        flash(_("Another category named '%(name)s' already exists.", name=name), "danger")
         return redirect(url_for("inventory.index"))
 
     cat.name = name[:100]
@@ -262,7 +263,7 @@ def edit_category(cat_id: int):
         linked_fin.color_code = cat.color_code
 
     db.session.commit()
-    flash(f"Updated category '{cat.name}'.", "success")
+    flash(_("Updated category '%(name)s'.", name=cat.name), "success")
     return redirect(url_for("inventory.index"))
 
 
@@ -289,13 +290,13 @@ def add_item():
     )
 
     if not name or not unit_id:
-        flash("Item name and unit of measure are required.", "warning")
+        flash(_("Item name and unit of measure are required."), "warning")
         return redirect(url_for("inventory.index"))
 
     if sku:
         existing_sku = db.session.scalar(db.select(InventoryItem).filter_by(sku=sku))
         if existing_sku:
-            flash(f"An item with SKU '{sku}' already exists.", "danger")
+            flash(_("An item with SKU '%(sku)s' already exists.", sku=sku), "danger")
             return redirect(url_for("inventory.index"))
 
     item = InventoryItem(
@@ -312,8 +313,8 @@ def add_item():
     db.session.add(item)
     db.session.commit()
 
-    mode_label = "Stocked" if item.is_stocked else "Shopping-Only (Non-Stocked)"
-    flash(f"Created catalog item '{item.name}' [{mode_label}].", "success")
+    mode_label = _("Stocked") if item.is_stocked else _("Shopping-Only (Non-Stocked)")
+    flash(_("Created catalog item '%(name)s' [%(mode)s].", name=item.name, mode=mode_label), "success")
     return redirect(url_for("inventory.index"))
 
 
@@ -339,7 +340,7 @@ def edit_item(item_id: int):
     )
 
     if not name or not unit_id:
-        flash("Item name and unit of measure are required.", "warning")
+        flash(_("Item name and unit of measure are required."), "warning")
         return redirect(url_for("inventory.index"))
 
     if sku and sku != item.sku:
@@ -350,7 +351,7 @@ def edit_item(item_id: int):
             )
         )
         if existing_sku:
-            flash(f"An item with SKU '{sku}' already exists.", "danger")
+            flash(_("An item with SKU '%(sku)s' already exists.", sku=sku), "danger")
             return redirect(url_for("inventory.index"))
 
     item.name = name[:150]
@@ -364,7 +365,7 @@ def edit_item(item_id: int):
     item.notes = notes[:500] if notes else None
 
     db.session.commit()
-    flash(f"Updated catalog item '{item.name}'.", "success")
+    flash(_("Updated catalog item '%(name)s'.", name=item.name), "success")
     return redirect(url_for("inventory.index"))
 
 
@@ -378,8 +379,8 @@ def toggle_item_stocked(item_id: int):
 
     item.is_stocked = not item.is_stocked
     db.session.commit()
-    state_str = "Stocked (Inventory + Shopping)" if item.is_stocked else "Shopping-Only (Non-Stocked)"
-    flash(f"Item '{item.name}' is now set to: {state_str}.", "info")
+    state_str = _("Stocked (Inventory + Shopping)") if item.is_stocked else _("Shopping-Only (Non-Stocked)")
+    flash(_("Item '%(name)s' is now set to: %(state)s.", name=item.name, state=state_str), "info")
     return redirect(url_for("inventory.index"))
 
 
@@ -503,7 +504,7 @@ def stock_receive():
         batch_codes = request.form.getlist("batch_code")
 
         if not item_id or not bin_id or not quantities:
-            flash("Item, target bin, and at least one quantity are required.", "warning")
+            flash(_("Item, target bin, and at least one quantity are required."), "warning")
             return redirect(url_for("inventory.stock_dashboard"))
 
         received_rows = 0
@@ -527,13 +528,13 @@ def stock_receive():
             received_rows += 1
 
         if received_rows == 0:
-            flash("Please enter a valid quantity.", "warning")
+            flash(_("Please enter a valid quantity."), "warning")
         elif received_rows == 1:
-            flash("Stock received successfully.", "success")
+            flash(_("Stock received successfully."), "success")
         else:
-            flash(f"Stock received successfully. ({received_rows} batch rows)", "success")
+            flash(_("Stock received successfully. (%(count)d batch rows)", count=received_rows), "success")
     except (InventoryServiceError, ValueError) as exc:
-        flash(f"Error receiving stock: {exc}", "danger")
+        flash(_("Error receiving stock: %(error)s", error=exc), "danger")
 
     return redirect(url_for("inventory.stock_dashboard"))
 
@@ -549,7 +550,7 @@ def stock_issue():
         note = request.form.get("note", "").strip() or None
 
         if not batch_id or not quantity:
-            flash("Batch and quantity are required.", "warning")
+            flash(_("Batch and quantity are required."), "warning")
             return redirect(url_for("inventory.stock_dashboard"))
 
         issue_stock(
@@ -558,9 +559,9 @@ def stock_issue():
             note=note,
             movement_type=movement_type,
         )
-        flash("Stock issued / updated successfully.", "success")
+        flash(_("Stock issued / updated successfully."), "success")
     except (InventoryServiceError, ValueError) as exc:
-        flash(f"Error issuing stock: {exc}", "danger")
+        flash(_("Error issuing stock: %(error)s", error=exc), "danger")
 
     return redirect(url_for("inventory.stock_dashboard"))
 
@@ -576,7 +577,7 @@ def stock_transfer():
         note = request.form.get("note", "").strip() or None
 
         if not batch_id or not target_bin_id or not quantity:
-            flash("Source batch, target bin, and quantity are required.", "warning")
+            flash(_("Source batch, target bin, and quantity are required."), "warning")
             return redirect(url_for("inventory.stock_dashboard"))
 
         transfer_stock(
@@ -585,9 +586,9 @@ def stock_transfer():
             quantity=quantity,
             note=note,
         )
-        flash("Stock transferred successfully.", "success")
+        flash(_("Stock transferred successfully."), "success")
     except (InventoryServiceError, ValueError) as exc:
-        flash(f"Error transferring stock: {exc}", "danger")
+        flash(_("Error transferring stock: %(error)s", error=exc), "danger")
 
     return redirect(url_for("inventory.stock_dashboard"))
 
@@ -602,7 +603,7 @@ def stock_adjust():
         note = request.form.get("note", "").strip() or None
 
         if not batch_id or new_quantity == "":
-            flash("Batch and new quantity are required.", "warning")
+            flash(_("Batch and new quantity are required."), "warning")
             return redirect(url_for("inventory.stock_dashboard"))
 
         adjust_stock(
@@ -610,9 +611,9 @@ def stock_adjust():
             new_quantity=new_quantity,
             note=note,
         )
-        flash("Stock quantity adjusted successfully.", "success")
+        flash(_("Stock quantity adjusted successfully."), "success")
     except (InventoryServiceError, ValueError) as exc:
-        flash(f"Error adjusting stock: {exc}", "danger")
+        flash(_("Error adjusting stock: %(error)s", error=exc), "danger")
 
     return redirect(url_for("inventory.stock_dashboard"))
 
@@ -633,9 +634,9 @@ def stock_edit_batch():
             batch_code=batch_code,
             unit_cost=unit_cost,
         )
-        flash("Batch details updated successfully.", "success")
+        flash(_("Batch details updated successfully."), "success")
     except (InventoryServiceError, ValueError) as exc:
-        flash(f"Could not update batch: {exc}", "danger")
+        flash(_("Could not update batch: %(error)s", error=exc), "danger")
 
     return redirect(url_for("inventory.stock_dashboard"))
 
@@ -657,9 +658,9 @@ def stock_split_batch():
             new_expiration_date=exp_date,
             new_batch_code=new_code if new_code.strip() else None,
         )
-        flash("Batch split successfully.", "success")
+        flash(_("Batch split successfully."), "success")
     except (InventoryServiceError, ValueError) as exc:
-        flash(f"Could not split batch: {exc}", "danger")
+        flash(_("Could not split batch: %(error)s", error=exc), "danger")
 
     return redirect(url_for("inventory.stock_dashboard"))
 
@@ -716,9 +717,9 @@ def quick_receive_stock():
             quantity=Decimal(str(quantity)),
             note=note_str,
         )
-        flash("Stock received successfully.", "success")
+        flash(_("Stock received successfully."), "success")
     except Exception as exc:
-        flash(f"Could not receive stock: {exc}", "danger")
+        flash(_("Could not receive stock: %(error)s", error=exc), "danger")
 
     return redirect(request.form.get("next") or url_for("desktop.index"))
 
@@ -811,14 +812,14 @@ def stocktake_start():
     bin_id = request.form.get("bin_id", type=int)
     note = request.form.get("note", "").strip() or None
     if not bin_id:
-        flash("Please select a storage bin to start stocktake.", "warning")
+        flash(_("Please select a storage bin to start stocktake."), "warning")
         return redirect(url_for("inventory.stocktake_workspace"))
 
     try:
         st = start_or_get_open_stocktake(bin_id=bin_id, note=note)
-        flash(f"Stocktake #{st.id} opened for '{st.bin.location.name} > {st.bin.name}'.", "success")
+        flash(_("Stocktake #%(id)s opened for '%(loc)s > %(bin)s'.", id=st.id, loc=st.bin.location.name, bin=st.bin.name), "success")
     except InventoryServiceError as exc:
-        flash(str(exc), "danger")
+        flash(_(str(exc)), "danger")
 
     return redirect(url_for("inventory.stocktake_workspace", bin_id=bin_id))
 
@@ -851,9 +852,9 @@ def stocktake_record_line(stocktake_id: int):
             expiration_date=exp_date,
         )
         exp_txt = f" [exp: {line.expiration_date}]" if line.expiration_date else ""
-        flash(f"Recorded count for '{line.item.name}'{exp_txt}: {line.counted_quantity} {line.item.unit.code}.", "success")
+        flash(_("Recorded count for '%(name)s'%(exp)s: %(qty)s %(unit)s.", name=line.item.name, exp=exp_txt, qty=line.counted_quantity, unit=line.item.unit.code), "success")
     except (InventoryServiceError, ValueError) as exc:
-        flash(f"Could not record count: {exc}", "danger")
+        flash(_("Could not complete stocktake: %(error)s", error=exc), "danger")
 
     return redirect(url_for("inventory.stocktake_workspace", bin_id=st.bin_id))
 
@@ -868,9 +869,9 @@ def stocktake_delete_line(line_id: int):
     bin_id = line.stocktake.bin_id
     try:
         remove_stocktake_line(line_id)
-        flash("Removed counted line from stocktake.", "info")
+        flash(_("Removed counted line from stocktake."), "info")
     except InventoryServiceError as exc:
-        flash(str(exc), "danger")
+        flash(_(str(exc)), "danger")
     return redirect(url_for("inventory.stocktake_workspace", bin_id=bin_id))
 
 
@@ -885,11 +886,10 @@ def stocktake_complete(stocktake_id: int):
     try:
         summary = complete_stocktake(stocktake_id)
         flash(
-            f"Stocktake #{stocktake_id} completed! Reconciled '{st.bin.location.name} > {st.bin.name}' "
-            f"({summary['plus_transactions']} surplus [+] and {summary['minus_transactions']} shortage [-] transactions posted).",
+            _("Stocktake #%(id)s completed! Reconciled '%(loc)s > %(bin)s' (%(plus)d surplus [+] and %(minus)d shortage [-] transactions posted).", id=stocktake_id, loc=st.bin.location.name, bin=st.bin.name, plus=summary["plus_transactions"], minus=summary["minus_transactions"]),
             "success",
         )
     except InventoryServiceError as exc:
-        flash(f"Could not complete stocktake: {exc}", "danger")
+        flash(_("Could not complete stocktake: %(error)s", error=exc), "danger")
 
     return redirect(url_for("inventory.stocktake_workspace", bin_id=bin_id))

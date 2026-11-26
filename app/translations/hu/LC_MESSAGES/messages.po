@@ -1026,3 +1026,876 @@ msgstr "Lejárt selejtezése"
 
 msgid "No expired stock batches!"
 msgstr "Nincs lejárt készlettétel!"
+
+# --- v9.8.2: Shared Attachment Modal & Lightbox ---
+#, python-format
+msgid "Manage Attachments (%(count)d)"
+msgstr "Csatolmányok kezelése (%(count)d)"
+
+#, python-format
+msgid "Click to enlarge photo of %(name)s"
+msgstr "Kattints a(z) %(name)s fotójának nagyításához"
+
+msgid "Item Photo"
+msgstr "Termékfotó"
+
+msgid "Product Photo"
+msgstr "Termékfotó"
+
+msgid "Open Original"
+msgstr "Eredeti megnyitása"
+
+msgid "Close"
+msgstr "Bezárás"
+
+msgid "Attachments"
+msgstr "Csatolmányok"
+
+msgid "Display / Preview in Browser"
+msgstr "Megtekintés böngészőben"
+
+msgid "Download File"
+msgstr "Fájl letöltése"
+
+msgid "Rename Attachment"
+msgstr "Csatolmány átnevezése"
+
+msgid "Delete Attachment"
+msgstr "Csatolmány törlése"
+
+msgid "New attachment title..."
+msgstr "Új csatolmány cím..."
+
+msgid "Save Name"
+msgstr "Név mentése"
+
+msgid "No attachments uploaded yet for this record."
+msgstr "Ehhez a tételhez még nincs feltöltött csatolmány."
+
+msgid "Upload New Attachment (Receipt, Invoice, Warranty, Photo)"
+msgstr "Új csatolmány feltöltése (Blokk, számla, garancia, fotó)"
+
+msgid "Display Title (Optional)"
+msgstr "Megjelenítési cím (Opcionális)"
+
+msgid "e.g. Product Photo / Warranty"
+msgstr "Pl. Termékfotó / Garanciajegy"
+
+msgid "Select File (.jpg, .png, .webp, .pdf...)"
+msgstr "Fájl kiválasztása (.jpg, .png, .webp, .pdf...)"
+
+msgid "Upload"
+msgstr "Feltöltés"
+
+# --- v9.8.2: Inventory Master Data (inventory/index.html) ---
+msgid "Inventory Management"
+msgstr "Készletkezelés"
+
+msgid "Multi-location warehouse, unified item master catalog, and bin structure"
+msgstr "Több helyszínes raktár, egységes cikktörzs és polcrendszer"
+
+msgid "New Item"
+msgstr "Új cikk"
+
+msgid "Add Location"
+msgstr "Helyszín hozzáadása"
+
+msgid "Add Category"
+msgstr "Kategória hozzáadása"
+
+msgid "Locations / Bins"
+msgstr "Helyszínek / Polcok"
+
+#, python-format
+msgid "%(count)d Rooms"
+msgstr "%(count)d helyiség"
+
+msgid "Master Catalog Items"
+msgstr "Cikktörzs tételei"
+
+#, python-format
+msgid "%(count)d Products"
+msgstr "%(count)d termék"
+
+msgid "Categories"
+msgstr "Kategóriák"
+
+#, python-format
+msgid "%(count)d Groups"
+msgstr "%(count)d csoport"
+
+msgid "Unified Catalog Items (Master Data)"
+msgstr "Egységes cikktörzs (Törzsadatok)"
+
+msgid "Add Item"
+msgstr "Cikk hozzáadása"
+
+msgid "Item Name"
+msgstr "Cikk neve"
+
+msgid "Mode"
+msgstr "Mód"
+
+msgid "Unit"
+msgstr "Egység"
+
+msgid "In Stock / Min"
+msgstr "Készlet / Min."
+
+msgid "Default Bin"
+msgstr "Alapért. polc"
+
+msgid "Actions"
+msgstr "Műveletek"
+
+msgid "Shopping Only"
+msgstr "Csak bevásárlás"
+
+msgid "Non-stocked"
+msgstr "Nem raktározott"
+
+msgid "Edit Item Details"
+msgstr "Cikk adatainak szerkesztése"
+
+msgid "Toggle Stocked / Shopping-Only"
+msgstr "Váltás Raktározott / Csak bevásárlás között"
+
+msgid "Stock"
+msgstr "Készlet"
+
+msgid "No catalog items found. Click \"New Item\" to add your first product."
+msgstr "Nincs találat a cikktörzsben. Kattints az \"Új cikk\" gombra az első termék felvételéhez."
+
+msgid "Item Categories"
+msgstr "Termékkategóriák"
+
+msgid "Edit Category"
+msgstr "Kategória szerkesztése"
+
+msgid "Storage Locations & Bins"
+msgstr "Tárolási helyszínek és polcok"
+
+msgid "Code"
+msgstr "Kód"
+
+msgid "Edit Location"
+msgstr "Helyszín szerkesztése"
+
+msgid "Add Bin to Location"
+msgstr "Polc hozzáadása a helyszínhez"
+
+msgid "Edit Bin"
+msgstr "Polc szerkesztése"
+
+msgid "No storage bins defined yet."
+msgstr "Még nincsenek polcok felvéve ehhez a helyszínhez."
+
+msgid "Add Storage Location"
+msgstr "Tárolási helyszín hozzáadása"
+
+msgid "Location Name"
+msgstr "Helyszín neve"
+
+msgid "e.g. Garage"
+msgstr "Pl. Garázs"
+
+msgid "Short Code"
+msgstr "Rövid kód"
+
+msgid "e.g. GAR"
+msgstr "Pl. GAR"
+
+msgid "Create Location"
+msgstr "Helyszín létrehozása"
+
+#, python-format
+msgid "Add Bin to %(name)s"
+msgstr "Polc hozzáadása: %(name)s"
+
+msgid "Bin / Shelf Name"
+msgstr "Polc / Tárolóhely neve"
+
+msgid "e.g. Top Shelf"
+msgstr "Pl. Felső polc"
+
+msgid "Create Bin"
+msgstr "Polc létrehozása"
+
+msgid "Bin Name"
+msgstr "Polc neve"
+
+msgid "Bin Active"
+msgstr "Polc aktív"
+
+msgid "Add Item Category"
+msgstr "Termékkategória hozzáadása"
+
+msgid "Category Name"
+msgstr "Kategória neve"
+
+msgid "e.g. Dairy or Tools"
+msgstr "Pl. Tejtermék vagy Szerszámok"
+
+msgid "Badge Color"
+msgstr "Jelvény színe"
+
+msgid "Create Category"
+msgstr "Kategória létrehozása"
+
+msgid "Add Unified Catalog Item"
+msgstr "Új cikk felvétele a cikktörzsbe"
+
+msgid "e.g. UHT Milk 2.8%%"
+msgstr "Pl. UHT Tej 2,8%%"
+
+msgid "SKU / Barcode"
+msgstr "Cikkszám / Vonalkód"
+
+msgid "optional"
+msgstr "opcionális"
+
+msgid "— None —"
+msgstr "— Nincs —"
+
+msgid "Unit of Measure"
+msgstr "Mértékegység"
+
+msgid "Min. Quantity (Alert)"
+msgstr "Min. mennyiség (Riasztás)"
+
+msgid "Default Storage Bin"
+msgstr "Alapértelmezett polc"
+
+msgid "for stocked items"
+msgstr "raktározott cikkeknél"
+
+msgid "Inventory Tracking Mode"
+msgstr "Készletkezelési mód"
+
+msgid "Stocked Item (Inventory + Shopping List)"
+msgstr "Raktározott cikk (Készlet + Bevásárlólista)"
+
+msgid "Non-Stocked Item (Shopping List Only)"
+msgstr "Nem raktározott cikk (Csak bevásárlólista)"
+
+msgid "Track Expiration Date"
+msgstr "Lejárati idő kezelése"
+
+msgid "Notes / Description"
+msgstr "Megjegyzés / Leírás"
+
+msgid "Optional notes"
+msgstr "Opcionális megjegyzés"
+
+msgid "Create Item"
+msgstr "Cikk létrehozása"
+
+msgid "Edit Catalog Item"
+msgstr "Cikk szerkesztése"
+
+msgid "Tracking Mode"
+msgstr "Követési mód"
+
+msgid "Min. Quantity"
+msgstr "Min. mennyiség"
+
+msgid "Notes"
+msgstr "Megjegyzések"
+
+# --- v9.8.2: Stock Dashboard (inventory/stock.html) ---
+msgid "Active inventory batches, alerts, and quick stock movement operations"
+msgstr "Aktív készlettételek, riasztások és gyors készletmozgások"
+
+msgid "Receive Stock"
+msgstr "Bevételezés"
+
+msgid "Low-Stock Alerts"
+msgstr "Alacsony készlet riasztások"
+
+msgid "Items below minimum stock threshold"
+msgstr "Minimális készletszint alatti tételek"
+
+msgid "Item"
+msgstr "Cikk"
+
+msgid "Current"
+msgstr "Jelenlegi"
+
+msgid "Min. Threshold"
+msgstr "Min. küszöb"
+
+msgid "Shortage"
+msgstr "Hiány"
+
+msgid "Expiry Alerts — FEFO"
+msgstr "Lejárati riasztások — FEFO"
+
+msgid "Expiration"
+msgstr "Lejárat"
+
+msgid "EXPIRED"
+msgstr "LEJÁRT"
+
+#, python-format
+msgid "In %(days)dd"
+msgstr "%(days)d nap múlva"
+
+msgid "Item / Batch LOT"
+msgstr "Cikk / Sarzs (LOT)"
+
+msgid "Search item or LOT..."
+msgstr "Cikk vagy LOT keresése..."
+
+msgid "Inventory Category"
+msgstr "Készletkategória"
+
+msgid "All Categories"
+msgstr "Összes kategória"
+
+msgid "— Uncategorized —"
+msgstr "— Kategória nélkül —"
+
+msgid "Location"
+msgstr "Helyszín"
+
+msgid "All Locations"
+msgstr "Összes helyszín"
+
+msgid "Storage Bin"
+msgstr "Polc / Tárolóhely"
+
+msgid "All Bins"
+msgstr "Összes polc"
+
+msgid "Expiration Status"
+msgstr "Lejárati állapot"
+
+msgid "All Batches"
+msgstr "Összes tétel"
+
+msgid "Expiring Soon"
+msgstr "Hamarosan lejár"
+
+msgid "Missing Expiry (Tracked)"
+msgstr "Hiányzó lejárat (Kezelt)"
+
+msgid "Valid / OK"
+msgstr "Érvényes / Rendben"
+
+msgid "Filter"
+msgstr "Szűrés"
+
+msgid "Reset"
+msgstr "Visszaállítás"
+
+msgid "Active Inventory Batches"
+msgstr "Aktív készlettételek"
+
+msgid "Batch / LOT"
+msgstr "Sarzs / LOT"
+
+msgid "Quick Actions"
+msgstr "Gyorsműveletek"
+
+msgid "Missing Date"
+msgstr "Hiányzó dátum"
+
+msgid "Edit Expiration / LOT"
+msgstr "Lejárat / LOT szerkesztése"
+
+msgid "Split Batch by Expiry"
+msgstr "Tétel bontása lejárat szerint"
+
+msgid "Transfer to another bin"
+msgstr "Áttárolás másik polcra"
+
+msgid "Adjust inventory count"
+msgstr "Készletmennyiség korrekciója"
+
+msgid "Issue / Consume / Scrap"
+msgstr "Kivét / Felhasználás / Selejt"
+
+msgid "No inventory batches match your current filter. Click \"Receive Stock\" to add items."
+msgstr "Nincs a szűrésnek megfelelő készlettétel. Kattints a \"Bevételezés\" gombra új tétel rögzítéséhez."
+
+msgid "Select Stocked Item"
+msgstr "Raktározott cikk kiválasztása"
+
+msgid "or + create"
+msgstr "vagy + létrehozás"
+
+msgid "Search stocked item or + create..."
+msgstr "Raktározott cikk keresése vagy + új..."
+
+msgid "Target Storage Bin"
+msgstr "Cél polc / tárolóhely"
+
+msgid "Search storage bin or + create..."
+msgstr "Polc keresése vagy + új..."
+
+msgid "Batch / Expiration Split Rows"
+msgstr "Sarzs / Lejárati bontás sorok"
+
+msgid "Add Expiry Row"
+msgstr "Új lejárati sor"
+
+msgid "e.g. 2"
+msgstr "Pl. 2"
+
+msgid "Expiration Date"
+msgstr "Lejárati dátum"
+
+msgid "LOT (Optional)"
+msgstr "LOT (Opcionális)"
+
+msgid "Optional"
+msgstr "Opcionális"
+
+msgid "Remove row"
+msgstr "Sor eltávolítása"
+
+msgid "Unit Cost (Optional)"
+msgstr "Egységár (Opcionális)"
+
+msgid "Note"
+msgstr "Megjegyzés"
+
+msgid "e.g. Weekly grocery run"
+msgstr "Pl. Heti nagybevásárlás"
+
+msgid "Record Receipt"
+msgstr "Bevételezés mentése"
+
+msgid "Transfer Stock"
+msgstr "Készlet áttárolása"
+
+msgid "Current Location"
+msgstr "Jelenlegi helyszín"
+
+msgid "Available Quantity"
+msgstr "Elérhető mennyiség"
+
+msgid "Target Bin"
+msgstr "Cél polc"
+
+msgid "Search target bin or + create..."
+msgstr "Cél polc keresése vagy + új..."
+
+msgid "Quantity to Transfer"
+msgstr "Áttárolandó mennyiség"
+
+msgid "Optional relocation note"
+msgstr "Opcionális áttárolási megjegyzés"
+
+msgid "Confirm Transfer"
+msgstr "Áttárolás megerősítése"
+
+msgid "Adjust Stock"
+msgstr "Készlet korrekciója"
+
+msgid "Current Recorded Quantity"
+msgstr "Jelenlegi könyvelt mennyiség"
+
+msgid "New Actual Quantity"
+msgstr "Új tényleges mennyiség"
+
+msgid "0 deletes batch"
+msgstr "0 törli a tételt"
+
+msgid "Audit Note"
+msgstr "Korrekciós megjegyzés"
+
+msgid "e.g. Physical inventory count"
+msgstr "Pl. Fizikai leltár"
+
+msgid "Save Adjustment"
+msgstr "Korrekció mentése"
+
+msgid "Issue / Consume"
+msgstr "Kivét / Felhasználás"
+
+msgid "Action Type"
+msgstr "Művelet típusa"
+
+msgid "Scrap / Expired"
+msgstr "Selejtezés / Lejárt"
+
+msgid "Optional reason"
+msgstr "Opcionális indoklás"
+
+msgid "Confirm Issue"
+msgstr "Kivét megerősítése"
+
+msgid "Edit Batch"
+msgstr "Tétel szerkesztése"
+
+msgid "If another batch in this bin has the same Expiration & LOT, they will automatically merge."
+msgstr "Ha ezen a polcon már van azonos lejáratú és LOT kódú tétel, automatikusan összevonódnak."
+
+msgid "Batch / LOT Code"
+msgstr "Sarzs / LOT kód"
+
+msgid "Unit Cost"
+msgstr "Egységár"
+
+msgid "Save Batch"
+msgstr "Tétel mentése"
+
+msgid "Split Batch"
+msgstr "Tétel kettébontása"
+
+msgid "Current Batch"
+msgstr "Jelenlegi tétel"
+
+msgid "Exp"
+msgstr "Lejárat"
+
+msgid "No expiration"
+msgstr "Nincs lejárat"
+
+msgid "Split off part of this quantity into a separate batch with its own expiration date."
+msgstr "Válassz le egy részmennyiséget külön tételként, saját lejárati dátummal."
+
+msgid "Quantity to Split Off"
+msgstr "Leválasztandó mennyiség"
+
+msgid "must be"
+msgstr "kisebb kell legyen, mint"
+
+msgid "e.g. 1"
+msgstr "Pl. 1"
+
+msgid "New Expiration Date"
+msgstr "Új lejárati dátum"
+
+msgid "New LOT Code (Optional)"
+msgstr "Új LOT kód (Opcionális)"
+
+msgid "Keep or override"
+msgstr "Megtartás vagy felülírás"
+
+# --- v9.8.2: Bin Stocktake (inventory/stocktake.html) ---
+msgid "Bin Stocktake & Reconciliation"
+msgstr "Polcleltár és egyeztetés"
+
+msgid "Count physical items in a storage bin and reconcile book stock with automatic +/- adjustments"
+msgstr "Számold meg a polcon lévő tételeket és egyeztesd a könyvelt készlettel automatikus +/- korrekciókkal"
+
+msgid "Select Storage > Bin..."
+msgstr "Helyszín > Polc választása..."
+
+msgid "Load Bin"
+msgstr "Polc betöltése"
+
+msgid "TARGET STORAGE BIN"
+msgstr "KIVÁLASZTOTT POLC"
+
+msgid "Stocktake note (optional)..."
+msgstr "Leltár megjegyzés (opcionális)..."
+
+msgid "Start Bin Stocktake"
+msgstr "Polcleltár indítása"
+
+msgid "OPEN STOCKTAKE"
+msgstr "NYITOTT LELTÁR"
+
+msgid "Complete & Reconcile Bin"
+msgstr "Leltár lezárása és egyeztetés"
+
+msgid "Catalog Item"
+msgstr "Cikktörzs tétel"
+
+msgid "search or + create"
+msgstr "keresés vagy + új"
+
+msgid "Search found item or + create..."
+msgstr "Megtalált cikk keresése vagy + új..."
+
+msgid "Expiration Date (Optional)"
+msgstr "Lejárati dátum (Opcionális)"
+
+msgid "Found Qty"
+msgstr "Talált menny."
+
+msgid "Record"
+msgstr "Rögzítés"
+
+msgid "Book Stock"
+msgstr "Könyvelt készlet"
+
+msgid "Counted Qty"
+msgstr "Számolt menny."
+
+msgid "Variance"
+msgstr "Eltérés"
+
+msgid "Quick Count Actions"
+msgstr "Gyors számolás"
+
+msgid "None (Tracked)"
+msgstr "Nincs (Kezelt)"
+
+msgid "Not counted yet — defaults to 0 on completion"
+msgstr "Még nincs megszámolva — lezáráskor 0 lesz"
+
+msgid "Unverified"
+msgstr "Nem ellenőrzött"
+
+msgid "Surplus"
+msgstr "Többlet"
+
+msgid "Exact Match"
+msgstr "Pontos egyezés"
+
+msgid "Confirm / Save Count"
+msgstr "Számolás jóváhagyása / mentése"
+
+msgid "Remove Count Line (Reset to 0)"
+msgstr "Számolt sor törlése (visszaállítás 0-ra)"
+
+msgid "This storage bin currently has no book stock and no counted items."
+msgstr "Ezen a polcon jelenleg nincs könyvelt készlet és nincs megszámolt tétel."
+
+msgid "Recent Bin Stocktakes"
+msgstr "Legutóbbi polcleltárak"
+
+msgid "OPEN"
+msgstr "NYITOTT"
+
+msgid "COMPLETED"
+msgstr "LEZÁRVA"
+
+msgid "Lines"
+msgstr "Sorok"
+
+msgid "Closed"
+msgstr "Lezárva"
+
+msgid "Started"
+msgstr "Indítva"
+
+msgid "No stocktake sessions recorded yet."
+msgstr "Még nincs rögzített polcleltár."
+
+# --- v9.8.2: Transaction History (inventory/history.html) ---
+msgid "Transaction History (Audit Log)"
+msgstr "Mozgásnapló (Audit napló)"
+
+msgid "Complete material document log of receipts, issues, transfers, and adjustments"
+msgstr "Teljes készletmozgási napló: bevételezések, kivétek, áttárolások és korrekciók"
+
+msgid "All Movement Types"
+msgstr "Összes mozgástípus"
+
+msgid "All Items"
+msgstr "Összes cikk"
+
+msgid "Timestamp (UTC)"
+msgstr "Időbélyeg (UTC)"
+
+msgid "Type"
+msgstr "Típus"
+
+msgid "From Bin"
+msgstr "Forrás polc"
+
+msgid "To Bin"
+msgstr "Cél polc"
+
+msgid "User"
+msgstr "Felhasználó"
+
+msgid "RECEIPT"
+msgstr "BEVÉTELEZÉS"
+
+msgid "ISSUE"
+msgstr "KIVÉT"
+
+msgid "TRANSFER"
+msgstr "ÁTTÁROLÁS"
+
+msgid "ADJUST"
+msgstr "KORREKCIÓ"
+
+msgid "SCRAP"
+msgstr "SELEJT"
+
+msgid "system"
+msgstr "rendszer"
+
+msgid "No inventory transactions match your filter criteria."
+msgstr "Nincs a szűrési feltételeknek megfelelő készletmozgás."
+
+# --- v9.8.2: Inventory Route Flashes ---
+msgid "Location code and name are required."
+msgstr "A helyszín kódja és neve kötelező."
+
+msgid "A location with this code or name already exists."
+msgstr "Már létezik helyszín ezzel a kóddal vagy névvel."
+
+#, python-format
+msgid "Created location '%(name)s' with default storage bin."
+msgstr "A(z) '%(name)s' helyszín létrehozva az alapértelmezett polccal."
+
+msgid "Location name is required."
+msgstr "A helyszín neve kötelező."
+
+msgid "Another location with this name already exists."
+msgstr "Már létezik másik helyszín ezzel a névvel."
+
+#, python-format
+msgid "Updated location '%(name)s'."
+msgstr "A(z) '%(name)s' helyszín frissítve."
+
+msgid "Location and bin name are required."
+msgstr "A helyszín és a polc neve kötelező."
+
+#, python-format
+msgid "Bin '%(name)s' already exists in %(loc)s."
+msgstr "A(z) '%(name)s' polc már létezik itt: %(loc)s."
+
+#, python-format
+msgid "Created storage bin '%(name)s' in %(loc)s."
+msgstr "A(z) '%(name)s' polc létrehozva itt: %(loc)s."
+
+msgid "Bin name is required."
+msgstr "A polc neve kötelező."
+
+#, python-format
+msgid "Another bin named '%(name)s' already exists in this location."
+msgstr "Ezen a helyszínen már létezik másik '%(name)s' nevű polc."
+
+#, python-format
+msgid "Updated storage bin '%(name)s'."
+msgstr "A(z) '%(name)s' polc frissítve."
+
+msgid "Category name is required."
+msgstr "A kategória neve kötelező."
+
+#, python-format
+msgid "Category '%(name)s' already exists."
+msgstr "A(z) '%(name)s' kategória már létezik."
+
+#, python-format
+msgid "Created category '%(name)s'."
+msgstr "A(z) '%(name)s' kategória létrehozva."
+
+#, python-format
+msgid "Another category named '%(name)s' already exists."
+msgstr "Már létezik másik '%(name)s' nevű kategória."
+
+#, python-format
+msgid "Updated category '%(name)s'."
+msgstr "A(z) '%(name)s' kategória frissítve."
+
+msgid "Item name and unit of measure are required."
+msgstr "A cikk neve és mértékegysége kötelező."
+
+#, python-format
+msgid "An item with SKU '%(sku)s' already exists."
+msgstr "Már létezik cikk ezzel a cikkszámmal (SKU): '%(sku)s'."
+
+msgid "Shopping-Only (Non-Stocked)"
+msgstr "Csak bevásárlás (Nem raktározott)"
+
+msgid "Stocked (Inventory + Shopping)"
+msgstr "Raktározott (Készlet + Bevásárlás)"
+
+#, python-format
+msgid "Created catalog item '%(name)s' [%(mode)s]."
+msgstr "A(z) '%(name)s' cikk létrehozva [%(mode)s]."
+
+#, python-format
+msgid "Updated catalog item '%(name)s'."
+msgstr "A(z) '%(name)s' cikk frissítve."
+
+#, python-format
+msgid "Item '%(name)s' is now set to: %(state)s."
+msgstr "A(z) '%(name)s' cikk új állapota: %(state)s."
+
+msgid "Item, target bin, and at least one quantity are required."
+msgstr "A cikk, a cél polc és legalább egy mennyiség megadása kötelező."
+
+msgid "Please enter a valid quantity."
+msgstr "Kérjük, adj meg érvényes mennyiséget."
+
+msgid "Stock received successfully."
+msgstr "Készlet sikeresen bevételezve."
+
+#, python-format
+msgid "Stock received successfully. (%(count)d batch rows)"
+msgstr "Készlet sikeresen bevételezve. (%(count)d tételsor)"
+
+#, python-format
+msgid "Error receiving stock: %(error)s"
+msgstr "Hiba a bevételezés során: %(error)s"
+
+msgid "Batch and quantity are required."
+msgstr "A tétel és a mennyiség megadása kötelező."
+
+msgid "Stock issued / updated successfully."
+msgstr "Készletkivét / frissítés sikeresen rögzítve."
+
+#, python-format
+msgid "Error issuing stock: %(error)s"
+msgstr "Hiba a kivételezés során: %(error)s"
+
+msgid "Source batch, target bin, and quantity are required."
+msgstr "A forrás tétel, a cél polc és a mennyiség kötelező."
+
+msgid "Stock transferred successfully."
+msgstr "Készlet sikeresen áttárolva."
+
+#, python-format
+msgid "Error transferring stock: %(error)s"
+msgstr "Hiba az áttárolás során: %(error)s"
+
+msgid "Batch and new quantity are required."
+msgstr "A tétel és az új mennyiség kötelező."
+
+msgid "Stock quantity adjusted successfully."
+msgstr "Készletmennyiség sikeresen korrigálva."
+
+#, python-format
+msgid "Error adjusting stock: %(error)s"
+msgstr "Hiba a korrekció során: %(error)s"
+
+msgid "Batch details updated successfully."
+msgstr "Tétel adatai sikeresen frissítve."
+
+#, python-format
+msgid "Could not update batch: %(error)s"
+msgstr "Nem sikerült frissíteni a tételt: %(error)s"
+
+msgid "Batch split successfully."
+msgstr "Tétel sikeresen kettébontva."
+
+#, python-format
+msgid "Could not receive stock: %(error)s"
+msgstr "Nem sikerült bevételezni a készletet: %(error)s"
+
+msgid "Please select a storage bin to start stocktake."
+msgstr "Kérjük, válassz polcot a leltár indításához."
+
+#, python-format
+msgid "Stocktake #%(id)s opened for '%(loc)s > %(bin)s'."
+msgstr "A(z) #%(id)s leltár megnyitva: '%(loc)s > %(bin)s'."
+
+#, python-format
+msgid "Recorded count for '%(name)s'%(exp)s: %(qty)s %(unit)s."
+msgstr "Számolás rögzítve — '%(name)s'%(exp)s: %(qty)s %(unit)s."
+
+#, python-format
+msgid "Could not record count: %(error)s"
+msgstr "Nem sikerült rögzíteni a számolást: %(error)s"
+
+msgid "Removed counted line from stocktake."
+msgstr "Számolt sor eltávolítva a leltárból."
+
+#, python-format
+msgid "Stocktake #%(id)s completed! Reconciled '%(loc)s > %(bin)s' (%(plus)d surplus [+] and %(minus)d shortage [-] transactions posted)."
+msgstr "A(z) #%(id)s leltár lezárva! Egyeztetve: '%(loc)s > %(bin)s' (%(plus)d többlet [+] és %(minus)d hiány [-] mozgás könyvelve)."
+
+#, python-format
+msgid "Could not complete stocktake: %(error)s"
+msgstr "Nem sikerült lezárni a leltárt: %(error)s"

@@ -6,6 +6,12 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [9.8.2] - 2026-11-26
+### Added & Improved
+- Localized the entire Home Inventory module (`inventory/index.html`, `inventory/stock.html`, `inventory/stocktake.html`, `inventory/history.html`, `app/blueprints/inventory/routes.py`) and the shared attachment/lightbox component (`components/_attachment_modal.html`) for English (`en`) and Hungarian (`hu`).
+- Cleaned up residual mixed Hungarian/English labels (such as `(Leltár)` and `(Lejárati idő kezelt cikk)`) into pure English source strings with full Hungarian translations, and fixed garbled emoji characters in Inventory dropdowns.
+- Added bilingual Inventory integration test suite (`tests/test_v982_i18n_inventory.py`).
+
 ## [9.8.1] - 2026-11-26
 ### Added & Improved
 - Localized Desktop (`app/templates/desktop/index.html`), Quick Command Center, Evening Review / Inbox (`app/templates/desktop/inbox.html`), desktop routes/flashes (`app/blueprints/desktop/routes.py`), and the reusable Searchable Select component (`app/templates/components/_searchable_select.html`) for English (`en`) and Hungarian (`hu`).

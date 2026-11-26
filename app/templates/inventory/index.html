@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Inventory Management - family-app{% endblock %}
+{% block title %}{{ _('Inventory Management') }} — family-app{% endblock %}
 
 {% block content %}
 <div class="container-fluid py-4 px-3 px-lg-5">
@@ -13,19 +13,19 @@
                 <i class="bi bi-box-seam fs-3"></i>
             </div>
             <div>
-                <h1 class="h4 fw-bold mb-1">Inventory Management</h1>
-                <p class="small opacity-75 mb-0">Multi-location warehouse, unified item master catalog, and bin structure</p>
+                <h1 class="h4 fw-bold mb-1">{{ _('Inventory Management') }}</h1>
+                <p class="small opacity-75 mb-0">{{ _('Multi-location warehouse, unified item master catalog, and bin structure') }}</p>
             </div>
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
             <button type="button" class="btn btn-sm btn-primary px-3 py-2 fw-semibold" data-bs-toggle="modal" data-bs-target="#addItemModal">
-                <i class="bi bi-plus-circle-fill me-1"></i> New Item
+                <i class="bi bi-plus-circle-fill me-1"></i> {{ _('New Item') }}
             </button>
             <button type="button" class="btn btn-sm btn-outline-light px-3 py-2" data-bs-toggle="modal" data-bs-target="#addLocationModal">
-                <i class="bi bi-house-add me-1"></i> Add Location
+                <i class="bi bi-house-add me-1"></i> {{ _('Add Location') }}
             </button>
             <button type="button" class="btn btn-sm btn-outline-light px-3 py-2" data-bs-toggle="modal" data-bs-target="#addCategoryModal">
-                <i class="bi bi-tag me-1"></i> Add Category
+                <i class="bi bi-tag me-1"></i> {{ _('Add Category') }}
             </button>
         </div>
     </div>
@@ -38,8 +38,8 @@
                     <i class="bi bi-grid-fill"></i>
                 </div>
                 <div>
-                    <span class="small opacity-75 d-block">Locations / Bins</span>
-                    <strong class="fs-5">{{ locations|length }} Rooms</strong>
+                    <span class="small opacity-75 d-block">{{ _('Locations / Bins') }}</span>
+                    <strong class="fs-5">{{ _('%(count)d Rooms', count=locations|length) }}</strong>
                 </div>
             </div>
         </div>
@@ -49,8 +49,8 @@
                     <i class="bi bi-collection-fill"></i>
                 </div>
                 <div>
-                    <span class="small opacity-75 d-block">Master Catalog Items</span>
-                    <strong class="fs-5">{{ items|length }} Products</strong>
+                    <span class="small opacity-75 d-block">{{ _('Master Catalog Items') }}</span>
+                    <strong class="fs-5">{{ _('%(count)d Products', count=items|length) }}</strong>
                 </div>
             </div>
         </div>
@@ -60,8 +60,8 @@
                     <i class="bi bi-tags-fill"></i>
                 </div>
                 <div>
-                    <span class="small opacity-75 d-block">Categories</span>
-                    <strong class="fs-5">{{ categories|length }} Groups</strong>
+                    <span class="small opacity-75 d-block">{{ _('Categories') }}</span>
+                    <strong class="fs-5">{{ _('%(count)d Groups', count=categories|length) }}</strong>
                 </div>
             </div>
         </div>
@@ -71,10 +71,10 @@
     <section class="glass-panel rounded-4 p-4 mb-4">
         <div class="d-flex align-items-center justify-content-between mb-3">
             <h2 class="h5 fw-bold mb-0">
-                <i class="bi bi-box-seam text-primary me-2"></i>Unified Catalog Items (Master Data)
+                <i class="bi bi-box-seam text-primary me-2"></i>{{ _('Unified Catalog Items (Master Data)') }}
             </h2>
             <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#addItemModal">
-                <i class="bi bi-plus-lg me-1"></i> Add Item
+                <i class="bi bi-plus-lg me-1"></i> {{ _('Add Item') }}
             </button>
         </div>
 
@@ -82,14 +82,14 @@
             <table class="table table-hover align-middle mb-0">
                 <thead>
                     <tr class="small text-uppercase opacity-75">
-                        <th>Item Name</th>
-                        <th>Mode</th>
+                        <th>{{ _('Item Name') }}</th>
+                        <th>{{ _('Mode') }}</th>
                         <th>SKU</th>
-                        <th>Category</th>
-                        <th>Unit</th>
-                        <th>In Stock / Min</th>
-                        <th>Default Bin</th>
-                        <th class="text-end">Actions</th>
+                        <th>{{ _('Category') }}</th>
+                        <th>{{ _('Unit') }}</th>
+                        <th>{{ _('In Stock / Min') }}</th>
+                        <th>{{ _('Default Bin') }}</th>
+                        <th class="text-end">{{ _('Actions') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -99,61 +99,61 @@
                         <td class="fw-semibold">
                             {{ item.name }}
                             {% if item.notes %}
-                                <div class="small opacity-75 text-truncate" style="max-width: 250px;">{{ item.notes }}</div>
+                            <div class="small opacity-75 text-truncate" style="max-width: 250px;">{{ item.notes }}</div>
                             {% endif %}
                         </td>
                         <td>
                             {% if item.is_stocked %}
-                                <span class="badge bg-success-subtle text-success border border-success-subtle">
-                                    <i class="bi bi-box-seam me-1"></i>Stocked
-                                </span>
+                            <span class="badge bg-success-subtle text-success border border-success-subtle">
+                                <i class="bi bi-box-seam me-1"></i>{{ _('Stocked') }}
+                            </span>
                             {% else %}
-                                <span class="badge bg-secondary-subtle text-light border border-secondary">
-                                    <i class="bi bi-cart me-1"></i>Shopping Only
-                                </span>
+                            <span class="badge bg-secondary-subtle text-light border border-secondary">
+                                <i class="bi bi-cart me-1"></i>{{ _('Shopping Only') }}
+                            </span>
                             {% endif %}
                         </td>
                         <td><code>{{ item.sku or '—' }}</code></td>
                         <td>
                             {% if item.category %}
-                                <span class="badge" style="background-color: {{ item.category.color_code }};">
-                                    {{ item.category.name }}
-                                </span>
+                            <span class="badge" style="background-color: {{ item.category.color_code }};">
+                                {{ item.category.name }}
+                            </span>
                             {% else %}
-                                <span class="opacity-50">—</span>
+                            <span class="opacity-50">—</span>
                             {% endif %}
                         </td>
                         <td><code>{{ item.unit.code }}</code></td>
                         <td>
                             {% if item.is_stocked %}
-                                <strong class="text-info">{{ curr_qty }}</strong> / <span class="opacity-75">{{ item.min_quantity }}</span>
+                            <strong class="text-info">{{ curr_qty }}</strong> / <span class="opacity-75">{{ item.min_quantity }}</span>
                             {% else %}
-                                <span class="small opacity-50">Non-stocked</span>
+                            <span class="small opacity-50">{{ _('Non-stocked') }}</span>
                             {% endif %}
                         </td>
                         <td>
                             {% if item.default_bin %}
-                                <span class="small text-secondary">
-                                    <i class="bi bi-geo-alt me-1"></i>{{ item.default_bin.location.name }} &gt; {{ item.default_bin.name }}
-                                </span>
+                            <span class="small text-secondary">
+                                <i class="bi bi-geo-alt me-1"></i>{{ item.default_bin.location.name }} &gt; {{ item.default_bin.name }}
+                            </span>
                             {% else %}
-                                <span class="opacity-50">—</span>
+                            <span class="opacity-50">—</span>
                             {% endif %}
                         </td>
                         <td class="text-end">
                             <div class="d-inline-flex gap-1">
-                                <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" data-bs-toggle="modal" data-bs-target="#editItemModal-{{ item.id }}" title="Edit Item Details">
+                                <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" data-bs-toggle="modal" data-bs-target="#editItemModal-{{ item.id }}" title="{{ _('Edit Item Details') }}">
                                     <i class="bi bi-pencil"></i>
                                 </button>
                                 <form method="POST" action="{{ url_for('inventory.toggle_item_stocked', item_id=item.id) }}" class="m-0">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                    <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-2" title="Toggle Stocked / Shopping-Only">
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-2" title="{{ _('Toggle Stocked / Shopping-Only') }}">
                                         <i class="bi bi-arrow-repeat"></i>
                                     </button>
                                 </form>
                                 {% if item.is_stocked %}
                                 <a href="{{ url_for('inventory.stock_dashboard') }}" class="btn btn-sm btn-outline-success py-0 px-2">
-                                    <i class="bi bi-stack me-1"></i> Stock
+                                    <i class="bi bi-stack me-1"></i> {{ _('Stock') }}
                                 </a>
                                 {% endif %}
                             </div>
@@ -162,7 +162,7 @@
                     {% else %}
                     <tr>
                         <td colspan="8" class="text-center py-4 opacity-75">
-                            No catalog items found. Click "New Item" to add your first product.
+                            {{ _('No catalog items found. Click "New Item" to add your first product.') }}
                         </td>
                     </tr>
                     {% endfor %}
@@ -175,10 +175,10 @@
     <section class="glass-panel rounded-4 p-4 mb-4">
         <div class="d-flex align-items-center justify-content-between mb-3">
             <h2 class="h5 fw-bold mb-0">
-                <i class="bi bi-tags-fill text-warning me-2"></i>Item Categories ({{ categories|length }})
+                <i class="bi bi-tags-fill text-warning me-2"></i>{{ _('Item Categories') }} ({{ categories|length }})
             </h2>
             <button type="button" class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#addCategoryModal">
-                <i class="bi bi-plus-lg me-1"></i> Add Category
+                <i class="bi bi-plus-lg me-1"></i> {{ _('Add Category') }}
             </button>
         </div>
         <div class="d-flex flex-wrap gap-2">
@@ -187,7 +187,7 @@
                 <span class="badge rounded-pill" style="background-color: {{ cat.color_code }};">
                     {{ cat.name }}
                 </span>
-                <button type="button" class="btn btn-sm btn-link text-info p-0" data-bs-toggle="modal" data-bs-target="#editCategoryModal-{{ cat.id }}" title="Edit Category">
+                <button type="button" class="btn btn-sm btn-link text-info p-0" data-bs-toggle="modal" data-bs-target="#editCategoryModal-{{ cat.id }}" title="{{ _('Edit Category') }}">
                     <i class="bi bi-pencil-square"></i>
                 </button>
             </div>
@@ -199,10 +199,10 @@
     <section class="glass-panel rounded-4 p-4 mb-4">
         <div class="d-flex align-items-center justify-content-between mb-3">
             <h2 class="h5 fw-bold mb-0">
-                <i class="bi bi-house-door-fill text-success me-2"></i>Storage Locations &amp; Bins
+                <i class="bi bi-house-door-fill text-success me-2"></i>{{ _('Storage Locations & Bins')|forceescape }}
             </h2>
             <button type="button" class="btn btn-sm btn-outline-success" data-bs-toggle="modal" data-bs-target="#addLocationModal">
-                <i class="bi bi-house-add me-1"></i> Add Location
+                <i class="bi bi-house-add me-1"></i> {{ _('Add Location') }}
             </button>
         </div>
 
@@ -217,30 +217,30 @@
                             </span>
                             <div>
                                 <h3 class="h6 fw-bold mb-0">{{ loc.name }}</h3>
-                                <small class="opacity-75">Code: <code>{{ loc.code }}</code></small>
+                                <small class="opacity-75">{{ _('Code') }}: <code>{{ loc.code }}</code></small>
                             </div>
                         </div>
                         <div class="d-flex align-items-center gap-1">
-                            <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" data-bs-toggle="modal" data-bs-target="#editLocationModal-{{ loc.id }}" title="Edit Location">
+                            <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" data-bs-toggle="modal" data-bs-target="#editLocationModal-{{ loc.id }}" title="{{ _('Edit Location') }}">
                                 <i class="bi bi-pencil"></i>
                             </button>
-                            <button type="button" class="btn btn-sm btn-outline-light py-0 px-2" data-bs-toggle="modal" data-bs-target="#addBinModal-{{ loc.id }}" title="Add Bin to Location">
-                                <i class="bi bi-plus"></i> Bin
+                            <button type="button" class="btn btn-sm btn-outline-light py-0 px-2" data-bs-toggle="modal" data-bs-target="#addBinModal-{{ loc.id }}" title="{{ _('Add Bin to Location') }}">
+                                <i class="bi bi-plus"></i> {{ _('Bin') }}
                             </button>
                         </div>
                     </div>
                     <hr class="border-secondary my-2">
                     <div class="d-flex flex-wrap gap-1 mt-1">
                         {% for bin in loc.bins %}
-                            <div class="badge bg-dark border border-secondary text-light px-2 py-1 d-inline-flex align-items-center gap-1">
-                                <i class="bi bi-folder2 text-warning"></i>
-                                <span class="{% if not bin.is_active %}opacity-50 text-decoration-line-through{% endif %}">{{ bin.name }}</span>
-                                <button type="button" class="btn btn-sm btn-link text-info p-0 ms-1" data-bs-toggle="modal" data-bs-target="#editBinModal-{{ bin.id }}" title="Edit Bin">
-                                    <i class="bi bi-pencil-square" style="font-size: 0.75rem;"></i>
-                                </button>
-                            </div>
+                        <div class="badge bg-dark border border-secondary text-light px-2 py-1 d-inline-flex align-items-center gap-1">
+                            <i class="bi bi-folder2 text-warning"></i>
+                            <span class="{% if not bin.is_active %}opacity-50 text-decoration-line-through{% endif %}">{{ bin.name }}</span>
+                            <button type="button" class="btn btn-sm btn-link text-info p-0 ms-1" data-bs-toggle="modal" data-bs-target="#editBinModal-{{ bin.id }}" title="{{ _('Edit Bin') }}">
+                                <i class="bi bi-pencil-square" style="font-size: 0.75rem;"></i>
+                            </button>
+                        </div>
                         {% else %}
-                            <span class="small opacity-50">No storage bins defined yet.</span>
+                        <span class="small opacity-50">{{ _('No storage bins defined yet.') }}</span>
                         {% endfor %}
                     </div>
                 </div>
@@ -259,7 +259,7 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
             <div class="modal-header border-secondary">
-                <h5 class="modal-title"><i class="bi bi-house-add me-2 text-success"></i>Add Storage Location</h5>
+                <h5 class="modal-title"><i class="bi bi-house-add me-2 text-success"></i>{{ _('Add Storage Location') }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form method="POST" action="{{ url_for('inventory.add_location') }}">
@@ -267,22 +267,22 @@
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="row g-2 mb-3">
                         <div class="col-8">
-                            <label class="form-label small">Location Name</label>
-                            <input type="text" class="form-control" name="name" required maxlength="100" placeholder="e.g. Garage">
+                            <label class="form-label small">{{ _('Location Name') }}</label>
+                            <input type="text" class="form-control" name="name" required maxlength="100" placeholder="{{ _('e.g. Garage') }}">
                         </div>
                         <div class="col-4">
-                            <label class="form-label small">Short Code</label>
-                            <input type="text" class="form-control" name="code" required maxlength="32" placeholder="e.g. GAR">
+                            <label class="form-label small">{{ _('Short Code') }}</label>
+                            <input type="text" class="form-control" name="code" required maxlength="32" placeholder="{{ _('e.g. GAR') }}">
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">Bootstrap Icon</label>
+                        <label class="form-label small">{{ _('Bootstrap Icon') }}</label>
                         <input type="text" class="form-control" name="icon_class" value="bi-house-door" required maxlength="64">
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-success">Create Location</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-success">{{ _('Create Location') }}</button>
                 </div>
             </form>
         </div>
@@ -295,24 +295,24 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
             <div class="modal-header border-secondary">
-                <h5 class="modal-title"><i class="bi bi-pencil-square me-2 text-info"></i>Edit Location: <code>{{ loc.code }}</code></h5>
+                <h5 class="modal-title"><i class="bi bi-pencil-square me-2 text-info"></i>{{ _('Edit Location') }}: <code>{{ loc.code }}</code></h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form method="POST" action="{{ url_for('inventory.edit_location', loc_id=loc.id) }}">
                 <div class="modal-body">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="mb-3">
-                        <label class="form-label small">Location Name</label>
+                        <label class="form-label small">{{ _('Location Name') }}</label>
                         <input type="text" class="form-control" name="name" value="{{ loc.name }}" required maxlength="100">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">Bootstrap Icon</label>
+                        <label class="form-label small">{{ _('Bootstrap Icon') }}</label>
                         <input type="text" class="form-control" name="icon_class" value="{{ loc.icon_class }}" required maxlength="64">
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-primary">Save Changes</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-primary">{{ _('Save Changes') }}</button>
                 </div>
             </form>
         </div>
@@ -326,7 +326,7 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
             <div class="modal-header border-secondary">
-                <h5 class="modal-title"><i class="bi bi-folder-plus me-2 text-warning"></i>Add Bin to {{ loc.name }}</h5>
+                <h5 class="modal-title"><i class="bi bi-folder-plus me-2 text-warning"></i>{{ _('Add Bin to %(name)s', name=loc.name) }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form method="POST" action="{{ url_for('inventory.add_bin') }}">
@@ -334,13 +334,13 @@
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="location_id" value="{{ loc.id }}">
                     <div class="mb-3">
-                        <label class="form-label small">Bin / Shelf Name</label>
-                        <input type="text" class="form-control" name="name" required maxlength="100" placeholder="e.g. Salgó polc">
+                        <label class="form-label small">{{ _('Bin / Shelf Name') }}</label>
+                        <input type="text" class="form-control" name="name" required maxlength="100" placeholder="{{ _('e.g. Top Shelf') }}">
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-warning">Create Bin</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-warning">{{ _('Create Bin') }}</button>
                 </div>
             </form>
         </div>
@@ -355,25 +355,25 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
             <div class="modal-header border-secondary">
-                <h5 class="modal-title"><i class="bi bi-pencil-square me-2 text-info"></i>Edit Bin: {{ bin.name }}</h5>
+                <h5 class="modal-title"><i class="bi bi-pencil-square me-2 text-info"></i>{{ _('Edit Bin') }}: {{ bin.name }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form method="POST" action="{{ url_for('inventory.edit_bin', bin_id=bin.id) }}">
                 <div class="modal-body">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="mb-3">
-                        <label class="form-label small">Bin Name</label>
+                        <label class="form-label small">{{ _('Bin Name') }}</label>
                         <input type="text" class="form-control" name="name" value="{{ bin.name }}" required maxlength="100">
                     </div>
                     <div class="form-check form-switch">
                         <input type="hidden" name="is_active" value="0">
                         <input class="form-check-input" type="checkbox" name="is_active" value="1" id="binActive-{{ bin.id }}" {% if bin.is_active %}checked{% endif %}>
-                        <label class="form-check-label small" for="binActive-{{ bin.id }}">Bin Active</label>
+                        <label class="form-check-label small" for="binActive-{{ bin.id }}">{{ _('Bin Active') }}</label>
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-primary">Save Changes</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-primary">{{ _('Save Changes') }}</button>
                 </div>
             </form>
         </div>
@@ -387,24 +387,24 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
             <div class="modal-header border-secondary">
-                <h5 class="modal-title"><i class="bi bi-tag me-2 text-warning"></i>Add Item Category</h5>
+                <h5 class="modal-title"><i class="bi bi-tag me-2 text-warning"></i>{{ _('Add Item Category') }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form method="POST" action="{{ url_for('inventory.add_category') }}">
                 <div class="modal-body">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="mb-3">
-                        <label class="form-label small">Category Name</label>
-                        <input type="text" class="form-control" name="name" required maxlength="100" placeholder="e.g. Dairy or Tools">
+                        <label class="form-label small">{{ _('Category Name') }}</label>
+                        <input type="text" class="form-control" name="name" required maxlength="100" placeholder="{{ _('e.g. Dairy or Tools') }}">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">Badge Color</label>
+                        <label class="form-label small">{{ _('Badge Color') }}</label>
                         <input type="color" class="form-control form-control-color w-100" name="color_code" value="#0d6efd">
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-warning">Create Category</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-warning">{{ _('Create Category') }}</button>
                 </div>
             </form>
         </div>
@@ -417,24 +417,24 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
             <div class="modal-header border-secondary">
-                <h5 class="modal-title"><i class="bi bi-pencil-square me-2 text-info"></i>Edit Category: {{ cat.name }}</h5>
+                <h5 class="modal-title"><i class="bi bi-pencil-square me-2 text-info"></i>{{ _('Edit Category') }}: {{ cat.name }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form method="POST" action="{{ url_for('inventory.edit_category', cat_id=cat.id) }}">
                 <div class="modal-body">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="mb-3">
-                        <label class="form-label small">Category Name</label>
+                        <label class="form-label small">{{ _('Category Name') }}</label>
                         <input type="text" class="form-control" name="name" value="{{ cat.name }}" required maxlength="100">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">Badge Color</label>
+                        <label class="form-label small">{{ _('Badge Color') }}</label>
                         <input type="color" class="form-control form-control-color w-100" name="color_code" value="{{ cat.color_code }}">
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-primary">Save Changes</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-primary">{{ _('Save Changes') }}</button>
                 </div>
             </form>
         </div>
@@ -447,78 +447,77 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
             <div class="modal-header border-secondary">
-                <h5 class="modal-title"><i class="bi bi-box-seam me-2 text-primary"></i>Add Unified Catalog Item</h5>
+                <h5 class="modal-title"><i class="bi bi-box-seam me-2 text-primary"></i>{{ _('Add Unified Catalog Item') }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form method="POST" action="{{ url_for('inventory.add_item') }}">
                 <div class="modal-body">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="mb-3">
-                        <label class="form-label small">Item Name</label>
-                        <input type="text" class="form-control" name="name" required maxlength="150" placeholder="e.g. UHT Milk 2.8%">
+                        <label class="form-label small">{{ _('Item Name') }}</label>
+                        <input type="text" class="form-control" name="name" required maxlength="150" placeholder="{{ _('e.g. UHT Milk 2.8%%') }}">
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-6">
-                            <label class="form-label small">SKU / Barcode <span class="opacity-50">(optional)</span></label>
+                            <label class="form-label small">{{ _('SKU / Barcode') }} <span class="opacity-50">({{ _('optional') }})</span></label>
                             <input type="text" class="form-control" name="sku" maxlength="64" placeholder="e.g. 5990000000">
                         </div>
                         <div class="col-6">
-                            <label class="form-label small">Category</label>
+                            <label class="form-label small">{{ _('Category') }}</label>
                             <select class="form-select" name="category_id">
-                                <option value="">— None —</option>
+                                <option value="">{{ _('— None —') }}</option>
                                 {% for cat in categories %}
-                                    <option value="{{ cat.id }}">{{ cat.name }}</option>
+                                <option value="{{ cat.id }}">{{ cat.name }}</option>
                                 {% endfor %}
                             </select>
                         </div>
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-6">
-                            <label class="form-label small">Unit of Measure</label>
+                            <label class="form-label small">{{ _('Unit of Measure') }}</label>
                             <select class="form-select" name="unit_id" required>
                                 {% for u in units %}
-                                    <option value="{{ u.id }}">{{ u.name }} ({{ u.code }})</option>
+                                <option value="{{ u.id }}">{{ u.name }} ({{ u.code }})</option>
                                 {% endfor %}
                             </select>
                         </div>
                         <div class="col-6">
-                            <label class="form-label small">Min. Quantity (Alert)</label>
+                            <label class="form-label small">{{ _('Min. Quantity (Alert)') }}</label>
                             <input type="number" step="0.01" class="form-control" name="min_quantity" value="0.00">
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">Default Storage Bin <span class="opacity-50">(for stocked items)</span></label>
+                        <label class="form-label small">{{ _('Default Storage Bin') }} <span class="opacity-50">({{ _('for stocked items') }})</span></label>
                         <select class="form-select" name="default_bin_id">
-                            <option value="">— None —</option>
+                            <option value="">{{ _('— None —') }}</option>
                             {% for loc in locations %}
-                                <optgroup label="{{ loc.name }}">
-                                    {% for bin in loc.bins %}
-                                        <option value="{{ bin.id }}">{{ loc.name }} &gt; {{ bin.name }}</option>
-                                    {% endfor %}
-                                </optgroup>
+                            <optgroup label="{{ loc.name }}">
+                                {% for bin in loc.bins %}
+                                <option value="{{ bin.id }}">{{ loc.name }} &gt; {{ bin.name }}</option>
+                                {% endfor %}
+                            </optgroup>
                             {% endfor %}
                         </select>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">Inventory Tracking Mode</label>
+                        <label class="form-label small">{{ _('Inventory Tracking Mode') }}</label>
                         <select class="form-select" name="is_stocked">
-                            <option value="1" selected>📦 Stocked Item (Inventory + Shopping List)</option>
-                            <option value="0">🛒 Non-Stocked Item (Shopping List Only)</option>
+                            <option value="1" selected>📦 {{ _('Stocked Item (Inventory + Shopping List)') }}</option>
+                            <option value="0">🛒 {{ _('Non-Stocked Item (Shopping List Only)') }}</option>
                         </select>
                     </div>
                     <div class="form-check form-switch mb-3">
                         <input class="form-check-input" type="checkbox" name="track_expiration" value="1" id="invAddTrackExp">
-                        <label class="form-check-label small" for="invAddTrackExp">Track Expiration Date (Lejárati idő kezelt cikk)</label>
+                        <label class="form-check-label small" for="invAddTrackExp">{{ _('Track Expiration Date') }}</label>
                     </div>
-                
                     <div class="mb-2">
-                        <label class="form-label small">Notes / Description</label>
-                        <input type="text" class="form-control" name="notes" maxlength="500" placeholder="Optional notes">
+                        <label class="form-label small">{{ _('Notes / Description') }}</label>
+                        <input type="text" class="form-control" name="notes" maxlength="500" placeholder="{{ _('Optional notes') }}">
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-primary">Create Item</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-primary">{{ _('Create Item') }}</button>
                 </div>
             </form>
         </div>
@@ -531,7 +530,7 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
             <div class="modal-header border-secondary">
-                <h5 class="modal-title"><i class="bi bi-pencil-square me-2 text-info"></i>Edit Catalog Item: {{ item.name }}</h5>
+                <h5 class="modal-title"><i class="bi bi-pencil-square me-2 text-info"></i>{{ _('Edit Catalog Item') }}: {{ item.name }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form method="POST" action="{{ url_for('inventory.edit_item', item_id=item.id) }}">
@@ -539,7 +538,7 @@
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="row g-2 mb-3">
                         <div class="col-8">
-                            <label class="form-label small">Item Name</label>
+                            <label class="form-label small">{{ _('Item Name') }}</label>
                             <input type="text" class="form-control" name="name" value="{{ item.name }}" required maxlength="150">
                         </div>
                         <div class="col-4">
@@ -549,62 +548,61 @@
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-6">
-                            <label class="form-label small">Category</label>
+                            <label class="form-label small">{{ _('Category') }}</label>
                             <select class="form-select" name="category_id">
-                                <option value="">— None —</option>
+                                <option value="">{{ _('— None —') }}</option>
                                 {% for cat in categories %}
-                                    <option value="{{ cat.id }}" {% if item.category_id == cat.id %}selected{% endif %}>{{ cat.name }}</option>
+                                <option value="{{ cat.id }}" {% if item.category_id == cat.id %}selected{% endif %}>{{ cat.name }}</option>
                                 {% endfor %}
                             </select>
                         </div>
                         <div class="col-6">
-                            <label class="form-label small">Unit</label>
+                            <label class="form-label small">{{ _('Unit') }}</label>
                             <select class="form-select" name="unit_id" required>
                                 {% for u in units %}
-                                    <option value="{{ u.id }}" {% if item.unit_id == u.id %}selected{% endif %}>{{ u.name }} ({{ u.code }})</option>
+                                <option value="{{ u.id }}" {% if item.unit_id == u.id %}selected{% endif %}>{{ u.name }} ({{ u.code }})</option>
                                 {% endfor %}
                             </select>
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">Tracking Mode</label>
+                        <label class="form-label small">{{ _('Tracking Mode') }}</label>
                         <select class="form-select" name="is_stocked">
-                            <option value="1" {% if item.is_stocked %}selected{% endif %}>📦 Stocked Item (Inventory + Shopping List)</option>
-                            <option value="0" {% if not item.is_stocked %}selected{% endif %}>🛒 Non-Stocked Item (Shopping List Only)</option>
+                            <option value="1" {% if item.is_stocked %}selected{% endif %}>📦 {{ _('Stocked Item (Inventory + Shopping List)') }}</option>
+                            <option value="0" {% if not item.is_stocked %}selected{% endif %}>🛒 {{ _('Non-Stocked Item (Shopping List Only)') }}</option>
                         </select>
                     </div>
                     <div class="form-check form-switch mb-3">
                         <input class="form-check-input" type="checkbox" name="track_expiration" value="1" id="invEditTrackExp-{{ item.id }}" {% if item.track_expiration %}checked{% endif %}>
-                        <label class="form-check-label small" for="invEditTrackExp-{{ item.id }}">Track Expiration Date (Lejárati idő kezelt cikk)</label>
+                        <label class="form-check-label small" for="invEditTrackExp-{{ item.id }}">{{ _('Track Expiration Date') }}</label>
                     </div>
-
                     <div class="row g-2 mb-3">
                         <div class="col-6">
-                            <label class="form-label small">Default Bin</label>
+                            <label class="form-label small">{{ _('Default Bin') }}</label>
                             <select class="form-select" name="default_bin_id">
-                                <option value="">— None —</option>
+                                <option value="">{{ _('— None —') }}</option>
                                 {% for loc in locations %}
-                                    <optgroup label="{{ loc.name }}">
-                                        {% for bin in loc.bins %}
-                                            <option value="{{ bin.id }}" {% if item.default_bin_id == bin.id %}selected{% endif %}>{{ loc.name }} &gt; {{ bin.name }}</option>
-                                        {% endfor %}
-                                    </optgroup>
+                                <optgroup label="{{ loc.name }}">
+                                    {% for bin in loc.bins %}
+                                    <option value="{{ bin.id }}" {% if item.default_bin_id == bin.id %}selected{% endif %}>{{ loc.name }} &gt; {{ bin.name }}</option>
+                                    {% endfor %}
+                                </optgroup>
                                 {% endfor %}
                             </select>
                         </div>
                         <div class="col-6">
-                            <label class="form-label small">Min. Quantity</label>
+                            <label class="form-label small">{{ _('Min. Quantity') }}</label>
                             <input type="number" step="0.01" class="form-control" name="min_quantity" value="{{ item.min_quantity }}">
                         </div>
                     </div>
                     <div class="mb-2">
-                        <label class="form-label small">Notes</label>
+                        <label class="form-label small">{{ _('Notes') }}</label>
                         <input type="text" class="form-control" name="notes" value="{{ item.notes or '' }}" maxlength="500">
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-primary">Save Changes</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-primary">{{ _('Save Changes') }}</button>
                 </div>
             </form>
         </div>
@@ -612,4 +610,3 @@
 </div>
 {% endfor %}
 {% endblock %}
-

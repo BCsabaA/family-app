@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Transaction History — family-app{% endblock %}
+{% block title %}{{ _('Transaction History') }} — family-app{% endblock %}
 
 {% block content %}
 <div class="container-fluid py-4 px-3 px-lg-5">
@@ -13,29 +13,29 @@
                 <i class="bi bi-clock-history fs-3"></i>
             </div>
             <div>
-                <h1 class="h4 fw-bold mb-1">Transaction History (Audit Log)</h1>
-                <p class="small opacity-75 mb-0">Complete material document log of receipts, issues, transfers, and adjustments</p>
+                <h1 class="h4 fw-bold mb-1">{{ _('Transaction History (Audit Log)') }}</h1>
+                <p class="small opacity-75 mb-0">{{ _('Complete material document log of receipts, issues, transfers, and adjustments') }}</p>
             </div>
         </div>
 
         <form method="GET" action="{{ url_for('inventory.transaction_history') }}" class="d-flex flex-wrap align-items-center gap-2">
             <select name="movement_type" class="form-select form-select-sm" style="width: auto;">
-                <option value="">All Movement Types</option>
+                <option value="">{{ _('All Movement Types') }}</option>
                 {% for mtype in ['RECEIPT', 'ISSUE', 'TRANSFER', 'ADJUST', 'SCRAP'] %}
-                    <option value="{{ mtype }}" {% if selected_type == mtype %}selected{% endif %}>{{ mtype }}</option>
+                <option value="{{ mtype }}" {% if selected_type == mtype %}selected{% endif %}>{{ _(mtype) }}</option>
                 {% endfor %}
             </select>
             <select name="item_id" class="form-select form-select-sm" style="width: auto;">
-                <option value="">All Items</option>
+                <option value="">{{ _('All Items') }}</option>
                 {% for item in items %}
-                    <option value="{{ item.id }}" {% if selected_item_id == item.id %}selected{% endif %}>{{ item.name }}</option>
+                <option value="{{ item.id }}" {% if selected_item_id == item.id %}selected{% endif %}>{{ item.name }}</option>
                 {% endfor %}
             </select>
             <button type="submit" class="btn btn-sm btn-primary px-3">
-                <i class="bi bi-funnel me-1"></i> Filter
+                <i class="bi bi-funnel me-1"></i> {{ _('Filter') }}
             </button>
             {% if selected_type or selected_item_id %}
-                <a href="{{ url_for('inventory.transaction_history') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+            <a href="{{ url_for('inventory.transaction_history') }}" class="btn btn-sm btn-outline-secondary">{{ _('Reset') }}</a>
             {% endif %}
         </form>
     </div>
@@ -46,14 +46,14 @@
             <table class="table table-hover align-middle mb-0">
                 <thead>
                     <tr class="small text-uppercase opacity-75">
-                        <th>Timestamp (UTC)</th>
-                        <th>Type</th>
-                        <th>Item</th>
-                        <th>Quantity</th>
-                        <th>From Bin</th>
-                        <th>To Bin</th>
-                        <th>User</th>
-                        <th>Note</th>
+                        <th>{{ _('Timestamp (UTC)') }}</th>
+                        <th>{{ _('Type') }}</th>
+                        <th>{{ _('Item') }}</th>
+                        <th>{{ _('Quantity') }}</th>
+                        <th>{{ _('From Bin') }}</th>
+                        <th>{{ _('To Bin') }}</th>
+                        <th>{{ _('User') }}</th>
+                        <th>{{ _('Note') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -64,17 +64,17 @@
                         </td>
                         <td>
                             {% if tx.movement_type == 'RECEIPT' %}
-                                <span class="badge bg-success">RECEIPT</span>
+                            <span class="badge bg-success">{{ _('RECEIPT') }}</span>
                             {% elif tx.movement_type == 'ISSUE' %}
-                                <span class="badge bg-primary">ISSUE</span>
+                            <span class="badge bg-primary">{{ _('ISSUE') }}</span>
                             {% elif tx.movement_type == 'TRANSFER' %}
-                                <span class="badge bg-warning text-dark">TRANSFER</span>
+                            <span class="badge bg-warning text-dark">{{ _('TRANSFER') }}</span>
                             {% elif tx.movement_type == 'ADJUST' %}
-                                <span class="badge bg-info text-dark">ADJUST</span>
+                            <span class="badge bg-info text-dark">{{ _('ADJUST') }}</span>
                             {% elif tx.movement_type == 'SCRAP' %}
-                                <span class="badge bg-danger">SCRAP</span>
+                            <span class="badge bg-danger">{{ _('SCRAP') }}</span>
                             {% else %}
-                                <span class="badge bg-secondary">{{ tx.movement_type }}</span>
+                            <span class="badge bg-secondary">{{ tx.movement_type }}</span>
                             {% endif %}
                         </td>
                         <td class="fw-semibold">{{ tx.item.name }}</td>
@@ -83,23 +83,23 @@
                         </td>
                         <td class="small">
                             {% if tx.from_bin %}
-                                {{ tx.from_bin.location.name }} &gt; {{ tx.from_bin.name }}
+                            {{ tx.from_bin.location.name }} &gt; {{ tx.from_bin.name }}
                             {% else %}
-                                <span class="opacity-50">—</span>
+                            <span class="opacity-50">—</span>
                             {% endif %}
                         </td>
                         <td class="small">
                             {% if tx.to_bin %}
-                                {{ tx.to_bin.location.name }} &gt; {{ tx.to_bin.name }}
+                            {{ tx.to_bin.location.name }} &gt; {{ tx.to_bin.name }}
                             {% else %}
-                                <span class="opacity-50">—</span>
+                            <span class="opacity-50">—</span>
                             {% endif %}
                         </td>
                         <td class="small">
                             {% if tx.user %}
-                                <code>@{{ tx.user.username }}</code>
+                            <code>@{{ tx.user.username }}</code>
                             {% else %}
-                                <span class="opacity-50">system</span>
+                            <span class="opacity-50">{{ _('system') }}</span>
                             {% endif %}
                         </td>
                         <td class="small opacity-75">{{ tx.note or '—' }}</td>
@@ -107,7 +107,7 @@
                     {% else %}
                     <tr>
                         <td colspan="8" class="text-center py-4 opacity-75">
-                            No inventory transactions match your filter criteria.
+                            {{ _('No inventory transactions match your filter criteria.') }}
                         </td>
                     </tr>
                     {% endfor %}

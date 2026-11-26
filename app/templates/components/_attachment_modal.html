@@ -1,5 +1,5 @@
 {#
-  Reusable Attachment Button, Management Modal & Catalog Item Thumbnail Lightbox Component (v8.5.0)
+  Reusable Attachment Button, Management Modal & Catalog Item Thumbnail Lightbox Component (v9.8.2 i18n)
   Supports: list, upload, download, inline view/preview, rename, delete, and clickable item thumbnails.
 #}
 {% macro render_attachment_button(entity_type, entity_id, attachments=None) %}
@@ -9,7 +9,7 @@
         class="btn btn-sm {% if count > 0 %}btn-outline-warning fw-bold{% else %}btn-outline-secondary{% endif %} py-0 px-2"
         data-bs-toggle="modal"
         data-bs-target="#attachmentsModal-{{ entity_type }}-{{ entity_id }}"
-        title="Manage Attachments ({{ count }})">
+        title="{{ _('Manage Attachments (%(count)d)', count=count) }}">
     <i class="bi bi-paperclip"></i>{% if count > 0 %} <span class="badge bg-warning text-dark ms-1">{{ count }}</span>{% endif %}
 </button>
 {% endmacro %}
@@ -22,7 +22,7 @@
         class="btn p-0 border border-info rounded-3 overflow-hidden flex-shrink-0 shadow-sm item-thumbnail-btn"
         style="width: {{ size_px }}px; height: {{ size_px }}px;"
         onclick="openItemImagePreviewModal('{{ img_url }}', {{ item_name | tojson }})"
-        title="Click to enlarge photo of {{ item_name }}">
+        title="{{ _('Click to enlarge photo of %(name)s', name=item_name) }}">
     <img src="{{ img_url }}"
          alt="{{ item_name }}"
          style="width: 100%; height: 100%; object-fit: cover; display: block;">
@@ -36,22 +36,22 @@
         <div class="modal-content glass-panel border-secondary">
             <div class="modal-header border-secondary py-2 px-3">
                 <h5 class="modal-title h6 fw-bold mb-0">
-                    <i class="bi bi-image text-info me-2"></i><span id="itemImageLightboxTitle">Item Photo</span>
+                    <i class="bi bi-image text-info me-2"></i><span id="itemImageLightboxTitle">{{ _('Item Photo') }}</span>
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body text-center p-3 bg-dark bg-opacity-75">
                 <img src=""
                      id="itemImageLightboxImg"
-                     alt="Product Photo"
+                     alt="{{ _('Product Photo') }}"
                      class="img-fluid rounded-3 shadow"
                      style="max-height: 75vh; object-fit: contain;">
             </div>
             <div class="modal-footer border-secondary py-2 px-3 d-flex justify-content-between">
                 <a href="#" id="itemImageLightboxOpenLink" target="_blank" class="btn btn-sm btn-outline-info">
-                    <i class="bi bi-box-arrow-up-right me-1"></i> Open Original
+                    <i class="bi bi-box-arrow-up-right me-1"></i> {{ _('Open Original') }}
                 </a>
-                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ _('Close') }}</button>
             </div>
         </div>
     </div>
@@ -64,7 +64,7 @@ if (!window.openItemImagePreviewModal) {
         const linkEl = document.getElementById('itemImageLightboxOpenLink');
         const modalEl = document.getElementById('itemImageLightboxModal');
         if (imgEl) imgEl.src = imageUrl;
-        if (titleEl) titleEl.textContent = itemTitle || 'Product Photo';
+        if (titleEl) titleEl.textContent = itemTitle || {{ _('Product Photo')|tojson }};
         if (linkEl) linkEl.href = imageUrl;
         if (modalEl && window.bootstrap && bootstrap.Modal) {
             bootstrap.Modal.getOrCreateInstance(modalEl).show();
@@ -81,7 +81,7 @@ if (!window.openItemImagePreviewModal) {
         <div class="modal-content glass-panel border-secondary">
             <div class="modal-header border-secondary">
                 <h5 class="modal-title">
-                    <i class="bi bi-paperclip text-warning me-2"></i>Attachments — {{ entity_title }}
+                    <i class="bi bi-paperclip text-warning me-2"></i>{{ _('Attachments') }} — {{ entity_title }}
                     <span class="badge bg-secondary ms-2">{{ att_list | length }}</span>
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -115,20 +115,20 @@ if (!window.openItemImagePreviewModal) {
                             <!-- Actions: View, Download, Rename Toggle, Delete -->
                             <div class="d-inline-flex align-items-center gap-1">
                                 {% if att.is_image or att.is_pdf %}
-                                <a href="{{ url_for('attachments.view_inline', attachment_id=att.id) }}" target="_blank" class="btn btn-sm btn-outline-info py-0 px-2" title="Display / Preview in Browser">
+                                <a href="{{ url_for('attachments.view_inline', attachment_id=att.id) }}" target="_blank" class="btn btn-sm btn-outline-info py-0 px-2" title="{{ _('Display / Preview in Browser') }}">
                                     <i class="bi bi-eye"></i>
                                 </a>
                                 {% endif %}
-                                <a href="{{ url_for('attachments.download', attachment_id=att.id) }}" class="btn btn-sm btn-outline-success py-0 px-2" title="Download File">
+                                <a href="{{ url_for('attachments.download', attachment_id=att.id) }}" class="btn btn-sm btn-outline-success py-0 px-2" title="{{ _('Download File') }}">
                                     <i class="bi bi-download"></i>
                                 </a>
-                                <button type="button" class="btn btn-sm btn-outline-warning py-0 px-2" onclick="document.getElementById('renameAttBox-{{ att.id }}').classList.toggle('d-none')" title="Rename Attachment">
+                                <button type="button" class="btn btn-sm btn-outline-warning py-0 px-2" onclick="document.getElementById('renameAttBox-{{ att.id }}').classList.toggle('d-none')" title="{{ _('Rename Attachment') }}">
                                     <i class="bi bi-pencil"></i>
                                 </button>
                                 <form method="POST" action="{{ url_for('attachments.delete', attachment_id=att.id) }}" class="m-0">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <input type="hidden" name="next" value="{{ request.full_path }}">
-                                    <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" title="Delete Attachment">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" title="{{ _('Delete Attachment') }}">
                                         <i class="bi bi-trash"></i>
                                     </button>
                                 </form>
@@ -139,22 +139,22 @@ if (!window.openItemImagePreviewModal) {
                         <form method="POST" action="{{ url_for('attachments.rename', attachment_id=att.id) }}" id="renameAttBox-{{ att.id }}" class="d-none mt-2 pt-2 border-top border-secondary d-flex gap-2">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <input type="hidden" name="next" value="{{ request.full_path }}">
-                            <input type="text" class="form-control form-control-sm" name="display_name" value="{{ att.display_name }}" required maxlength="160" placeholder="New attachment title...">
-                            <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold px-3">Save Name</button>
+                            <input type="text" class="form-control form-control-sm" name="display_name" value="{{ att.display_name }}" required maxlength="160" placeholder="{{ _('New attachment title...') }}">
+                            <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold px-3">{{ _('Save Name') }}</button>
                         </form>
                     </div>
                     {% endfor %}
                 </div>
                 {% else %}
                 <div class="text-center py-3 mb-3 rounded-3 bg-dark bg-opacity-25 border border-secondary opacity-75 small">
-                    No attachments uploaded yet for this record.
+                    {{ _('No attachments uploaded yet for this record.') }}
                 </div>
                 {% endif %}
 
                 <!-- Upload New Attachment Box -->
                 <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary">
                     <h6 class="small fw-bold text-uppercase text-warning mb-2">
-                        <i class="bi bi-cloud-arrow-up-fill me-1"></i>Upload New Attachment (Receipt, Invoice, Warranty, Photo)
+                        <i class="bi bi-cloud-arrow-up-fill me-1"></i>{{ _('Upload New Attachment (Receipt, Invoice, Warranty, Photo)') }}
                     </h6>
                     <form method="POST" action="{{ url_for('attachments.upload') }}" enctype="multipart/form-data" class="row g-2 align-items-end">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -162,23 +162,23 @@ if (!window.openItemImagePreviewModal) {
                         <input type="hidden" name="entity_id" value="{{ entity_id }}">
                         <input type="hidden" name="next" value="{{ request.full_path }}">
                         <div class="col-md-5">
-                            <label class="form-label small mb-1 opacity-75">Display Title (Optional)</label>
-                            <input type="text" class="form-control form-control-sm" name="display_name" maxlength="160" placeholder="e.g. Product Photo / Warranty">
+                            <label class="form-label small mb-1 opacity-75">{{ _('Display Title (Optional)') }}</label>
+                            <input type="text" class="form-control form-control-sm" name="display_name" maxlength="160" placeholder="{{ _('e.g. Product Photo / Warranty') }}">
                         </div>
                         <div class="col-md-5">
-                            <label class="form-label small mb-1 opacity-75">Select File (.jpg, .png, .webp, .pdf...)</label>
+                            <label class="form-label small mb-1 opacity-75">{{ _('Select File (.jpg, .png, .webp, .pdf...)') }}</label>
                             <input type="file" class="form-control form-control-sm" name="file" required>
                         </div>
                         <div class="col-md-2">
                             <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold w-100">
-                                <i class="bi bi-upload me-1"></i> Upload
+                                <i class="bi bi-upload me-1"></i> {{ _('Upload') }}
                             </button>
                         </div>
                     </form>
                 </div>
             </div>
             <div class="modal-footer border-secondary py-2">
-                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">{{ _('Close') }}</button>
             </div>
         </div>
     </div>

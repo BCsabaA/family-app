@@ -2,7 +2,7 @@
 {% from "components/_searchable_select.html" import render_searchable_select, render_searchable_select_scripts %}
 {% from "components/_attachment_modal.html" import render_item_thumbnail, render_item_image_lightbox_modal %}
 
-{% block title %}Bin Stocktake (Leltár) — family-app{% endblock %}
+{% block title %}{{ _('Bin Stocktake') }} — family-app{% endblock %}
 
 {% block content %}
 {% set bin_opts = [] %}
@@ -26,8 +26,8 @@
                 <i class="bi bi-clipboard2-check-fill fs-3"></i>
             </div>
             <div>
-                <h1 class="h4 fw-bold mb-1">Bin Stocktake &amp; Reconciliation (Leltár)</h1>
-                <p class="small opacity-75 mb-0">Count physical items in a storage bin and reconcile book stock with automatic +/- adjustments</p>
+                <h1 class="h4 fw-bold mb-1">{{ _('Bin Stocktake & Reconciliation')|forceescape }}</h1>
+                <p class="small opacity-75 mb-0">{{ _('Count physical items in a storage bin and reconcile book stock with automatic +/- adjustments') }}</p>
             </div>
         </div>
 
@@ -40,14 +40,14 @@
                     bin_opts,
                     selected_id=selected_bin.id if selected_bin else None,
                     selected_label=(selected_bin.location.name ~ ' > ' ~ selected_bin.name) if selected_bin else '',
-                    placeholder='Select Storage > Bin...',
+                    placeholder=_('Select Storage > Bin...'),
                     entity_type='bin',
                     allow_empty=False,
                     required=True
                 ) }}
             </div>
             <button type="submit" class="btn btn-sm btn-info text-dark fw-bold px-3">
-                <i class="bi bi-arrow-right-circle me-1"></i> Load Bin
+                <i class="bi bi-arrow-right-circle me-1"></i> {{ _('Load Bin') }}
             </button>
         </form>
     </div>
@@ -59,7 +59,7 @@
             <div class="glass-panel rounded-4 p-4 border {% if active_stocktake %}border-warning{% else %}border-secondary{% endif %}">
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 pb-3 border-bottom border-secondary">
                     <div>
-                        <span class="badge bg-dark border border-secondary text-info mb-1">TARGET STORAGE BIN</span>
+                        <span class="badge bg-dark border border-secondary text-info mb-1">{{ _('TARGET STORAGE BIN') }}</span>
                         <h2 class="h5 fw-bold mb-0">
                             <i class="bi {{ selected_bin.location.icon_class }} text-warning me-1"></i>
                             {{ selected_bin.location.name }} &rsaquo; <span class="text-info">{{ selected_bin.name }}</span>
@@ -70,20 +70,20 @@
                     <form method="POST" action="{{ url_for('inventory.stocktake_start') }}" class="d-flex gap-2 align-items-center">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="hidden" name="bin_id" value="{{ selected_bin.id }}">
-                        <input type="text" class="form-control form-control-sm" name="note" placeholder="Stocktake note (optional)..." style="width: 200px;">
+                        <input type="text" class="form-control form-control-sm" name="note" placeholder="{{ _('Stocktake note (optional)...') }}" style="width: 200px;">
                         <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold px-3">
-                            <i class="bi bi-play-fill me-1"></i> Start Bin Stocktake
+                            <i class="bi bi-play-fill me-1"></i> {{ _('Start Bin Stocktake') }}
                         </button>
                     </form>
                     {% else %}
                     <div class="d-flex align-items-center gap-2">
                         <span class="badge bg-warning text-dark fw-bold px-3 py-2">
-                            <i class="bi bi-record-circle-fill me-1"></i> OPEN STOCKTAKE #{{ active_stocktake.id }}
+                            <i class="bi bi-record-circle-fill me-1"></i> {{ _('OPEN STOCKTAKE') }} #{{ active_stocktake.id }}
                         </span>
                         <form method="POST" action="{{ url_for('inventory.stocktake_complete', stocktake_id=active_stocktake.id) }}" class="m-0">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button type="submit" class="btn btn-sm btn-success fw-bold px-3">
-                                <i class="bi bi-check2-all me-1"></i> Complete &amp; Reconcile Bin
+                                <i class="bi bi-check2-all me-1"></i> {{ _('Complete & Reconcile Bin')|forceescape }}
                             </button>
                         </form>
                     </div>
@@ -91,43 +91,43 @@
                 </div>
 
                 {% if active_stocktake %}
-                    <form method="POST" action="{{ url_for('inventory.stocktake_record_line', stocktake_id=active_stocktake.id) }}" class="row g-2 align-items-end">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <div class="col-md-4">
-                            <label class="form-label small mb-1 opacity-75">Catalog Item (search or <code>+</code> create)</label>
-                            {{ render_searchable_select(
-                                'stocktake_add_item',
-                                'item_id',
-                                item_opts,
-                                selected_id=None,
-                                selected_label='',
-                                placeholder='Search found item or + create...',
-                                entity_type='item',
-                                allow_empty=False,
-                                required=True
-                            ) }}
-                        </div>
-                        <div class="col-6 col-md-3">
-                            <label class="form-label small mb-1 opacity-75">Expiration Date (Optional)</label>
-                            <input type="date" class="form-control form-control-sm" name="expiration_date">
-                        </div>
-                        <div class="col-6 col-md-2">
-                            <label class="form-label small mb-1 opacity-75">Found Qty</label>
-                            <input type="number" step="0.01" min="0" class="form-control form-control-sm" name="counted_quantity" value="1" required>
-                        </div>
-                        <div class="col-6 col-md-1">
-                            <label class="form-label small mb-1 opacity-75">Mode</label>
-                            <select class="form-select form-select-sm px-1" name="mode">
-                                <option value="set" selected>=</option>
-                                <option value="add">+</option>
-                            </select>
-                        </div>
-                        <div class="col-6 col-md-2">
-                            <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold w-100">
-                                <i class="bi bi-check-lg me-1"></i> Record
-                            </button>
-                        </div>
-                    </form>
+                <form method="POST" action="{{ url_for('inventory.stocktake_record_line', stocktake_id=active_stocktake.id) }}" class="row g-2 align-items-end mb-3">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="col-md-4">
+                        <label class="form-label small mb-1 opacity-75">{{ _('Catalog Item') }} ({{ _('search or + create') }})</label>
+                        {{ render_searchable_select(
+                            'stocktake_add_item',
+                            'item_id',
+                            item_opts,
+                            selected_id=None,
+                            selected_label='',
+                            placeholder=_('Search found item or + create...'),
+                            entity_type='item',
+                            allow_empty=False,
+                            required=True
+                        ) }}
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label class="form-label small mb-1 opacity-75">{{ _('Expiration Date (Optional)') }}</label>
+                        <input type="date" class="form-control form-control-sm" name="expiration_date">
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <label class="form-label small mb-1 opacity-75">{{ _('Found Qty') }}</label>
+                        <input type="number" step="0.01" min="0" class="form-control form-control-sm" name="counted_quantity" value="1" required>
+                    </div>
+                    <div class="col-6 col-md-1">
+                        <label class="form-label small mb-1 opacity-75">{{ _('Mode') }}</label>
+                        <select class="form-select form-select-sm px-1" name="mode">
+                            <option value="set" selected>=</option>
+                            <option value="add">+</option>
+                        </select>
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold w-100">
+                            <i class="bi bi-check-lg me-1"></i> {{ _('Record') }}
+                        </button>
+                    </div>
+                </form>
                 {% endif %}
 
                 <!-- Worksheet & Reconciliation Preview Table -->
@@ -135,13 +135,13 @@
                     <table class="table table-hover align-middle mb-0">
                         <thead>
                             <tr class="small text-uppercase opacity-75">
-                                <th>Item</th>
-                                <th>Expiration</th>
-                                <th class="text-end">Book Stock</th>
-                                <th class="text-end">Counted Qty</th>
-                                <th class="text-end">Variance (&Delta;)</th>
+                                <th>{{ _('Item') }}</th>
+                                <th>{{ _('Expiration') }}</th>
+                                <th class="text-end">{{ _('Book Stock') }}</th>
+                                <th class="text-end">{{ _('Counted Qty') }}</th>
+                                <th class="text-end">{{ _('Variance') }} (&Delta;)</th>
                                 {% if active_stocktake %}
-                                <th class="text-end">Quick Count Actions</th>
+                                <th class="text-end">{{ _('Quick Count Actions') }}</th>
                                 {% endif %}
                             </tr>
                         </thead>
@@ -162,7 +162,7 @@
                                     {% if row.expiration_date %}
                                     <span class="badge bg-dark border border-warning text-warning">{{ row.expiration_date }}</span>
                                     {% elif it.track_expiration %}
-                                    <span class="badge bg-warning text-dark">None (Tracked)</span>
+                                    <span class="badge bg-warning text-dark">{{ _('None (Tracked)') }}</span>
                                     {% else %}
                                     <span class="opacity-50">—</span>
                                     {% endif %}
@@ -174,7 +174,7 @@
                                     {% if row.is_counted %}
                                     <span class="badge bg-info text-dark fs-6">{{ row.counted_qty }} {{ it.unit.code }}</span>
                                     {% elif active_stocktake %}
-                                    <span class="badge bg-secondary opacity-75" title="Not counted yet — defaults to 0 on completion">0.00 (Unverified)</span>
+                                    <span class="badge bg-secondary opacity-75" title="{{ _('Not counted yet — defaults to 0 on completion') }}">0.00 ({{ _('Unverified') }})</span>
                                     {% else %}
                                     <span class="opacity-50">—</span>
                                     {% endif %}
@@ -182,11 +182,11 @@
                                 <td class="text-end">
                                     {% if active_stocktake %}
                                         {% if row.delta > 0 %}
-                                        <span class="badge bg-success">+{{ row.delta }} {{ it.unit.code }} (Surplus)</span>
+                                        <span class="badge bg-success">+{{ row.delta }} {{ it.unit.code }} ({{ _('Surplus') }})</span>
                                         {% elif row.delta < 0 %}
-                                        <span class="badge bg-danger">{{ row.delta }} {{ it.unit.code }} (Shortage)</span>
+                                        <span class="badge bg-danger">{{ row.delta }} {{ it.unit.code }} ({{ _('Shortage') }})</span>
                                         {% else %}
-                                        <span class="badge bg-secondary">0.00 (Exact Match)</span>
+                                        <span class="badge bg-secondary">0.00 ({{ _('Exact Match') }})</span>
                                         {% endif %}
                                     {% else %}
                                     <span class="opacity-50">—</span>
@@ -201,14 +201,14 @@
                                             <input type="hidden" name="expiration_date" value="{{ row.expiration_date.isoformat() if row.expiration_date else '' }}">
                                             <input type="hidden" name="mode" value="set">
                                             <input type="number" step="0.01" min="0" name="counted_quantity" value="{{ row.counted_qty if row.is_counted else row.book_qty }}" class="form-control form-control-sm text-end px-1" style="width: 72px;">
-                                            <button type="submit" class="btn btn-sm btn-outline-success py-0 px-2" title="Confirm / Save Count">
+                                            <button type="submit" class="btn btn-sm btn-outline-success py-0 px-2" title="{{ _('Confirm / Save Count') }}">
                                                 <i class="bi bi-check2"></i>
                                             </button>
                                         </form>
                                         {% if row.line %}
                                         <form method="POST" action="{{ url_for('inventory.stocktake_delete_line', line_id=row.line.id) }}" class="m-0">
                                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                            <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" title="Remove Count Line (Reset to 0)">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" title="{{ _('Remove Count Line (Reset to 0)') }}">
                                                 <i class="bi bi-trash"></i>
                                             </button>
                                         </form>
@@ -220,7 +220,7 @@
                             {% else %}
                             <tr>
                                 <td colspan="6" class="text-center py-4 opacity-75">
-                                    This storage bin currently has no book stock and no counted items.
+                                    {{ _('This storage bin currently has no book stock and no counted items.') }}
                                 </td>
                             </tr>
                             {% endfor %}
@@ -234,7 +234,7 @@
         <div class="col-12 col-xl-4">
             <div class="glass-panel rounded-4 p-4">
                 <h2 class="h6 fw-bold text-uppercase opacity-75 mb-3">
-                    <i class="bi bi-clock-history me-1 text-info"></i>Recent Bin Stocktakes
+                    <i class="bi bi-clock-history me-1 text-info"></i>{{ _('Recent Bin Stocktakes') }}
                 </h2>
                 <div class="list-group list-group-flush rounded-3 border border-secondary overflow-hidden">
                     {% for st in recent_stocktakes %}
@@ -242,22 +242,22 @@
                         <div class="d-flex align-items-center justify-content-between">
                             <span class="fw-bold small">#{{ st.id }} — {{ st.bin.location.name }} &rsaquo; {{ st.bin.name }}</span>
                             {% if st.status == 'OPEN' %}
-                            <span class="badge bg-warning text-dark">OPEN</span>
+                            <span class="badge bg-warning text-dark">{{ _('OPEN') }}</span>
                             {% else %}
-                            <span class="badge bg-success">COMPLETED</span>
+                            <span class="badge bg-success">{{ _('COMPLETED') }}</span>
                             {% endif %}
                         </div>
                         <div class="small opacity-75 mt-1" style="font-size: 0.72rem;">
-                            Lines: {{ st.lines|length }} &bull;
+                            {{ _('Lines') }}: {{ st.lines|length }} &bull;
                             {% if st.completed_at %}
-                            Closed: {{ st.completed_at.strftime('%Y-%m-%d %H:%M') }}
+                            {{ _('Closed') }}: {{ st.completed_at.strftime('%Y-%m-%d %H:%M') }}
                             {% else %}
-                            Started: {{ st.created_at.strftime('%Y-%m-%d %H:%M') }}
+                            {{ _('Started') }}: {{ st.created_at.strftime('%Y-%m-%d %H:%M') }}
                             {% endif %}
                         </div>
                     </a>
                     {% else %}
-                    <div class="p-3 text-center small opacity-75">No stocktake sessions recorded yet.</div>
+                    <div class="p-3 text-center small opacity-75">{{ _('No stocktake sessions recorded yet.') }}</div>
                     {% endfor %}
                 </div>
             </div>
