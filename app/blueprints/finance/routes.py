@@ -3,6 +3,7 @@ from datetime import date
 from decimal import Decimal
 from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user
+from flask_babel import gettext as _
 from app.blueprints.desktop.routes import POPULAR_ICONS
 from app.blueprints.finance import finance_bp
 from app.decorators import require_permission
@@ -119,9 +120,9 @@ def add_wallet():
         )
         db.session.add(wallet)
         db.session.commit()
-        flash(f"Created wallet '{wallet.name}' ({wallet.currency_code}).", "success")
+        flash(_("Created wallet '%(name)s' (%(currency)s).", name=wallet.name, currency=wallet.currency_code), "success")
     except (FinanceServiceError, ValueError) as exc:
-        flash(f"Could not create wallet: {exc}", "danger")
+        flash(_("Could not create wallet: %(error)s", error=exc), "danger")
 
     return redirect(url_for("finance.index"))
 
@@ -147,9 +148,9 @@ def add_payee():
         )
         db.session.add(payee)
         db.session.commit()
-        flash(f"Created payee '{payee.name}'.", "success")
+        flash(_("Created payee '%(name)s'.", name=payee.name), "success")
     except (FinanceServiceError, ValueError) as exc:
-        flash(f"Could not create payee: {exc}", "danger")
+        flash(_("Could not create payee: %(error)s", error=exc), "danger")
 
     return redirect(url_for("finance.index"))
 
@@ -179,9 +180,9 @@ def add_category():
         )
         db.session.add(cat)
         db.session.commit()
-        flash(f"Created finance category '{cat.name}'.", "success")
+        flash(_("Created finance category '%(name)s'.", name=cat.name), "success")
     except (FinanceServiceError, ValueError) as exc:
-        flash(f"Could not create category: {exc}", "danger")
+        flash(_("Could not create category: %(error)s", error=exc), "danger")
 
     return redirect(url_for("finance.index"))
 
@@ -208,9 +209,9 @@ def save_budget_lines():
                     db.session.add(BudgetLine(budget_id=budget.id, category_id=cat_id, planned_amount=amount))
 
         db.session.commit()
-        flash(f"Updated budget plan for {year_month}.", "success")
+        flash(_("Updated budget plan for %(month)s.", month=year_month), "success")
     except (FinanceServiceError, ValueError) as exc:
-        flash(f"Could not update budget: {exc}", "danger")
+        flash(_("Could not update budget: %(error)s", error=exc), "danger")
 
     return redirect(url_for("finance.index", year_month=year_month))
 
@@ -222,9 +223,9 @@ def clone_budget():
     year_month = request.form.get("year_month", "").strip()
     try:
         clone_budget_from_previous_month(year_month)
-        flash(f"Successfully cloned budget plan into {year_month}.", "success")
+        flash(_("Successfully cloned budget plan into %(month)s.", month=year_month), "success")
     except FinanceServiceError as exc:
-        flash(f"Could not clone budget: {exc}", "danger")
+        flash(_("Could not clone budget: %(error)s", error=exc), "danger")
 
     return redirect(url_for("finance.index", year_month=year_month))
 
@@ -279,6 +280,7 @@ def transactions_list():
         selected_payee_id=payee_id,
         selected_type=txn_type,
         pending_only=pending_only,
+        today=date.today().isoformat(),
     )
 
 @finance_bp.route("/transactions/add", methods=["POST"])
@@ -327,9 +329,9 @@ def add_transaction_detailed():
             splits=splits if splits else None,
             inline_tag_names=inline_tags,
         )
-        flash("Transaction recorded successfully.", "success")
+        flash(_("Transaction recorded successfully."), "success")
     except (FinanceServiceError, ValueError) as exc:
-        flash(f"Could not record transaction: {exc}", "danger")
+        flash(_("Could not record transaction: %(error)s", error=exc), "danger")
 
     return redirect(url_for("finance.transactions_list"))
 
@@ -361,9 +363,9 @@ def categorize_transaction(txn_id: int):
         )
         txn.is_pending_review = False
         db.session.commit()
-        flash("Transaction categorized successfully.", "success")
+        flash(_("Transaction categorized successfully."), "success")
     except FinanceServiceError as exc:
-        flash(f"Could not categorize: {exc}", "danger")
+        flash(_("Could not record transaction: %(error)s", error=exc), "danger")
 
     return redirect(request.referrer or url_for("finance.transactions_list"))
 
@@ -378,7 +380,7 @@ def delete_transaction(txn_id: int):
 
     db.session.delete(txn)
     db.session.commit()
-    flash("Transaction deleted.", "info")
+    flash(_("Transaction deleted."), "info")
     return redirect(request.referrer or url_for("finance.transactions_list"))
 
 
@@ -412,9 +414,9 @@ def add_recurring():
             recurrence_rule=recurrence_rule,
             day_of_month=day_of_month,
         )
-        flash(f"Created recurring template '{tmpl.title}'.", "success")
+        flash(_("Created recurring template '%(title)s'.", title=tmpl.title), "success")
     except (FinanceServiceError, ValueError) as exc:
-        flash(f"Could not create template: {exc}", "danger")
+        flash(_("Could not create template: %(error)s", error=exc), "danger")
 
     return redirect(url_for("finance.index"))
 
@@ -425,9 +427,9 @@ def generate_recurring():
     """Manually trigger recurring transactions generation for current month."""
     try:
         generated = generate_recurring_transactions()
-        flash(f"Generated {len(generated)} recurring transaction(s).", "success")
+        flash(_("Generated %(count)d recurring transaction(s).", count=len(generated)), "success")
     except FinanceServiceError as exc:
-        flash(f"Could not generate transactions: {exc}", "danger")
+        flash(_("Could not generate transactions: %(error)s", error=exc), "danger")
 
     return redirect(url_for("finance.index"))
 
@@ -437,9 +439,9 @@ def sync_inventory_categories():
     """Sync all missing inventory categories into finance categories."""
     try:
         synced = sync_inventory_categories_to_finance()
-        flash(f"Synced {len(synced)} inventory category/categories into Finance.", "success")
+        flash(_("Synced %(count)d inventory category/categories into Finance.", count=len(synced)), "success")
     except Exception as exc:
-        flash(f"Error syncing categories: {exc}", "danger")
+        flash(_("Error syncing categories: %(error)s", error=exc), "danger")
 
     return redirect(url_for("finance.index"))
 
@@ -449,9 +451,9 @@ def sync_stores():
     """Sync all missing stores into financial payees."""
     try:
         synced = sync_stores_to_payees()
-        flash(f"Synced {len(synced)} store(s) into Payees.", "success")
+        flash(_("Synced %(count)d store(s) into Payees.", count=len(synced)), "success")
     except Exception as exc:
-        flash(f"Error syncing stores: {exc}", "danger")
+        flash(_("Error syncing stores: %(error)s", error=exc), "danger")
 
     return redirect(url_for("finance.index"))
 
@@ -484,9 +486,9 @@ def edit_wallet(wallet_id: int):
         wallet.is_budget_included = is_budget_included
 
         db.session.commit()
-        flash(f"Updated wallet '{wallet.name}'.", "success")
+        flash(_("Updated wallet '%(name)s'.", name=wallet.name), "success")
     except (FinanceServiceError, ValueError) as exc:
-        flash(f"Could not update wallet: {exc}", "danger")
+        flash(_("Could not update wallet: %(error)s", error=exc), "danger")
 
     return redirect(url_for("finance.index"))
 
@@ -514,9 +516,9 @@ def edit_payee(payee_id: int):
         payee.default_category_id = default_category_id
 
         db.session.commit()
-        flash(f"Updated payee '{payee.name}'.", "success")
+        flash(_("Updated payee '%(name)s'.", name=payee.name), "success")
     except (FinanceServiceError, ValueError) as exc:
-        flash(f"Could not update payee: {exc}", "danger")
+        flash(_("Could not update payee: %(error)s", error=exc), "danger")
 
     return redirect(url_for("finance.index"))
 
@@ -548,9 +550,9 @@ def edit_category(cat_id: int):
         cat.sort_order = sort_order
 
         db.session.commit()
-        flash(f"Updated finance category '{cat.name}'.", "success")
+        flash(_("Updated finance category '%(name)s'.", name=cat.name), "success")
     except (FinanceServiceError, ValueError) as exc:
-        flash(f"Could not update category: {exc}", "danger")
+        flash(_("Could not update category: %(error)s", error=exc), "danger")
 
     return redirect(url_for("finance.index"))
 
@@ -646,9 +648,9 @@ def edit_transaction(txn_id: int):
                 )
 
         db.session.commit()
-        flash("Transaction updated successfully.", "success")
+        flash(_("Transaction updated successfully."), "success")
     except (FinanceServiceError, ValueError) as exc:
-        flash(f"Could not update transaction: {exc}", "danger")
+        flash(_("Could not update transaction: %(error)s", error=exc), "danger")
 
     return redirect(url_for("finance.transactions_list"))
 
@@ -693,10 +695,9 @@ def edit_recurring(tmpl_id: int):
         tmpl.day_of_month = max(1, min(31, int(day_of_month)))
 
         db.session.commit()
-        flash(f"Updated recurring template '{tmpl.title}'.", "success")
+        flash(_("Updated recurring template '%(title)s'.", title=tmpl.title), "success")
     except (FinanceServiceError, ValueError) as exc:
-        flash(f"Could not update recurring template: {exc}", "danger")
-
+        flash(_("Could not update recurring template: %(error)s", error=exc), "danger")
     return redirect(url_for("finance.index"))
 
 
@@ -711,7 +712,7 @@ def delete_recurring(tmpl_id: int):
     title = tmpl.title
     db.session.delete(tmpl)
     db.session.commit()
-    flash(f"Deleted recurring template '{title}'.", "info")
+    flash(_("Deleted recurring template '%(title)s'.", title=title), "info")
     return redirect(url_for("finance.index"))
 
 @finance_bp.route("/transactions/quick-add", methods=["POST"])
@@ -764,10 +765,10 @@ def quick_add_transaction():
             db.session.commit()
 
         if txn.is_pending_review:
-            flash("Quick transaction captured (Pending review).", "success")
+            flash(_("Quick transaction captured (Pending review)."), "success")
         else:
-            flash("Quick transaction captured.", "success")
+            flash(_("Quick transaction captured."), "success")
     except Exception as exc:
-        flash(f"Could not capture quick transaction: {exc}", "danger")
+        flash(_("Could not capture quick transaction: %(error)s", error=exc), "danger")
 
     return redirect(request.form.get("next") or url_for("finance.transactions_list"))

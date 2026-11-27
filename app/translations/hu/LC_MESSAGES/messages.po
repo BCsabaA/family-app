@@ -2388,3 +2388,562 @@ msgstr "Tétel hozzáadva a bevásárlólistához."
 #, python-format
 msgid "Could not add shopping item: %(error)s"
 msgstr "Nem sikerült hozzáadni a bevásárló tételt: %(error)s"
+
+# --- v9.8.4: Family Finance Dashboard (finance/index.html) ---
+msgid "Family Finance & Budgets"
+msgstr "Családi pénzügyek és költségvetés"
+
+msgid "Multi-wallet liquidity tracking, payees, recurring plans, and zero-based budgeting"
+msgstr "Több pénztárcás likviditáskövetés, partnerek, ismétlődő tételek és havi költségvetés"
+
+msgid "Run Recurring"
+msgstr "Ismétlődők futtatása"
+
+msgid "New Recurring"
+msgstr "Új ismétlődő"
+
+msgid "New Wallet"
+msgstr "Új pénztárca"
+
+msgid "New Payee"
+msgstr "Új partner"
+
+msgid "Import missing stores into payees"
+msgstr "Hiányzó boltok importálása partnerként"
+
+msgid "Sync Stores"
+msgstr "Boltok szinkronizálása"
+
+msgid "New Category"
+msgstr "Új kategória"
+
+msgid "Import missing inventory categories into finance"
+msgstr "Hiányzó készletkategóriák átvétele a pénzügyekbe"
+
+msgid "Sync from Inventory"
+msgstr "Szinkron a készletből"
+
+msgid "Uncategorized Transactions Detected"
+msgstr "Kategorizálatlan tranzakciók találhatók"
+
+#, python-format
+msgid "You have %(count)d quick-entry transaction(s) waiting for category review."
+msgstr "%(count)d gyorsrögzítéses tranzakció vár kategória-besorolásra."
+
+msgid "Review Now"
+msgstr "Átnézés most"
+
+#, python-format
+msgid "%(currency)s Net Worth"
+msgstr "%(currency)s egyenleg"
+
+msgid "Operational"
+msgstr "Folyó"
+
+msgid "Savings"
+msgstr "Megtakarítás"
+
+msgid "Wallets & Pockets"
+msgstr "Pénztárcák és zsebek"
+
+msgid "Family Wallet"
+msgstr "Családi tárca"
+
+msgid "Edit Wallet"
+msgstr "Pénztárca szerkesztése"
+
+msgid "Initial"
+msgstr "Kezdő"
+
+msgid "No wallets created yet. Click \"New Wallet\" to add a bank account or cash pocket."
+msgstr "Még nincs létrehozott pénztárca. Kattints az \"Új pénztárca\" gombra bankszámla vagy készpénzzseb felvételéhez."
+
+msgid "Monthly Budget Plan & Actuals"
+msgstr "Havi költségvetési terv és tényadatok"
+
+#, python-format
+msgid "Track category spending limits and zero-based targets for %(month)s"
+msgstr "Kategória költési keretek és havi célok követése: %(month)s"
+
+msgid "Copy budget lines from previous month"
+msgstr "Költségvetési sorok másolása az előző hónapból"
+
+msgid "Clone Previous Month"
+msgstr "Előző hónap másolása"
+
+msgid "Edit Plan"
+msgstr "Terv szerkesztése"
+
+msgid "Total Planned Budget"
+msgstr "Összes tervezett keret"
+
+msgid "Total Actual Expenses"
+msgstr "Összes tényleges kiadás"
+
+msgid "Planned Budget"
+msgstr "Tervezett keret"
+
+msgid "Actual Spent"
+msgstr "Tényleges költés"
+
+msgid "Difference (Remaining)"
+msgstr "Különbözet (Maradék)"
+
+msgid "Progress"
+msgstr "Teljesülés"
+
+#, python-format
+msgid "No budget plan defined for %(month)s. Click \"Edit Plan\" or \"Clone Previous Month\" to set budget limits."
+msgstr "Nincs költségvetési terv rögzítve a(z) %(month)s hónapra. Kattints a \"Terv szerkesztése\" vagy az \"Előző hónap másolása\" gombra."
+
+msgid "Active Recurring Templates"
+msgstr "Aktív ismétlődő sablonok"
+
+msgid "Add Recurring"
+msgstr "Ismétlődő hozzáadása"
+
+msgid "Schedule"
+msgstr "Ütemezés"
+
+msgid "Amount"
+msgstr "Összeg"
+
+msgid "Last Generated"
+msgstr "Utolsó generálás"
+
+msgid "Day"
+msgstr "Nap"
+
+msgid "Never"
+msgstr "Soha"
+
+msgid "Edit Template"
+msgstr "Sablon szerkesztése"
+
+#, python-format
+msgid "Delete recurring template %(title)s?"
+msgstr "Törlöd a(z) %(title)s ismétlődő sablont?"
+
+msgid "Delete Template"
+msgstr "Sablon törlése"
+
+msgid "No recurring templates set up yet."
+msgstr "Még nincsenek beállított ismétlődő sablonok."
+
+msgid "Create Recurring Template"
+msgstr "Ismétlődő sablon létrehozása"
+
+msgid "Template Title"
+msgstr "Sablon neve"
+
+msgid "e.g. Netflix Subscription, Salary"
+msgstr "Pl. Netflix előfizetés, Fizetés"
+
+msgid "EXPENSE"
+msgstr "KIADÁS"
+
+msgid "INCOME"
+msgstr "BEVÉTEL"
+
+msgid "SAVING"
+msgstr "MEGTAKARÍTÁS"
+
+msgid "Source Wallet"
+msgstr "Forrás pénztárca"
+
+msgid "— Select Wallet —"
+msgstr "— Pénztárca választása —"
+
+msgid "Day of Month"
+msgstr "Hónap napja"
+
+msgid "Create Template"
+msgstr "Sablon létrehozása"
+
+msgid "Create New Wallet"
+msgstr "Új pénztárca létrehozása"
+
+msgid "Wallet / Pocket Name"
+msgstr "Pénztárca / Zseb neve"
+
+msgid "e.g. Primary Bank Account"
+msgstr "Pl. Fő bankszámla"
+
+msgid "Initial Balance"
+msgstr "Kezdő egyenleg"
+
+msgid "— Family / Unassigned —"
+msgstr "— Családi / Nincs tulajdonos —"
+
+msgid "Include in Family Monthly Budget calculations"
+msgstr "Számítson bele a havi családi költségvetésbe"
+
+msgid "Create Wallet"
+msgstr "Pénztárca létrehozása"
+
+msgid "Create New Payee / Merchant"
+msgstr "Új partner / kereskedő létrehozása"
+
+msgid "Payee / Merchant Name"
+msgstr "Partner / Kereskedő neve"
+
+msgid "e.g. Auchan or Employer Kft."
+msgstr "Pl. Auchan vagy Munkáltató Kft."
+
+msgid "Payee Type"
+msgstr "Partner típusa"
+
+msgid "MERCHANT (Store/Shop)"
+msgstr "KERESKEDŐ (Bolt / Üzlet)"
+
+msgid "EMPLOYER (Workplace)"
+msgstr "MUNKÁLTATÓ (Munkahely)"
+
+msgid "FINANCIAL (Bank/Loan)"
+msgstr "PÉNZÜGYI (Bank / Hitel)"
+
+msgid "UTILITY (Provider)"
+msgstr "KÖZMŰ (Szolgáltató)"
+
+msgid "OTHER"
+msgstr "EGYÉB"
+
+msgid "Link to Store"
+msgstr "Kapcsolt bolt"
+
+msgid "Default Expense Category"
+msgstr "Alapértelmezett kiadási kategória"
+
+msgid "Create Payee"
+msgstr "Partner létrehozása"
+
+msgid "Create Finance Category"
+msgstr "Pénzügyi kategória létrehozása"
+
+msgid "e.g. Groceries, Insurance"
+msgstr "Pl. Élelmiszer, Biztosítás"
+
+msgid "Flow Type"
+msgstr "Típus"
+
+msgid "Link Inventory Category"
+msgstr "Kapcsolt készletkategória"
+
+msgid "Edit Budget Plan"
+msgstr "Költségvetési terv szerkesztése"
+
+msgid "Set the planned financial limits for each category for this month. Set to 0 or leave blank to remove."
+msgstr "Add meg a havi tervezett keretet kategóriánként. A 0 vagy üres mező eltávolítja a keretet."
+
+msgid "Planned Amount"
+msgstr "Tervezett összeg"
+
+msgid "Save Budget Plan"
+msgstr "Költségvetés mentése"
+
+msgid "Edit Recurring"
+msgstr "Ismétlődő szerkesztése"
+
+msgid "Target Wallet"
+msgstr "Cél pénztárca"
+
+msgid "Rule"
+msgstr "Gyakoriság"
+
+msgid "MONTHLY"
+msgstr "HAVI"
+
+msgid "WEEKLY"
+msgstr "HETI"
+
+msgid "YEARLY"
+msgstr "ÉVES"
+
+msgid "Fixed exact amount every cycle"
+msgstr "Minden ciklusban pontosan azonos összeg"
+
+# --- v9.8.4: Transactions & Splits (finance/transactions.html) ---
+msgid "Record expenses, incomes, transfers, and split multi-category receipts"
+msgstr "Kiadások, bevételek, áttárolások rögzítése és blokkok tételsoros bontása"
+
+msgid "Detailed Transaction"
+msgstr "Részletes tranzakció"
+
+msgid "Quick Entry"
+msgstr "Gyorsrögzítés"
+
+msgid "Expense"
+msgstr "Kiadás"
+
+msgid "Income"
+msgstr "Bevétel"
+
+msgid "Transfer"
+msgstr "Áttárolás"
+
+msgid "Quick Save"
+msgstr "Gyors mentés"
+
+msgid "All Wallets"
+msgstr "Összes pénztárca"
+
+msgid "All Payees"
+msgstr "Összes partner"
+
+msgid "All Types"
+msgstr "Összes típus"
+
+msgid "Date From"
+msgstr "Dátumtól"
+
+msgid "Date To"
+msgstr "Dátumig"
+
+msgid "Date"
+msgstr "Dátum"
+
+msgid "Payee / Source"
+msgstr "Partner / Forrás"
+
+msgid "Target"
+msgstr "Cél"
+
+msgid "Categories / Splits"
+msgstr "Kategóriák / Bontások"
+
+msgid "Quick entry pending review"
+msgstr "Átnézésre váró gyorsrögzítés"
+
+msgid "Pending"
+msgstr "Függő"
+
+msgid "Edit Transaction"
+msgstr "Tranzakció szerkesztése"
+
+msgid "Delete Transaction"
+msgstr "Tranzakció törlése"
+
+msgid "No transactions recorded yet. Use the Quick Entry bar above or click \"Detailed Transaction\"."
+msgstr "Még nincs rögzített tranzakció. Használd a fenti Gyorsrögzítés sávot vagy a \"Részletes tranzakció\" gombot."
+
+msgid "Record Detailed Transaction & Splits"
+msgstr "Részletes tranzakció és felosztások rögzítése"
+
+msgid "Transaction Type"
+msgstr "Tranzakció típusa"
+
+msgid "Total Amount"
+msgstr "Teljes összeg"
+
+msgid "Search source wallet or + add..."
+msgstr "Forrás pénztárca keresése vagy + új..."
+
+msgid "Search target wallet or + add..."
+msgstr "Cél pénztárca keresése vagy + új..."
+
+msgid "Payee / Merchant / Employer"
+msgstr "Partner / Kereskedő / Munkáltató"
+
+msgid "Search payee or + add..."
+msgstr "Partner keresése vagy + új..."
+
+msgid "Transaction Date"
+msgstr "Tranzakció dátuma"
+
+msgid "Description / Memo"
+msgstr "Leírás / Megjegyzés"
+
+msgid "e.g. Weekly grocery shopping"
+msgstr "Pl. Heti nagybevásárlás"
+
+msgid "Category Splits"
+msgstr "Tételsoros felosztás"
+
+msgid "Add Split Line"
+msgstr "Új felosztási sor"
+
+msgid "— Choose Category —"
+msgstr "— Kategória választása —"
+
+msgid "Memo (optional)"
+msgstr "Megjegyzés (opcionális)"
+
+msgid "Save Transaction"
+msgstr "Tranzakció mentése"
+
+#, python-format
+msgid "Transaction #%(id)s"
+msgstr "Tranzakció #%(id)s"
+
+msgid "Search source wallet..."
+msgstr "Forrás pénztárca keresése..."
+
+msgid "Search target wallet..."
+msgstr "Cél pénztárca keresése..."
+
+msgid "Payee / Merchant"
+msgstr "Partner / Kereskedő"
+
+msgid "Add Split"
+msgstr "Új sor"
+
+msgid "Remove Split Line"
+msgstr "Felosztási sor törlése"
+
+# --- v9.8.4: Finance & Attachments Route Flashes ---
+#, python-format
+msgid "Created wallet '%(name)s' (%(currency)s)."
+msgstr "A(z) '%(name)s' (%(currency)s) pénztárca létrehozva."
+
+#, python-format
+msgid "Could not create wallet: %(error)s"
+msgstr "Nem sikerült létrehozni a pénztárcát: %(error)s"
+
+#, python-format
+msgid "Created payee '%(name)s'."
+msgstr "A(z) '%(name)s' partner létrehozva."
+
+#, python-format
+msgid "Could not create payee: %(error)s"
+msgstr "Nem sikerült létrehozni a partnert: %(error)s"
+
+#, python-format
+msgid "Created finance category '%(name)s'."
+msgstr "A(z) '%(name)s' pénzügyi kategória létrehozva."
+
+#, python-format
+msgid "Could not create category: %(error)s"
+msgstr "Nem sikerült létrehozni a kategóriát: %(error)s"
+
+#, python-format
+msgid "Updated budget plan for %(month)s."
+msgstr "A(z) %(month)s havi költségvetési terv frissítve."
+
+#, python-format
+msgid "Could not update budget: %(error)s"
+msgstr "Nem sikerült frissíteni a költségvetést: %(error)s"
+
+#, python-format
+msgid "Successfully cloned budget plan into %(month)s."
+msgstr "A költségvetési terv sikeresen átmásolva ide: %(month)s."
+
+#, python-format
+msgid "Could not clone budget: %(error)s"
+msgstr "Nem sikerült átmásolni a költségvetést: %(error)s"
+
+msgid "Transaction recorded successfully."
+msgstr "Tranzakció sikeresen rögzítve."
+
+#, python-format
+msgid "Could not record transaction: %(error)s"
+msgstr "Nem sikerült rögzíteni a tranzakciót: %(error)s"
+
+msgid "Transaction categorized successfully."
+msgstr "Tranzakció sikeresen kategorizálva."
+
+#, python-format
+msgid "Could not categorize: %(error)s"
+msgstr "Nem sikerült kategorizálni: %(error)s"
+
+msgid "Transaction deleted."
+msgstr "Tranzakció törölve."
+
+#, python-format
+msgid "Created recurring template '%(title)s'."
+msgstr "A(z) '%(title)s' ismétlődő sablon létrehozva."
+
+#, python-format
+msgid "Could not create template: %(error)s"
+msgstr "Nem sikerült létrehozni a sablont: %(error)s"
+
+#, python-format
+msgid "Generated %(count)d recurring transaction(s)."
+msgstr "%(count)d ismétlődő tranzakció legenerálva."
+
+#, python-format
+msgid "Could not generate transactions: %(error)s"
+msgstr "Nem sikerült legenerálni a tranzakciókat: %(error)s"
+
+#, python-format
+msgid "Synced %(count)d inventory category/categories into Finance."
+msgstr "%(count)d készletkategória szinkronizálva a pénzügyekbe."
+
+#, python-format
+msgid "Error syncing categories: %(error)s"
+msgstr "Hiba a kategóriák szinkronizálásakor: %(error)s"
+
+#, python-format
+msgid "Synced %(count)d store(s) into Payees."
+msgstr "%(count)d bolt szinkronizálva a partnerek közé."
+
+#, python-format
+msgid "Error syncing stores: %(error)s"
+msgstr "Hiba a boltok szinkronizálásakor: %(error)s"
+
+#, python-format
+msgid "Updated wallet '%(name)s'."
+msgstr "A(z) '%(name)s' pénztárca frissítve."
+
+#, python-format
+msgid "Could not update wallet: %(error)s"
+msgstr "Nem sikerült frissíteni a pénztárcát: %(error)s"
+
+#, python-format
+msgid "Updated payee '%(name)s'."
+msgstr "A(z) '%(name)s' partner frissítve."
+
+#, python-format
+msgid "Could not update payee: %(error)s"
+msgstr "Nem sikerült frissíteni a partnert: %(error)s"
+
+#, python-format
+msgid "Updated finance category '%(name)s'."
+msgstr "A(z) '%(name)s' pénzügyi kategória frissítve."
+
+#, python-format
+msgid "Could not update category: %(error)s"
+msgstr "Nem sikerült frissíteni a kategóriát: %(error)s"
+
+msgid "Transaction updated successfully."
+msgstr "Tranzakció sikeresen frissítve."
+
+#, python-format
+msgid "Could not update transaction: %(error)s"
+msgstr "Nem sikerült frissíteni a tranzakciót: %(error)s"
+
+#, python-format
+msgid "Updated recurring template '%(title)s'."
+msgstr "A(z) '%(title)s' ismétlődő sablon frissítve."
+
+#, python-format
+msgid "Could not update recurring template: %(error)s"
+msgstr "Nem sikerült frissíteni az ismétlődő sablont: %(error)s"
+
+#, python-format
+msgid "Deleted recurring template '%(title)s'."
+msgstr "A(z) '%(title)s' ismétlődő sablon törölve."
+
+msgid "Quick transaction captured (Pending review)."
+msgstr "Gyors tranzakció rögzítve (Átnézésre vár)."
+
+msgid "Quick transaction captured."
+msgstr "Gyors tranzakció rögzítve."
+
+#, python-format
+msgid "Could not capture quick transaction: %(error)s"
+msgstr "Nem sikerült rögzíteni a gyors tranzakciót: %(error)s"
+
+#, python-format
+msgid "Attachment '%(name)s' uploaded."
+msgstr "A(z) '%(name)s' csatolmány feltöltve."
+
+#, python-format
+msgid "Upload failed: %(error)s"
+msgstr "Feltöltési hiba: %(error)s"
+
+#, python-format
+msgid "Attachment renamed to '%(name)s'."
+msgstr "Csatolmány átnevezve erre: '%(name)s'."
+
+msgid "Attachment deleted."
+msgstr "Csatolmány törölve."

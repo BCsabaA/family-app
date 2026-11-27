@@ -6,6 +6,13 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [9.8.4] - 2026-11-26
+### Added & Fixed
+- Localized the Family Finance module (`finance/index.html`, `finance/transactions.html`, `app/blueprints/finance/routes.py`) and attachment route flashes (`app/blueprints/attachments/routes.py`) for English (`en`) and Hungarian (`hu`).
+- Cleaned up mixed Hungarian parentheticals in Finance dropdowns and modals into pure English source strings with full Hungarian translations.
+- Fixed Edit Recurring Template modals in `finance/index.html` being placed outside `{% endblock %}`, fixed the `btn-sm.btn-success` class typo on the wallet edit save button, added the missing `Actions` column header to the recurring templates table, and passed default `today` date to `transactions.html`.
+- Added bilingual Finance integration test suite (`tests/test_v984_i18n_finance.py`).
+
 ## [9.8.3] - 2026-11-26
 ### Added & Improved
 - Localized the entire Shopping & Prices module (`shopping/lists.html`, `shopping/stores.html`, `shopping/catalog.html`, `app/blueprints/shopping/routes.py`) for English (`en`) and Hungarian (`hu`).

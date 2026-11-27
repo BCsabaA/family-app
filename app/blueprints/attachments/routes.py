@@ -1,6 +1,7 @@
 """Routes for uploading, viewing, downloading, renaming, and deleting attachments (v7.8.0)."""
 from flask import abort, flash, redirect, request, send_file, url_for
 from flask_login import current_user, login_required
+from flask_babel import gettext as _
 from app.blueprints.attachments import attachments_bp
 from app.extensions import db
 from app.models.attachment import Attachment
@@ -37,9 +38,9 @@ def upload():
             display_name=display_name,
             uploaded_by_id=current_user.id,
         )
-        flash(f"Attachment '{att.display_name}' uploaded.", "success")
+        flash(_("Attachment '%(name)s' uploaded.", name=att.display_name), "success")
     except AttachmentServiceError as exc:
-        flash(f"Upload failed: {exc}", "danger")
+        flash(_("Upload failed: %(error)s", error=exc), "danger")
 
     return _redirect_back()
 
@@ -91,9 +92,9 @@ def rename(attachment_id: int):
     new_name = request.form.get("display_name", "").strip()
     try:
         att = rename_attachment(attachment_id, new_name)
-        flash(f"Attachment renamed to '{att.display_name}'.", "success")
+        flash(_("Attachment renamed to '%(name)s'.", name=att.display_name), "success")
     except AttachmentServiceError as exc:
-        flash(str(exc), "danger")
+        flash(_(str(exc)), "danger")
 
     return _redirect_back()
 
@@ -104,8 +105,8 @@ def delete(attachment_id: int):
     """Delete an attachment from disk and DB."""
     try:
         delete_attachment(attachment_id)
-        flash("Attachment deleted.", "info")
+        flash(_("Attachment deleted."), "info")
     except AttachmentServiceError as exc:
-        flash(str(exc), "danger")
+        flash(_(str(exc), "danger"))
 
     return _redirect_back()
