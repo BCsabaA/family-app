@@ -1,18 +1,18 @@
 {% extends "base.html" %}
-{% block title %}Units of Measure Master Data — family-app{% endblock %}
+{% block title %}{{ _('Units of Measure Master Data') }} — family-app{% endblock %}
 
 {% block content %}
 <div class="container py-4">
     <div class="glass-panel rounded-4 p-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
         <div class="d-flex align-items-center gap-3">
-            <a href="{{ url_for('master_data.index') }}" class="btn btn-sm btn-outline-light"><i class="bi bi-arrow-left"></i> Hub</a>
+            <a href="{{ url_for('master_data.index') }}" class="btn btn-sm btn-outline-light"><i class="bi bi-arrow-left"></i> {{ _('Hub') }}</a>
             <div>
-                <h1 class="h4 fw-bold mb-0"><i class="bi bi-rulers text-warning me-2"></i>Units of Measure Master Data</h1>
-                <p class="small opacity-75 mb-0">Filter, edit, or deactivate measurement units (pcs, kg, l, pack)</p>
+                <h1 class="h4 fw-bold mb-0"><i class="bi bi-rulers text-warning me-2"></i>{{ _('Units of Measure Master Data') }}</h1>
+                <p class="small opacity-75 mb-0">{{ _('Filter, edit, or deactivate measurement units (pcs, kg, l, pack)') }}</p>
             </div>
         </div>
         <button type="button" class="btn btn-warning text-dark fw-bold px-3" data-bs-toggle="modal" data-bs-target="#addUnitModal">
-            <i class="bi bi-plus-lg me-1"></i> Add Unit of Measure
+            <i class="bi bi-plus-lg me-1"></i> {{ _('Add Unit of Measure') }}
         </button>
     </div>
 
@@ -20,46 +20,46 @@
     <div class="glass-panel rounded-4 p-3 mb-4">
         <form method="GET" action="{{ url_for('master_data.units_list') }}" class="row g-2 align-items-end">
             <div class="col-md-3">
-                <label class="form-label small mb-1 opacity-75">Code / Name</label>
-                <input type="text" class="form-control form-control-sm" name="q" value="{{ request.args.get('q', '') }}" placeholder="Search unit...">
+                <label class="form-label small mb-1 opacity-75">{{ _('Code / Name') }}</label>
+                <input type="text" class="form-control form-control-sm" name="q" value="{{ request.args.get('q', '') }}" placeholder="{{ _('Search unit...') }}">
             </div>
             <div class="col-md-2">
-                <label class="form-label small mb-1 opacity-75">Allow Decimals?</label>
+                <label class="form-label small mb-1 opacity-75">{{ _('Allow Decimals?') }}</label>
                 <select class="form-select form-select-sm" name="allow_decimals">
-                    <option value="all">All</option>
-                    <option value="yes" {% if request.args.get('allow_decimals') == 'yes' %}selected{% endif %}>Yes</option>
-                    <option value="no" {% if request.args.get('allow_decimals') == 'no' %}selected{% endif %}>No (Integers)</option>
+                    <option value="all">{{ _('All') }}</option>
+                    <option value="yes" {% if request.args.get('allow_decimals') == 'yes' %}selected{% endif %}>{{ _('Yes') }}</option>
+                    <option value="no" {% if request.args.get('allow_decimals') == 'no' %}selected{% endif %}>{{ _('No (Integers)') }}</option>
                 </select>
             </div>
             <div class="col-md-2">
-                <label class="form-label small mb-1 opacity-75">Status</label>
+                <label class="form-label small mb-1 opacity-75">{{ _('Status') }}</label>
                 <select class="form-select form-select-sm" name="status">
-                    <option value="all" {% if request.args.get('status', 'all') == 'all' %}selected{% endif %}>All</option>
-                    <option value="active" {% if request.args.get('status') == 'active' %}selected{% endif %}>Active Only</option>
-                    <option value="inactive" {% if request.args.get('status') == 'inactive' %}selected{% endif %}>Inactive Only</option>
+                    <option value="all" {% if request.args.get('status', 'all') == 'all' %}selected{% endif %}>{{ _('All') }}</option>
+                    <option value="active" {% if request.args.get('status') == 'active' %}selected{% endif %}>{{ _('Active Only') }}</option>
+                    <option value="inactive" {% if request.args.get('status') == 'inactive' %}selected{% endif %}>{{ _('Inactive Only') }}</option>
                 </select>
             </div>
             <div class="col-md-5">
-                <label class="form-label small mb-1 opacity-75">Created By</label>
+                <label class="form-label small mb-1 opacity-75">{{ _('Created By') }}</label>
                 <select class="form-select form-select-sm" name="created_by_id">
-                    <option value="">Any Creator</option>
-                    <option value="system" {% if request.args.get('created_by_id') == 'system' %}selected{% endif %}>System / Seeded</option>
+                    <option value="">{{ _('Any Creator') }}</option>
+                    <option value="system" {% if request.args.get('created_by_id') == 'system' %}selected{% endif %}>{{ _('System / Seeded') }}</option>
                     {% for u in users %}
                     <option value="{{ u.id }}" {% if request.args.get('created_by_id') == (u.id ~ '') %}selected{% endif %}>{{ u.display_name }}</option>
                     {% endfor %}
                 </select>
             </div>
             <div class="col-md-4">
-                <label class="form-label small mb-1 opacity-75">Created From</label>
+                <label class="form-label small mb-1 opacity-75">{{ _('Created From') }}</label>
                 <input type="date" class="form-control form-control-sm" name="created_from" value="{{ request.args.get('created_from', '') }}">
             </div>
             <div class="col-md-4">
-                <label class="form-label small mb-1 opacity-75">Created To</label>
+                <label class="form-label small mb-1 opacity-75">{{ _('Created To') }}</label>
                 <input type="date" class="form-control form-control-sm" name="created_to" value="{{ request.args.get('created_to', '') }}">
             </div>
             <div class="col-md-4 d-flex gap-2">
-                <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold flex-grow-1"><i class="bi bi-funnel-fill me-1"></i>Filter</button>
-                <a href="{{ url_for('master_data.units_list') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+                <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold flex-grow-1"><i class="bi bi-funnel-fill me-1"></i>{{ _('Filter') }}</button>
+                <a href="{{ url_for('master_data.units_list') }}" class="btn btn-sm btn-outline-secondary">{{ _('Reset') }}</a>
             </div>
         </form>
     </div>
@@ -70,13 +70,13 @@
             <table class="table table-dark table-hover align-middle mb-0">
                 <thead>
                     <tr class="small text-uppercase opacity-75">
-                        <th>Code</th>
-                        <th>Name</th>
-                        <th>Allow Decimals</th>
-                        <th>Created By</th>
-                        <th>Created At</th>
-                        <th>Status</th>
-                        <th class="text-end">Actions</th>
+                        <th>{{ _('Code') }}</th>
+                        <th>{{ _('Name') }}</th>
+                        <th>{{ _('Allow Decimals') }}</th>
+                        <th>{{ _('Created By') }}</th>
+                        <th>{{ _('Created At') }}</th>
+                        <th>{{ _('Status') }}</th>
+                        <th class="text-end">{{ _('Actions') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -85,12 +85,12 @@
                         <td><code>{{ u.code }}</code></td>
                         <td class="fw-bold">{{ u.name }}</td>
                         <td>
-                            {% if u.allow_decimals %}<span class="badge bg-info text-dark">Yes (0.01)</span>{% else %}<span class="badge bg-secondary">No (1)</span>{% endif %}
+                            {% if u.allow_decimals %}<span class="badge bg-info text-dark">{{ _('Yes (0.01)') }}</span>{% else %}<span class="badge bg-secondary">{{ _('No (1)') }}</span>{% endif %}
                         </td>
-                        <td class="small">{{ u.created_by.display_name if u.created_by else 'System' }}</td>
+                        <td class="small">{{ u.created_by.display_name if u.created_by else _('System') }}</td>
                         <td class="small">{{ u.created_at.strftime('%Y-%m-%d %H:%M') if u.created_at else '—' }}</td>
                         <td>
-                            {% if u.is_active %}<span class="badge bg-success">Active</span>{% else %}<span class="badge bg-danger">Inactive</span>{% endif %}
+                            {% if u.is_active %}<span class="badge bg-success">{{ _('Active') }}</span>{% else %}<span class="badge bg-danger">{{ _('Inactive') }}</span>{% endif %}
                         </td>
                         <td class="text-end">
                             <div class="d-inline-flex gap-1">
@@ -108,7 +108,7 @@
                         </td>
                     </tr>
                     {% else %}
-                    <tr><td colspan="7" class="text-center py-4 opacity-75">No units match the current filters.</td></tr>
+                    <tr><td colspan="7" class="text-center py-4 opacity-75">{{ _('No units match the current filters.') }}</td></tr>
                     {% endfor %}
                 </tbody>
             </table>
@@ -124,28 +124,28 @@
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="next" value="{{ request.full_path }}">
                 <div class="modal-header border-secondary">
-                    <h5 class="modal-title">Add Unit of Measure</h5>
+                    <h5 class="modal-title">{{ _('Add Unit of Measure') }}</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <div class="row g-2 mb-3">
                         <div class="col-4">
-                            <label class="form-label small">Code</label>
+                            <label class="form-label small">{{ _('Code') }}</label>
                             <input type="text" class="form-control" name="code" required maxlength="16" placeholder="kg">
                         </div>
                         <div class="col-8">
-                            <label class="form-label small">Name</label>
-                            <input type="text" class="form-control" name="name" required maxlength="64" placeholder="Kilogram">
+                            <label class="form-label small">{{ _('Name') }}</label>
+                            <input type="text" class="form-control" name="name" required maxlength="64" placeholder="{{ _('e.g. Kilogram') }}">
                         </div>
                     </div>
                     <div class="form-check form-switch">
                         <input class="form-check-input" type="checkbox" name="allow_decimals" value="1" id="addUnitDecSwitch">
-                        <label class="form-check-label small" for="addUnitDecSwitch">Allow fractional quantities (e.g. 0.5 kg)</label>
+                        <label class="form-check-label small" for="addUnitDecSwitch">{{ _('Allow fractional quantities (e.g. 0.5 kg)') }}</label>
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold">Create Unit</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold">{{ _('Create Unit') }}</button>
                 </div>
             </form>
         </div>
@@ -162,28 +162,28 @@
                 <input type="hidden" name="unit_id" value="{{ u.id }}">
                 <input type="hidden" name="next" value="{{ request.full_path }}">
                 <div class="modal-header border-secondary">
-                    <h5 class="modal-title">Edit Unit: {{ u.code }}</h5>
+                    <h5 class="modal-title">{{ _('Edit Unit') }}: {{ u.code }}</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <div class="row g-2 mb-3">
                         <div class="col-4">
-                            <label class="form-label small">Code</label>
+                            <label class="form-label small">{{ _('Code') }}</label>
                             <input type="text" class="form-control" name="code" value="{{ u.code }}" required maxlength="16">
                         </div>
                         <div class="col-8">
-                            <label class="form-label small">Name</label>
+                            <label class="form-label small">{{ _('Name') }}</label>
                             <input type="text" class="form-control" name="name" value="{{ u.name }}" required maxlength="64">
                         </div>
                     </div>
                     <div class="form-check form-switch">
                         <input class="form-check-input" type="checkbox" name="allow_decimals" value="1" id="editUnitDecSwitch-{{ u.id }}" {% if u.allow_decimals %}checked{% endif %}>
-                        <label class="form-check-label small" for="editUnitDecSwitch-{{ u.id }}">Allow fractional quantities</label>
+                        <label class="form-check-label small" for="editUnitDecSwitch-{{ u.id }}">{{ _('Allow fractional quantities') }}</label>
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold">Save Changes</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold">{{ _('Save Changes') }}</button>
                 </div>
             </form>
         </div>

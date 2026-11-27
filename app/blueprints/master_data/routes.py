@@ -4,6 +4,7 @@ from __future__ import annotations
 from datetime import datetime, time, timezone
 from decimal import Decimal
 from flask import flash, redirect, render_template, request, url_for, jsonify
+from flask_babel import gettext as _
 from flask_login import current_user, login_required
 from sqlalchemy import func
 from app.blueprints.desktop.routes import POPULAR_ICONS
@@ -214,7 +215,7 @@ def save_payee():
     default_category_id = request.form.get("default_category_id", type=int) or None
 
     if not name:
-        flash("Payee name is required.", "danger")
+        flash(_("Payee name is required."), "danger")
         return _redirect_back("master_data.payees_list")
 
     if category_type not in PAYEE_TYPES:
@@ -224,19 +225,19 @@ def save_payee():
         db.select(Payee).filter(func.lower(Payee.name) == name.lower())
     )
     if duplicate and duplicate.id != payee_id:
-        flash(f"Payee '{name}' already exists.", "danger")
+        flash(_("Payee '%(name)s' already exists.", name=name), "danger")
         return _redirect_back("master_data.payees_list")
 
     if payee_id:
         payee = db.session.get(Payee, payee_id)
         if not payee:
-            flash("Payee not found.", "danger")
+            flash(_("Payee not found."), "danger")
             return _redirect_back("master_data.payees_list")
         payee.name = name[:120]
         payee.category_type = category_type
         payee.store_id = store_id
         payee.default_category_id = default_category_id
-        flash(f"Payee '{payee.name}' updated.", "success")
+        flash(_("Payee '%(name)s' updated.", name=payee.name), "success")
     else:
         payee = Payee(
             name=name[:120],
@@ -247,7 +248,7 @@ def save_payee():
             created_by_id=current_user.id,
         )
         db.session.add(payee)
-        flash(f"Payee '{payee.name}' created.", "success")
+        flash(_("Payee '%(name)s' created.", name=payee.name), "success")
 
     db.session.commit()
     return _redirect_back("master_data.payees_list")
@@ -259,13 +260,12 @@ def toggle_payee(payee_id: int):
     """Activate or deactivate a Payee without deleting historical references."""
     payee = db.session.get(Payee, payee_id)
     if not payee:
-        flash("Payee not found.", "danger")
+        flash(_("Payee not found."), "danger")
         return _redirect_back("master_data.payees_list")
 
     payee.is_active = not payee.is_active
     db.session.commit()
-    state = "activated" if payee.is_active else "deactivated"
-    flash(f"Payee '{payee.name}' {state}.", "info")
+    flash(_("Payee '%(name)s' activated.", name=payee.name) if payee.is_active else _("Payee '%(name)s' deactivated.", name=payee.name), "info")
     return _redirect_back("master_data.payees_list")
 
 
@@ -322,7 +322,7 @@ def save_wallet():
     is_budget_included = request.form.get("is_budget_included") == "1"
 
     if not name:
-        flash("Wallet name is required.", "danger")
+        flash(_("Wallet name is required."), "danger")
         return _redirect_back("master_data.wallets_list")
 
     try:
@@ -333,7 +333,7 @@ def save_wallet():
     if wallet_id:
         wallet = db.session.get(Wallet, wallet_id)
         if not wallet:
-            flash("Wallet not found.", "danger")
+            flash(_("Wallet not found."), "danger")
             return _redirect_back("master_data.wallets_list")
         wallet.name = name[:100]
         wallet.owner_id = owner_id
@@ -342,7 +342,7 @@ def save_wallet():
         wallet.color_code = color_code
         wallet.icon_class = icon_class
         wallet.is_budget_included = is_budget_included
-        flash(f"Wallet '{wallet.name}' updated.", "success")
+        flash(_("Wallet '%(name)s' updated.", name=wallet.name), "success")
     else:
         wallet = Wallet(
             name=name[:100],
@@ -356,7 +356,7 @@ def save_wallet():
             created_by_id=current_user.id,
         )
         db.session.add(wallet)
-        flash(f"Wallet '{wallet.name}' created.", "success")
+        flash(_("Wallet '%(name)s' created.", name=wallet.name), "success")
 
     db.session.commit()
     return _redirect_back("master_data.wallets_list")
@@ -368,13 +368,12 @@ def toggle_wallet(wallet_id: int):
     """Activate or deactivate a Wallet."""
     wallet = db.session.get(Wallet, wallet_id)
     if not wallet:
-        flash("Wallet not found.", "danger")
+        flash(_("Wallet not found."), "danger")
         return _redirect_back("master_data.wallets_list")
 
     wallet.is_active = not wallet.is_active
     db.session.commit()
-    state = "activated" if wallet.is_active else "deactivated"
-    flash(f"Wallet '{wallet.name}' {state}.", "info")
+    flash(_("Wallet '%(name)s' activated.", name=wallet.name) if wallet.is_active else _("Wallet '%(name)s' deactivated.", name=wallet.name), "info")
     return _redirect_back("master_data.wallets_list")
 
 
@@ -434,7 +433,7 @@ def save_finance_category():
     sort_order = request.form.get("sort_order", type=int) or 100
 
     if not name:
-        flash("Category name is required.", "danger")
+        flash(_("Category name is required."), "danger")
         return _redirect_back("master_data.finance_categories_list")
 
     if cat_type not in FINANCE_CATEGORY_TYPES:
@@ -444,13 +443,13 @@ def save_finance_category():
         db.select(FinanceCategory).filter(func.lower(FinanceCategory.name) == name.lower())
     )
     if duplicate and duplicate.id != category_id:
-        flash(f"Finance Category '{name}' already exists.", "danger")
+        flash(_("Finance Category '%(name)s' already exists.", name=name), "danger")
         return _redirect_back("master_data.finance_categories_list")
 
     if category_id:
         cat = db.session.get(FinanceCategory, category_id)
         if not cat:
-            flash("Finance Category not found.", "danger")
+            flash(_("Finance Category not found."), "danger")
             return _redirect_back("master_data.finance_categories_list")
         cat.name = name[:100]
         cat.type = cat_type
@@ -458,7 +457,7 @@ def save_finance_category():
         cat.color_code = color_code
         cat.icon_class = icon_class
         cat.sort_order = sort_order
-        flash(f"Finance Category '{cat.name}' updated.", "success")
+        flash(_("Finance Category '%(name)s' updated.", name=cat.name), "success")
     else:
         cat = FinanceCategory(
             name=name[:100],
@@ -471,7 +470,7 @@ def save_finance_category():
             created_by_id=current_user.id,
         )
         db.session.add(cat)
-        flash(f"Finance Category '{cat.name}' created.", "success")
+        flash(_("Finance Category '%(name)s' created.", name=cat.name), "success")
 
     db.session.commit()
     return _redirect_back("master_data.finance_categories_list")
@@ -483,13 +482,12 @@ def toggle_finance_category(category_id: int):
     """Activate or deactivate a FinanceCategory."""
     cat = db.session.get(FinanceCategory, category_id)
     if not cat:
-        flash("Finance Category not found.", "danger")
+        flash(_("Finance Category not found."), "danger")
         return _redirect_back("master_data.finance_categories_list")
 
     cat.is_active = not cat.is_active
     db.session.commit()
-    state = "activated" if cat.is_active else "deactivated"
-    flash(f"Finance Category '{cat.name}' {state}.", "info")
+    flash(_("Finance Category '%(name)s' activated.", name=cat.name) if cat.is_active else _("Finance Category '%(name)s' deactivated.", name=cat.name), "info")
     return _redirect_back("master_data.finance_categories_list")
 
 # =====================================================================
@@ -570,7 +568,7 @@ def save_item():
     track_expiration = (request.form.get("track_expiration") == "1") and is_stocked
 
     if not name or not unit_id:
-        flash("Item name and unit of measure are required.", "danger")
+        flash(_("Item name and unit of measure are required."), "danger")
         return _redirect_back("master_data.items_list")
 
     try:
@@ -583,13 +581,13 @@ def save_item():
             db.select(InventoryItem).filter(func.lower(InventoryItem.sku) == sku.lower())
         )
         if dup_sku and dup_sku.id != item_id:
-            flash(f"SKU '{sku}' is already assigned to another item.", "danger")
+            flash(_("SKU '%(sku)s' is already assigned to another item.", sku=sku), "danger")
             return _redirect_back("master_data.items_list")
 
     if item_id:
         item = db.session.get(InventoryItem, item_id)
         if not item:
-            flash("Catalog item not found.", "danger")
+            flash(_("Catalog item not found."), "danger")
             return _redirect_back("master_data.items_list")
         item.name = name[:150]
         item.sku = sku[:64] if sku else None
@@ -600,7 +598,7 @@ def save_item():
         item.notes = notes[:500] if notes else None
         item.is_stocked = is_stocked
         item.track_expiration = track_expiration
-        flash(f"Item '{item.name}' updated.", "success")
+        flash(_("Item '%(name)s' updated.", name=item.name), "success")
     else:
         item = InventoryItem(
             name=name[:150],
@@ -616,7 +614,7 @@ def save_item():
             created_by_id=current_user.id,
         )
         db.session.add(item)
-        flash(f"Item '{item.name}' created.", "success")
+        flash(_("Item '%(name)s' created.", name=item.name), "success")
 
     db.session.commit()
 
@@ -632,7 +630,7 @@ def save_item():
                 uploaded_by_id=current_user.id,
             )
         except AttachmentServiceError as att_exc:
-            flash(f"Photo upload failed: {att_exc}", "warning")
+            flash(_("Photo upload failed: %(error)s", error=att_exc), "warning")
 
     return _redirect_back("master_data.items_list")
 
@@ -644,13 +642,12 @@ def toggle_item(item_id: int):
     """Activate or deactivate a Catalog Item."""
     item = db.session.get(InventoryItem, item_id)
     if not item:
-        flash("Catalog item not found.", "danger")
+        flash(_("Catalog item not found."), "danger")
         return _redirect_back("master_data.items_list")
 
     item.is_active = not item.is_active
     db.session.commit()
-    state = "activated" if item.is_active else "deactivated"
-    flash(f"Item '{item.name}' {state}.", "info")
+    flash(_("Item '%(name)s' activated.", name=item.name) if item.is_active else _("Item '%(name)s' deactivated.", name=item.name), "info")
     return _redirect_back("master_data.items_list")
 
 
@@ -695,25 +692,25 @@ def save_inventory_category():
     sync_finance = request.form.get("sync_finance") == "1"
 
     if not name:
-        flash("Inventory category name is required.", "danger")
+        flash(_("Inventory category name is required."), "danger")
         return _redirect_back("master_data.inventory_categories_list")
 
     dup = db.session.scalar(
         db.select(InventoryCategory).filter(func.lower(InventoryCategory.name) == name.lower())
     )
     if dup and dup.id != category_id:
-        flash(f"Inventory Category '{name}' already exists.", "danger")
+        flash(_("Inventory Category '%(name)s' already exists.", name=name), "danger")
         return _redirect_back("master_data.inventory_categories_list")
 
     if category_id:
         cat = db.session.get(InventoryCategory, category_id)
         if not cat:
-            flash("Inventory Category not found.", "danger")
+            flash(_("Inventory Category not found."), "danger")
             return _redirect_back("master_data.inventory_categories_list")
         cat.name = name[:100]
         cat.color_code = color_code
         cat.sort_order = sort_order
-        flash(f"Inventory Category '{cat.name}' updated.", "success")
+        flash(_("Inventory Category '%(name)s' updated.", name=cat.name), "success")
     else:
         cat = InventoryCategory(
             name=name[:100],
@@ -740,7 +737,7 @@ def save_inventory_category():
                         created_by_id=current_user.id,
                     )
                 )
-        flash(f"Inventory Category '{cat.name}' created.", "success")
+        flash(_("Inventory Category '%(name)s' created.", name=cat.name), "success")
 
     db.session.commit()
     return _redirect_back("master_data.inventory_categories_list")
@@ -752,13 +749,12 @@ def toggle_inventory_category(category_id: int):
     """Activate or deactivate an InventoryCategory."""
     cat = db.session.get(InventoryCategory, category_id)
     if not cat:
-        flash("Inventory Category not found.", "danger")
+        flash(_("Inventory Category not found."), "danger")
         return _redirect_back("master_data.inventory_categories_list")
 
     cat.is_active = not cat.is_active
     db.session.commit()
-    state = "activated" if cat.is_active else "deactivated"
-    flash(f"Inventory Category '{cat.name}' {state}.", "info")
+    flash(_("Inventory Category '%(name)s' activated.", name=cat.name) if cat.is_active else _("Inventory Category '%(name)s' deactivated.", name=cat.name), "info")
     return _redirect_back("master_data.inventory_categories_list")
 
 
@@ -812,7 +808,7 @@ def save_location():
     sort_order = request.form.get("sort_order", type=int) or 100
 
     if not code or not name:
-        flash("Location code and name are required.", "danger")
+        flash(_("Location code and name are required."), "danger")
         return _redirect_back("master_data.locations_list")
 
     dup = db.session.scalar(
@@ -824,20 +820,20 @@ def save_location():
         )
     )
     if dup and dup.id != location_id:
-        flash(f"Location code '{code}' or name '{name}' already exists.", "danger")
+        flash(_("Location code '%(code)s' or name '%(name)s' already exists.", code=code, name=name), "danger")
         return _redirect_back("master_data.locations_list")
 
     if location_id:
         loc = db.session.get(InventoryLocation, location_id)
         if not loc:
-            flash("Location not found.", "danger")
+            flash(_("Location not found."), "danger")
             return _redirect_back("master_data.locations_list")
         loc.code = code[:32]
         loc.name = name[:100]
         loc.description = description[:255] if description else None
         loc.icon_class = icon_class
         loc.sort_order = sort_order
-        flash(f"Location '{loc.name}' updated.", "success")
+        flash(_("Location '%(name)s' updated.", name=loc.name), "success")
     else:
         loc = InventoryLocation(
             code=code[:32],
@@ -849,7 +845,7 @@ def save_location():
             created_by_id=current_user.id,
         )
         db.session.add(loc)
-        flash(f"Location '{loc.name}' created.", "success")
+        flash(_("Location '%(name)s' created.", name=loc.name), "success")
 
     db.session.commit()
     return _redirect_back("master_data.locations_list")
@@ -861,13 +857,12 @@ def toggle_location(location_id: int):
     """Activate or deactivate a Storage Location."""
     loc = db.session.get(InventoryLocation, location_id)
     if not loc:
-        flash("Location not found.", "danger")
+        flash(_("Location not found."), "danger")
         return _redirect_back("master_data.locations_list")
 
     loc.is_active = not loc.is_active
     db.session.commit()
-    state = "activated" if loc.is_active else "deactivated"
-    flash(f"Location '{loc.name}' {state}.", "info")
+    flash(_("Location '%(name)s' activated.", name=loc.name) if loc.is_active else _("Location '%(name)s' deactivated.", name=loc.name), "info")
     return _redirect_back("master_data.locations_list")
 
 
@@ -927,7 +922,7 @@ def save_bin():
     sort_order = request.form.get("sort_order", type=int) or 100
 
     if not location_id or not name:
-        flash("Storage location and bin name are required.", "danger")
+        flash(_("Storage location and bin name are required."), "danger")
         return _redirect_back("master_data.bins_list")
 
     dup = db.session.scalar(
@@ -937,19 +932,19 @@ def save_bin():
         )
     )
     if dup and dup.id != bin_id:
-        flash(f"Bin '{name}' already exists in the selected location.", "danger")
+        flash(_("Bin '%(name)s' already exists in the selected location.", name=name), "danger")
         return _redirect_back("master_data.bins_list")
 
     if bin_id:
         b = db.session.get(InventoryBin, bin_id)
         if not b:
-            flash("Storage bin not found.", "danger")
+            flash(_("Storage bin not found."), "danger")
             return _redirect_back("master_data.bins_list")
         b.location_id = location_id
         b.name = name[:100]
         b.description = description[:255] if description else None
         b.sort_order = sort_order
-        flash(f"Bin '{b.name}' updated.", "success")
+        flash(_("Bin '%(name)s' updated.", name=b.name), "success")
     else:
         b = InventoryBin(
             location_id=location_id,
@@ -960,7 +955,7 @@ def save_bin():
             created_by_id=current_user.id,
         )
         db.session.add(b)
-        flash(f"Bin '{b.name}' created.", "success")
+        flash(_("Bin '%(name)s' created.", name=b.name), "success")
 
     db.session.commit()
     return _redirect_back("master_data.bins_list")
@@ -972,13 +967,12 @@ def toggle_bin(bin_id: int):
     """Activate or deactivate a Storage Bin."""
     b = db.session.get(InventoryBin, bin_id)
     if not b:
-        flash("Storage bin not found.", "danger")
+        flash(_("Storage bin not found."), "danger")
         return _redirect_back("master_data.bins_list")
 
     b.is_active = not b.is_active
     db.session.commit()
-    state = "activated" if b.is_active else "deactivated"
-    flash(f"Bin '{b.name}' {state}.", "info")
+    flash(_("Bin '%(name)s' activated.", name=b.name) if b.is_active else _("Bin '%(name)s' deactivated.", name=b.name), "info")
     return _redirect_back("master_data.bins_list")
 
 
@@ -1029,25 +1023,25 @@ def save_unit():
     allow_decimals = request.form.get("allow_decimals") == "1"
 
     if not code or not name:
-        flash("Unit code and name are required.", "danger")
+        flash(_("Unit code and name are required."), "danger")
         return _redirect_back("master_data.units_list")
 
     dup = db.session.scalar(
         db.select(InventoryUnit).filter(func.lower(InventoryUnit.code) == code.lower())
     )
     if dup and dup.id != unit_id:
-        flash(f"Unit code '{code}' already exists.", "danger")
+        flash(_("Unit code '%(code)s' already exists.", code=code), "danger")
         return _redirect_back("master_data.units_list")
 
     if unit_id:
         unit = db.session.get(InventoryUnit, unit_id)
         if not unit:
-            flash("Unit of measure not found.", "danger")
+            flash(_("Unit of measure not found."), "danger")
             return _redirect_back("master_data.units_list")
         unit.code = code[:16]
         unit.name = name[:64]
         unit.allow_decimals = allow_decimals
-        flash(f"Unit '{unit.code}' updated.", "success")
+        flash(_("Unit '%(code)s' updated.", code=unit.code), "success")
     else:
         unit = InventoryUnit(
             code=code[:16],
@@ -1057,7 +1051,7 @@ def save_unit():
             created_by_id=current_user.id,
         )
         db.session.add(unit)
-        flash(f"Unit '{unit.code}' created.", "success")
+        flash(_("Unit '%(code)s' created.", code=unit.code), "success")
 
     db.session.commit()
     return _redirect_back("master_data.units_list")
@@ -1069,13 +1063,12 @@ def toggle_unit(unit_id: int):
     """Activate or deactivate a Unit of Measure."""
     unit = db.session.get(InventoryUnit, unit_id)
     if not unit:
-        flash("Unit of measure not found.", "danger")
+        flash(_("Unit of measure not found."), "danger")
         return _redirect_back("master_data.units_list")
 
     unit.is_active = not unit.is_active
     db.session.commit()
-    state = "activated" if unit.is_active else "deactivated"
-    flash(f"Unit '{unit.code}' {state}.", "info")
+    flash(_("Unit '%(code)s' activated.", code=unit.code) if unit.is_active else _("Unit '%(code)s' deactivated.", code=unit.code), "info")
     return _redirect_back("master_data.units_list")
 
 # =====================================================================
@@ -1144,20 +1137,20 @@ def save_store():
     inline_tags = request.form.get("inline_tags", "").strip()
 
     if not code or not name:
-        flash("Store code and name are required.", "danger")
+        flash(_("Store code and name are required."), "danger")
         return _redirect_back("master_data.stores_list")
 
     dup = db.session.scalar(
         db.select(Store).filter(func.lower(Store.code) == code.lower())
     )
     if dup and dup.id != store_id:
-        flash(f"Store code '{code}' already exists.", "danger")
+        flash(_("Store code '%(code)s' already exists.", code=code), "danger")
         return _redirect_back("master_data.stores_list")
 
     if store_id:
         store = db.session.get(Store, store_id)
         if not store:
-            flash("Store not found.", "danger")
+            flash(_("Store not found."), "danger")
             return _redirect_back("master_data.stores_list")
         store.code = code[:32]
         store.name = name[:120]
@@ -1167,7 +1160,7 @@ def save_store():
         store.color_code = color_code
         store.icon_class = icon_class
         store.tags = resolve_tags(tag_ids=tag_ids, inline_tag_names=inline_tags)
-        flash(f"Store '{store.name}' updated.", "success")
+        flash(_("Store '%(name)s' updated.", name=store.name), "success")
     else:
         store = Store(
             code=code[:32],
@@ -1183,7 +1176,7 @@ def save_store():
         store.tags = resolve_tags(tag_ids=tag_ids, inline_tag_names=inline_tags)
         db.session.add(store)
         db.session.flush()
-        flash(f"Store '{store.name}' created.", "success")
+        flash(_("Store '%(name)s' created.", name=store.name), "success")
 
     # Sync linked Payee record for seamless Finance integration
     linked_payee = db.session.scalar(db.select(Payee).filter_by(store_id=store.id))
@@ -1214,13 +1207,12 @@ def toggle_store(store_id: int):
     """Activate or deactivate a Store."""
     store = db.session.get(Store, store_id)
     if not store:
-        flash("Store not found.", "danger")
+        flash(_("Store not found."), "danger")
         return _redirect_back("master_data.stores_list")
 
     store.is_active = not store.is_active
     db.session.commit()
-    state = "activated" if store.is_active else "deactivated"
-    flash(f"Store '{store.name}' {state}.", "info")
+    flash(_("Store '%(name)s' activated.", name=store.name) if store.is_active else _("Store '%(name)s' deactivated.", name=store.name), "info")
     return _redirect_back("master_data.stores_list")
 
 
@@ -1273,21 +1265,21 @@ def save_country():
     flag_emoji = request.form.get("flag_emoji", "").strip() or None
 
     if not code or len(code) != 2 or not name:
-        flash("2-letter ISO country code and country name are required.", "danger")
+        flash(_("2-letter ISO country code and country name are required."), "danger")
         return _redirect_back("master_data.countries_list")
 
     if original_code:
         country = db.session.get(Country, original_code)
         if not country:
-            flash("Country not found.", "danger")
+            flash(_("Country not found."), "danger")
             return _redirect_back("master_data.countries_list")
         country.name = name[:100]
         country.default_currency_code = default_currency_code
         country.flag_emoji = flag_emoji[:16] if flag_emoji else None
-        flash(f"Country '{country.name}' ({country.code}) updated.", "success")
+        flash(_("Country '%(name)s' (%(code)s) updated.", name=country.name, code=country.code), "success")
     else:
         if db.session.get(Country, code):
-            flash(f"Country code '{code}' already exists.", "danger")
+            flash(_("Country code '%(code)s' already exists.", code=code), "danger")
             return _redirect_back("master_data.countries_list")
         country = Country(
             code=code,
@@ -1298,7 +1290,7 @@ def save_country():
             created_by_id=current_user.id,
         )
         db.session.add(country)
-        flash(f"Country '{country.name}' ({country.code}) created.", "success")
+        flash(_("Country '%(name)s' (%(code)s) created.", name=country.name, code=country.code), "success")
 
     db.session.commit()
     return _redirect_back("master_data.countries_list")
@@ -1310,13 +1302,12 @@ def toggle_country(country_code: str):
     """Activate or deactivate a Country."""
     country = db.session.get(Country, country_code.upper())
     if not country:
-        flash("Country not found.", "danger")
+        flash(_("Country not found."), "danger")
         return _redirect_back("master_data.countries_list")
 
     country.is_active = not country.is_active
     db.session.commit()
-    state = "activated" if country.is_active else "deactivated"
-    flash(f"Country '{country.code}' {state}.", "info")
+    flash(_("Country '%(code)s' activated.", code=country.code) if country.is_active else _("Country '%(code)s' deactivated.", code=country.code), "info")
     return _redirect_back("master_data.countries_list")
 
 
@@ -1363,20 +1354,20 @@ def save_currency():
     symbol = request.form.get("symbol", "").strip()
 
     if not code or len(code) != 3 or not name or not symbol:
-        flash("3-letter ISO currency code, name, and symbol are required.", "danger")
+        flash(_("3-letter ISO currency code, name, and symbol are required."), "danger")
         return _redirect_back("master_data.currencies_list")
 
     if original_code:
         currency = db.session.get(Currency, original_code)
         if not currency:
-            flash("Currency not found.", "danger")
+            flash(_("Currency not found."), "danger")
             return _redirect_back("master_data.currencies_list")
         currency.name = name[:64]
         currency.symbol = symbol[:8]
-        flash(f"Currency '{currency.code}' updated.", "success")
+        flash(_("Currency '%(code)s' updated.", code=currency.code), "success")
     else:
         if db.session.get(Currency, code):
-            flash(f"Currency code '{code}' already exists.", "danger")
+            flash(_("Currency code '%(code)s' already exists.", code=code), "danger")
             return _redirect_back("master_data.currencies_list")
         currency = Currency(
             code=code,
@@ -1386,7 +1377,7 @@ def save_currency():
             created_by_id=current_user.id,
         )
         db.session.add(currency)
-        flash(f"Currency '{currency.code}' created.", "success")
+        flash(_("Currency '%(code)s' created.", code=currency.code), "success")
 
     db.session.commit()
     return _redirect_back("master_data.currencies_list")
@@ -1398,13 +1389,12 @@ def toggle_currency(currency_code: str):
     """Activate or deactivate a Currency."""
     currency = db.session.get(Currency, currency_code.upper())
     if not currency:
-        flash("Currency not found.", "danger")
+        flash(_("Currency not found."), "danger")
         return _redirect_back("master_data.currencies_list")
 
     currency.is_active = not currency.is_active
     db.session.commit()
-    state = "activated" if currency.is_active else "deactivated"
-    flash(f"Currency '{currency.code}' {state}.", "info")
+    flash(_("Currency '%(code)s' activated.", code=currency.code) if currency.is_active else _("Currency '%(code)s' deactivated.", code=currency.code), "info")
     return _redirect_back("master_data.currencies_list")
     
 # =====================================================================
@@ -1487,7 +1477,7 @@ def save_project():
     inline_tags = request.form.get("inline_tags", "").strip()
 
     if not code or not name:
-        flash("Project code and name are required.", "danger")
+        flash(_("Project code and name are required."), "danger")
         return _redirect_back("master_data.projects_list")
 
     if status not in PROJECT_STATUSES:
@@ -1509,13 +1499,13 @@ def save_project():
         )
     )
     if dup and dup.id != project_id:
-        flash(f"Project code '{code}' or name '{name}' already exists.", "danger")
+        flash(_("Project code '%(code)s' or name '%(name)s' already exists.", code=code, name=name), "danger")
         return _redirect_back("master_data.projects_list")
 
     if project_id:
         proj = db.session.get(TaskProject, project_id)
         if not proj:
-            flash("Project not found.", "danger")
+            flash(_("Project not found."), "danger")
             return _redirect_back("master_data.projects_list")
         proj.code = code[:16]
         proj.name = name[:120]
@@ -1527,7 +1517,7 @@ def save_project():
         proj.icon_class = icon_class
         proj.is_active = status != "ARCHIVED"
         proj.tags = resolve_tags(tag_ids=tag_ids, inline_tag_names=inline_tags)
-        flash(f"Project '{proj.code}' updated.", "success")
+        flash(_("Project '%(code)s' updated.", code=proj.code), "success")
     else:
         proj = TaskProject(
             code=code[:16],
@@ -1543,7 +1533,7 @@ def save_project():
         )
         proj.tags = resolve_tags(tag_ids=tag_ids, inline_tag_names=inline_tags)
         db.session.add(proj)
-        flash(f"Project '{proj.code}' created.", "success")
+        flash(_("Project '%(code)s' created.", code=proj.code), "success")
 
     db.session.commit()
     return _redirect_back("master_data.projects_list")
@@ -1555,7 +1545,7 @@ def toggle_project(project_id: int):
     """Activate or deactivate (archive) a Project."""
     proj = db.session.get(TaskProject, project_id)
     if not proj:
-        flash("Project not found.", "danger")
+        flash(_("Project not found."), "danger")
         return _redirect_back("master_data.projects_list")
 
     proj.is_active = not proj.is_active
@@ -1565,8 +1555,7 @@ def toggle_project(project_id: int):
         proj.status = "ACTIVE"
 
     db.session.commit()
-    state = "activated" if proj.is_active else "deactivated"
-    flash(f"Project '{proj.code}' {state}.", "info")
+    flash(_("Project '%(code)s' activated.", code=proj.code) if proj.is_active else _("Project '%(code)s' deactivated.", code=proj.code), "info")
     return _redirect_back("master_data.projects_list")
 
 
@@ -1615,12 +1604,12 @@ def save_tag():
     icon_class = request.form.get("icon_class", "bi-tag-fill").strip()
 
     if not name:
-        flash("Tag name is required.", "danger")
+        flash(_("Tag name is required."), "danger")
         return _redirect_back("master_data.tags_list")
 
     slug = slugify_tag(name)
     if not slug:
-        flash("Tag name must contain alphanumeric characters.", "danger")
+        flash(_("Tag name must contain alphanumeric characters."), "danger")
         return _redirect_back("master_data.tags_list")
 
     dup = db.session.scalar(
@@ -1632,20 +1621,20 @@ def save_tag():
         )
     )
     if dup and dup.id != tag_id:
-        flash(f"Tag '#{name}' (slug '{slug}') already exists.", "danger")
+        flash(_("Tag '#%(name)s' (slug '%(slug)s') already exists.", name=name, slug=slug), "danger")
         return _redirect_back("master_data.tags_list")
 
     if tag_id:
         tag = db.session.get(GlobalTag, tag_id)
         if not tag:
-            flash("Tag not found.", "danger")
+            flash(_("Tag not found."), "danger")
             return _redirect_back("master_data.tags_list")
         tag.name = name[:64]
         tag.slug = slug[:64]
         tag.description = description[:255] if description else None
         tag.color_code = color_code
         tag.icon_class = icon_class
-        flash(f"Tag '#{tag.name}' updated.", "success")
+        flash(_("Tag '#%(name)s' updated.", name=tag.name), "success")
     else:
         tag = GlobalTag(
             name=name[:64],
@@ -1657,7 +1646,7 @@ def save_tag():
             created_by_id=current_user.id,
         )
         db.session.add(tag)
-        flash(f"Tag '#{tag.name}' created.", "success")
+        flash(_("Tag '#%(name)s' created.", name=tag.name), "success")
 
     db.session.commit()
     return _redirect_back("master_data.tags_list")
@@ -1669,13 +1658,12 @@ def toggle_tag(tag_id: int):
     """Activate or deactivate a GlobalTag."""
     tag = db.session.get(GlobalTag, tag_id)
     if not tag:
-        flash("Tag not found.", "danger")
+        flash(_("Tag not found."), "danger")
         return _redirect_back("master_data.tags_list")
 
     tag.is_active = not tag.is_active
     db.session.commit()
-    state = "activated" if tag.is_active else "deactivated"
-    flash(f"Tag '#{tag.name}' {state}.", "info")
+    flash(_("Tag '#%(name)s' activated.", name=tag.name) if tag.is_active else _("Tag '#%(name)s' deactivated.", name=tag.name), "info")
     return _redirect_back("master_data.tags_list")
 
 
@@ -1715,19 +1703,19 @@ def save_document_type():
         default_alert_days = 0
 
     if not name:
-        flash("Document type name is required.", "danger")
+        flash(_("Document type name is required."), "danger")
         return _redirect_back("master_data.document_types_list")
 
     if doc_type_id:
         dt = db.session.get(DocumentType, doc_type_id)
         if not dt:
-            flash("Document type not found.", "danger")
+            flash(_("Document type not found."), "danger")
             return _redirect_back("master_data.document_types_list")
         dt.name = name[:100]
         dt.icon_class = icon_class[:64]
         dt.color_code = color_code[:32]
         dt.default_alert_days = default_alert_days
-        flash(f"Document type '{dt.name}' updated.", "success")
+        flash(_("Document type '%(name)s' updated.", name=dt.name), "success")
     else:
         dt = DocumentType(
             name=name[:100],
@@ -1738,7 +1726,7 @@ def save_document_type():
             created_by_id=current_user.id,
         )
         db.session.add(dt)
-        flash(f"Document type '{dt.name}' created.", "success")
+        flash(_("Document type '%(name)s' created.", name=dt.name), "success")
 
     db.session.commit()
     return _redirect_back("master_data.document_types_list")
@@ -1752,11 +1740,11 @@ def toggle_document_type(doc_type_id: int):
 
     dt = db.session.get(DocumentType, doc_type_id)
     if not dt:
-        flash("Document type not found.", "danger")
+        flash(_("Document type not found."), "danger")
         return _redirect_back("master_data.document_types_list")
     dt.is_active = not dt.is_active
     db.session.commit()
-    flash(f"Document type '{dt.name}' {'activated' if dt.is_active else 'deactivated'}.", "info")
+    flash(_("Document type '%(name)s' activated.", name=dt.name) if dt.is_active else _("Document type '%(name)s' deactivated.", name=dt.name), "info")
     return _redirect_back("master_data.document_types_list")
 
 
@@ -1787,18 +1775,18 @@ def save_calendar_category():
     icon_class = request.form.get("icon_class", "bi-calendar-event").strip() or "bi-calendar-event"
     color_code = request.form.get("color_code", "#0ea5e9").strip() or "#0ea5e9"
     if not name:
-        flash("Category name is required.", "danger")
+        flash(_("Category name is required."), "danger")
         return _redirect_back("master_data.calendar_categories_list")
 
     if cat_id:
         cat = db.session.get(CalendarCategory, cat_id)
         if not cat:
-            flash("Calendar category not found.", "danger")
+            flash(_("Calendar category not found."), "danger")
             return _redirect_back("master_data.calendar_categories_list")
         cat.name = name[:100]
         cat.icon_class = icon_class[:64]
         cat.color_code = color_code[:32]
-        flash(f"Calendar category '{cat.name}' updated.", "success")
+        flash(_("Calendar category '%(name)s' updated.", name=cat.name), "success")
     else:
         cat = CalendarCategory(
             name=name[:100],
@@ -1808,7 +1796,7 @@ def save_calendar_category():
             created_by_id=current_user.id,
         )
         db.session.add(cat)
-        flash(f"Calendar category '{cat.name}' created.", "success")
+        flash(_("Calendar category '%(name)s' created.", name=cat.name), "success")
 
     db.session.commit()
     return _redirect_back("master_data.calendar_categories_list")
@@ -1820,11 +1808,11 @@ def toggle_calendar_category(cat_id: int):
     """Activate or deactivate a CalendarCategory."""
     cat = db.session.get(CalendarCategory, cat_id)
     if not cat:
-        flash("Calendar category not found.", "danger")
+        flash(_("Calendar category not found."), "danger")
         return _redirect_back("master_data.calendar_categories_list")
     cat.is_active = not cat.is_active
     db.session.commit()
-    flash(f"Calendar category '{cat.name}' {'activated' if cat.is_active else 'deactivated'}.", "info")
+    flash(_("Calendar category '%(name)s' activated.", name=cat.name) if cat.is_active else _("Calendar category '%(name)s' deactivated.", name=cat.name), "info")
     return _redirect_back("master_data.calendar_categories_list")
 
 

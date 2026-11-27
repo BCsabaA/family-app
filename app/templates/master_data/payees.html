@@ -1,19 +1,19 @@
 {% extends "base.html" %}
-{% block title %}Payees Master Data — family-app{% endblock %}
+{% block title %}{{ _('Payees Master Data') }} — family-app{% endblock %}
 
 {% block content %}
 <div class="container py-4">
     <!-- Header -->
     <div class="glass-panel rounded-4 p-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3 position-relative" style="z-index: 1030;">
         <div class="d-flex align-items-center gap-3">
-            <a href="{{ url_for('master_data.index') }}" class="btn btn-sm btn-outline-light"><i class="bi bi-arrow-left"></i> Hub</a>
+            <a href="{{ url_for('master_data.index') }}" class="btn btn-sm btn-outline-light"><i class="bi bi-arrow-left"></i> {{ _('Hub') }}</a>
             <div>
-                <h1 class="h4 fw-bold mb-0"><i class="bi bi-person-badge text-info me-2"></i>Payees / Partners Master Data</h1>
-                <p class="small opacity-75 mb-0">Filter, edit, or deactivate transaction partners without losing historical records</p>
+                <h1 class="h4 fw-bold mb-0"><i class="bi bi-person-badge text-info me-2"></i>{{ _('Payees / Partners Master Data') }}</h1>
+                <p class="small opacity-75 mb-0">{{ _('Filter, edit, or deactivate transaction partners without losing historical records') }}</p>
             </div>
         </div>
         <button type="button" class="btn btn-info text-dark fw-bold px-3" data-bs-toggle="modal" data-bs-target="#addPayeeModal">
-            <i class="bi bi-plus-lg me-1"></i> Add New Payee
+            <i class="bi bi-plus-lg me-1"></i> {{ _('Add New Payee') }}
         </button>
     </div>
 
@@ -21,67 +21,67 @@
     <div class="glass-panel rounded-4 p-3 mb-4">
         <form method="GET" action="{{ url_for('master_data.payees_list') }}" class="row g-2 align-items-end">
             <div class="col-md-3">
-                <label class="form-label small mb-1 opacity-75">Name</label>
-                <input type="text" class="form-control form-control-sm" name="q" value="{{ request.args.get('q', '') }}" placeholder="Search payee name...">
+                <label class="form-label small mb-1 opacity-75">{{ _('Name') }}</label>
+                <input type="text" class="form-control form-control-sm" name="q" value="{{ request.args.get('q', '') }}" placeholder="{{ _('Search payee name...') }}">
             </div>
             <div class="col-md-2">
-                <label class="form-label small mb-1 opacity-75">Partner Type</label>
+                <label class="form-label small mb-1 opacity-75">{{ _('Partner Type') }}</label>
                 <select class="form-select form-select-sm" name="category_type">
-                    <option value="">All Types</option>
+                    <option value="">{{ _('All Types') }}</option>
                     {% for pt in payee_types %}
-                    <option value="{{ pt }}" {% if request.args.get('category_type') == pt %}selected{% endif %}>{{ pt }}</option>
+                    <option value="{{ pt }}" {% if request.args.get('category_type') == pt %}selected{% endif %}>{{ _(pt) }}</option>
                     {% endfor %}
                 </select>
             </div>
             <div class="col-md-2">
-                <label class="form-label small mb-1 opacity-75">Linked Store</label>
+                <label class="form-label small mb-1 opacity-75">{{ _('Linked Store') }}</label>
                 <select class="form-select form-select-sm" name="store_id">
-                    <option value="">All Stores</option>
+                    <option value="">{{ _('All Stores') }}</option>
                     {% for st in stores %}
                     <option value="{{ st.id }}" {% if request.args.get('store_id')|int == st.id %}selected{% endif %}>{{ st.name }}</option>
                     {% endfor %}
                 </select>
             </div>
             <div class="col-md-2">
-                <label class="form-label small mb-1 opacity-75">Default Category</label>
+                <label class="form-label small mb-1 opacity-75">{{ _('Default Category') }}</label>
                 <select class="form-select form-select-sm" name="default_category_id">
-                    <option value="">All Categories</option>
+                    <option value="">{{ _('All Categories') }}</option>
                     {% for fc in fin_categories %}
                     <option value="{{ fc.id }}" {% if request.args.get('default_category_id')|int == fc.id %}selected{% endif %}>{{ fc.name }}</option>
                     {% endfor %}
                 </select>
             </div>
             <div class="col-md-3">
-                <label class="form-label small mb-1 opacity-75">Status</label>
+                <label class="form-label small mb-1 opacity-75">{{ _('Status') }}</label>
                 <select class="form-select form-select-sm" name="status">
-                    <option value="all" {% if request.args.get('status', 'all') == 'all' %}selected{% endif %}>All (Active &amp; Inactive)</option>
-                    <option value="active" {% if request.args.get('status') == 'active' %}selected{% endif %}>Active Only</option>
-                    <option value="inactive" {% if request.args.get('status') == 'inactive' %}selected{% endif %}>Inactive Only</option>
+                    <option value="all" {% if request.args.get('status', 'all') == 'all' %}selected{% endif %}>{{ _('All (Active & Inactive)')|forceescape }}</option>
+                    <option value="active" {% if request.args.get('status') == 'active' %}selected{% endif %}>{{ _('Active Only') }}</option>
+                    <option value="inactive" {% if request.args.get('status') == 'inactive' %}selected{% endif %}>{{ _('Inactive Only') }}</option>
                 </select>
             </div>
 
             <!-- Row 2: Audit Filters (Created By & Created At Range) -->
             <div class="col-md-3">
-                <label class="form-label small mb-1 opacity-75">Created By</label>
+                <label class="form-label small mb-1 opacity-75">{{ _('Created By') }}</label>
                 <select class="form-select form-select-sm" name="created_by_id">
-                    <option value="">Any Creator</option>
-                    <option value="system" {% if request.args.get('created_by_id') == 'system' %}selected{% endif %}>System / Seeded</option>
+                    <option value="">{{ _('Any Creator') }}</option>
+                    <option value="system" {% if request.args.get('created_by_id') == 'system' %}selected{% endif %}>{{ _('System / Seeded') }}</option>
                     {% for u in users %}
                     <option value="{{ u.id }}" {% if request.args.get('created_by_id') == (u.id ~ '') %}selected{% endif %}>{{ u.display_name }}</option>
                     {% endfor %}
                 </select>
             </div>
             <div class="col-md-3">
-                <label class="form-label small mb-1 opacity-75">Created From</label>
+                <label class="form-label small mb-1 opacity-75">{{ _('Created From') }}</label>
                 <input type="date" class="form-control form-control-sm" name="created_from" value="{{ request.args.get('created_from', '') }}">
             </div>
             <div class="col-md-3">
-                <label class="form-label small mb-1 opacity-75">Created To</label>
+                <label class="form-label small mb-1 opacity-75">{{ _('Created To') }}</label>
                 <input type="date" class="form-control form-control-sm" name="created_to" value="{{ request.args.get('created_to', '') }}">
             </div>
             <div class="col-md-3 d-flex gap-2">
-                <button type="submit" class="btn btn-sm btn-info text-dark fw-bold flex-grow-1"><i class="bi bi-funnel-fill me-1"></i>Filter</button>
-                <a href="{{ url_for('master_data.payees_list') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+                <button type="submit" class="btn btn-sm btn-info text-dark fw-bold flex-grow-1"><i class="bi bi-funnel-fill me-1"></i>{{ _('Filter') }}</button>
+                <a href="{{ url_for('master_data.payees_list') }}" class="btn btn-sm btn-outline-secondary">{{ _('Reset') }}</a>
             </div>
         </form>
     </div>
@@ -92,21 +92,21 @@
             <table class="table table-dark table-hover align-middle mb-0">
                 <thead>
                     <tr class="small text-uppercase opacity-75">
-                        <th>Name</th>
-                        <th>Type</th>
-                        <th>Linked Store</th>
-                        <th>Default Category</th>
-                        <th>Created By</th>
-                        <th>Created At</th>
-                        <th>Status</th>
-                        <th class="text-end">Actions</th>
+                        <th>{{ _('Name') }}</th>
+                        <th>{{ _('Type') }}</th>
+                        <th>{{ _('Linked Store') }}</th>
+                        <th>{{ _('Default Category') }}</th>
+                        <th>{{ _('Created By') }}</th>
+                        <th>{{ _('Created At') }}</th>
+                        <th>{{ _('Status') }}</th>
+                        <th class="text-end">{{ _('Actions') }}</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for p in payees %}
                     <tr class="{% if not p.is_active %}opacity-50{% endif %}">
                         <td class="fw-bold">{{ p.name }}</td>
-                        <td><span class="badge bg-secondary">{{ p.category_type }}</span></td>
+                        <td><span class="badge bg-secondary">{{ _(p.category_type) }}</span></td>
                         <td>{{ p.store.name if p.store else '—' }}</td>
                         <td>
                             {% if p.default_category %}
@@ -115,24 +115,24 @@
                             </span>
                             {% else %}—{% endif %}
                         </td>
-                        <td class="small">{{ p.created_by.display_name if p.created_by else 'System' }}</td>
+                        <td class="small">{{ p.created_by.display_name if p.created_by else _('System') }}</td>
                         <td class="small">{{ p.created_at.strftime('%Y-%m-%d %H:%M') if p.created_at else '—' }}</td>
                         <td>
                             {% if p.is_active %}
-                            <span class="badge bg-success">Active</span>
+                            <span class="badge bg-success">{{ _('Active') }}</span>
                             {% else %}
-                            <span class="badge bg-danger">Inactive</span>
+                            <span class="badge bg-danger">{{ _('Inactive') }}</span>
                             {% endif %}
                         </td>
                         <td class="text-end">
                             <div class="d-inline-flex gap-1">
-                                <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#editPayeeModal-{{ p.id }}" title="Edit">
+                                <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#editPayeeModal-{{ p.id }}" title="{{ _('Edit') }}">
                                     <i class="bi bi-pencil"></i>
                                 </button>
                                 <form method="POST" action="{{ url_for('master_data.toggle_payee', payee_id=p.id) }}" class="m-0">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <input type="hidden" name="next" value="{{ request.full_path }}">
-                                    <button type="submit" class="btn btn-sm {% if p.is_active %}btn-outline-warning{% else %}btn-outline-success{% endif %}" title="{% if p.is_active %}Deactivate{% else %}Activate{% endif %}">
+                                    <button type="submit" class="btn btn-sm {% if p.is_active %}btn-outline-warning{% else %}btn-outline-success{% endif %}" title="{% if p.is_active %}{{ _('Deactivate') }}{% else %}{{ _('Activate') }}{% endif %}">
                                         <i class="bi {% if p.is_active %}bi-slash-circle{% else %}bi-check-circle{% endif %}"></i>
                                     </button>
                                 </form>
@@ -140,7 +140,7 @@
                         </td>
                     </tr>
                     {% else %}
-                    <tr><td colspan="8" class="text-center py-4 opacity-75">No payees match the current filters.</td></tr>
+                    <tr><td colspan="8" class="text-center py-4 opacity-75">{{ _('No payees match the current filters.') }}</td></tr>
                     {% endfor %}
                 </tbody>
             </table>
@@ -156,38 +156,38 @@
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="next" value="{{ request.full_path }}">
                 <div class="modal-header border-secondary">
-                    <h5 class="modal-title">Add New Payee</h5>
+                    <h5 class="modal-title">{{ _('Add New Payee') }}</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label class="form-label small">Name</label>
+                        <label class="form-label small">{{ _('Name') }}</label>
                         <input type="text" class="form-control" name="name" required maxlength="120">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">Partner Type</label>
+                        <label class="form-label small">{{ _('Partner Type') }}</label>
                         <select class="form-select" name="category_type">
-                            {% for pt in payee_types %}<option value="{{ pt }}">{{ pt }}</option>{% endfor %}
+                            {% for pt in payee_types %}<option value="{{ pt }}">{{ _(pt) }}</option>{% endfor %}
                         </select>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">Linked Store</label>
+                        <label class="form-label small">{{ _('Linked Store') }}</label>
                         <select class="form-select" name="store_id">
-                            <option value="">— None —</option>
+                            <option value="">{{ _('— None —') }}</option>
                             {% for st in stores %}<option value="{{ st.id }}">{{ st.name }}</option>{% endfor %}
                         </select>
                     </div>
                     <div class="mb-2">
-                        <label class="form-label small">Default Finance Category</label>
+                        <label class="form-label small">{{ _('Default Finance Category') }}</label>
                         <select class="form-select" name="default_category_id">
-                            <option value="">— None —</option>
-                            {% for fc in fin_categories %}<option value="{{ fc.id }}">{{ fc.name }} ({{ fc.type }})</option>{% endfor %}
+                            <option value="">{{ _('— None —') }}</option>
+                            {% for fc in fin_categories %}<option value="{{ fc.id }}">{{ fc.name }} ({{ _(fc.type) }})</option>{% endfor %}
                         </select>
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-info text-dark fw-bold">Create Payee</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-info text-dark fw-bold">{{ _('Create Payee') }}</button>
                 </div>
             </form>
         </div>
@@ -204,44 +204,44 @@
                 <input type="hidden" name="payee_id" value="{{ p.id }}">
                 <input type="hidden" name="next" value="{{ request.full_path }}">
                 <div class="modal-header border-secondary">
-                    <h5 class="modal-title">Edit Payee: {{ p.name }}</h5>
+                    <h5 class="modal-title">{{ _('Edit Payee') }}: {{ p.name }}</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label class="form-label small">Name</label>
+                        <label class="form-label small">{{ _('Name') }}</label>
                         <input type="text" class="form-control" name="name" value="{{ p.name }}" required maxlength="120">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">Partner Type</label>
+                        <label class="form-label small">{{ _('Partner Type') }}</label>
                         <select class="form-select" name="category_type">
                             {% for pt in payee_types %}
-                            <option value="{{ pt }}" {% if p.category_type == pt %}selected{% endif %}>{{ pt }}</option>
+                            <option value="{{ pt }}" {% if p.category_type == pt %}selected{% endif %}>{{ _(pt) }}</option>
                             {% endfor %}
                         </select>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">Linked Store</label>
+                        <label class="form-label small">{{ _('Linked Store') }}</label>
                         <select class="form-select" name="store_id">
-                            <option value="">— None —</option>
+                            <option value="">{{ _('— None —') }}</option>
                             {% for st in stores %}
                             <option value="{{ st.id }}" {% if p.store_id == st.id %}selected{% endif %}>{{ st.name }}</option>
                             {% endfor %}
                         </select>
                     </div>
                     <div class="mb-2">
-                        <label class="form-label small">Default Finance Category</label>
+                        <label class="form-label small">{{ _('Default Finance Category') }}</label>
                         <select class="form-select" name="default_category_id">
-                            <option value="">— None —</option>
+                            <option value="">{{ _('— None —') }}</option>
                             {% for fc in fin_categories %}
-                            <option value="{{ fc.id }}" {% if p.default_category_id == fc.id %}selected{% endif %}>{{ fc.name }} ({{ fc.type }})</option>
+                            <option value="{{ fc.id }}" {% if p.default_category_id == fc.id %}selected{% endif %}>{{ fc.name }} ({{ _(fc.type) }})</option>
                             {% endfor %}
                         </select>
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-info text-dark fw-bold">Save Changes</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-info text-dark fw-bold">{{ _('Save Changes') }}</button>
                 </div>
             </form>
         </div>

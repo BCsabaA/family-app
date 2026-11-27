@@ -4599,3 +4599,892 @@ msgstr "Pl. Élelmiszer, Rezsi"
 
 msgid "Linked Inventory Category"
 msgstr "Kapcsolt készletkategória"
+
+# --- v9.8.8: Master Data Hub Sub-Pages & Routes ---
+msgid "Hub"
+msgstr "Központ"
+
+msgid "Payees Master Data"
+msgstr "Partnerek törzsadatok"
+
+msgid "Payees / Partners Master Data"
+msgstr "Partnerek / Eladók törzsadatok"
+
+msgid "Wallets Master Data"
+msgstr "Pénztárcák törzsadatok"
+
+msgid "Wallets / Pockets Master Data"
+msgstr "Pénztárcák / Zsebek törzsadatok"
+
+msgid "Finance Categories Master Data"
+msgstr "Pénzügyi kategóriák törzsadatok"
+
+msgid "Catalog Items Master Data"
+msgstr "Cikktörzs törzsadatok"
+
+msgid "Inventory Categories Master Data"
+msgstr "Készletkategóriák törzsadatok"
+
+msgid "Storage Locations Master Data"
+msgstr "Tárolási helyszínek törzsadatok"
+
+msgid "Storage Bins Master Data"
+msgstr "Polcok törzsadatok"
+
+msgid "Storage Bins / Shelves Master Data"
+msgstr "Polcok / Tárolóhelyek törzsadatok"
+
+msgid "Units of Measure Master Data"
+msgstr "Mértékegységek törzsadatok"
+
+msgid "Stores Master Data"
+msgstr "Boltok törzsadatok"
+
+msgid "Countries Master Data"
+msgstr "Országok törzsadatok"
+
+msgid "Currencies Master Data"
+msgstr "Pénznemek törzsadatok"
+
+msgid "Projects Master Data"
+msgstr "Projektek törzsadatok"
+
+msgid "Global Tags Master Data"
+msgstr "Globális címkék törzsadatok"
+
+msgid "Document Types Master Data"
+msgstr "Irattípusok törzsadatok"
+
+msgid "Calendar Categories Master Data"
+msgstr "Naptárkategóriák törzsadatok"
+
+msgid "Filter, edit, or deactivate transaction partners without losing historical records"
+msgstr "Tranzakciós partnerek szűrése, szerkesztése vagy inaktiválása a történeti adatok megőrzésével"
+
+msgid "Manage family wallets, currencies, owners, and budget inclusion flags"
+msgstr "Családi pénztárcák, pénznemek, tulajdonosok és költségvetési beállítások kezelése"
+
+msgid "Filter, edit, or deactivate financial budget categories"
+msgstr "Pénzügyi költségvetési kategóriák szűrése, szerkesztése vagy inaktiválása"
+
+msgid "Filter, edit, attach product photos, or deactivate master product catalog records"
+msgstr "Cikktörzs tételek szűrése, szerkesztése, termékfotók csatolása vagy inaktiválása"
+
+msgid "Filter, edit, or deactivate product categories"
+msgstr "Termékkategóriák szűrése, szerkesztése vagy inaktiválása"
+
+msgid "Filter, edit, or deactivate physical storage rooms and areas"
+msgstr "Fizikai tárolóhelyiségek és területek szűrése, szerkesztése vagy inaktiválása"
+
+msgid "Filter, edit, or deactivate storage bins and shelves within locations"
+msgstr "Polcok és tárolóhelyek szűrése, szerkesztése vagy inaktiválása helyszíneken belül"
+
+msgid "Filter, edit, or deactivate measurement units (pcs, kg, l, pack)"
+msgstr "Mértékegységek (db, kg, l, csomag) szűrése, szerkesztése vagy inaktiválása"
+
+msgid "Filter, edit, or deactivate stores across countries, currencies, and global tags"
+msgstr "Boltok szűrése, szerkesztése vagy inaktiválása ország, pénznem és globális címkék alapján"
+
+msgid "Filter, edit, or deactivate ISO 3166-1 alpha-2 country definitions"
+msgstr "ISO 3166-1 alpha-2 országdefiníciók szűrése, szerkesztése vagy inaktiválása"
+
+msgid "Filter, edit, or deactivate ISO 4217 currencies"
+msgstr "ISO 4217 pénznemek szűrése, szerkesztése vagy inaktiválása"
+
+msgid "Filter, edit, or deactivate cross-functional projects across all parameters"
+msgstr "Modulokon átívelő projektek szűrése, szerkesztése vagy inaktiválása"
+
+msgid "Filter, edit, or deactivate cross-platform tags shared across Tasks, Projects, Notes, and Stores"
+msgstr "Feladatok, projektek, jegyzetek és boltok között megosztott címkék kezelése"
+
+msgid "Manage expandable document types, icons, colors, and default expiry alert windows"
+msgstr "Bővíthető irattípusok, ikonok, színek és alapértelmezett lejárati figyelmeztetések kezelése"
+
+msgid "Manage family calendar event categories, icons, and color coding"
+msgstr "Családi naptár eseménykategóriák, ikonok és színek kezelése"
+
+msgid "Add Catalog Item"
+msgstr "Cikk hozzáadása"
+
+msgid "Add Inventory Category"
+msgstr "Készletkategória hozzáadása"
+
+msgid "Add Storage Bin"
+msgstr "Polc hozzáadása"
+
+msgid "Add Unit of Measure"
+msgstr "Mértékegység hozzáadása"
+
+msgid "Add Store"
+msgstr "Bolt hozzáadása"
+
+msgid "Add Country"
+msgstr "Ország hozzáadása"
+
+msgid "Add Currency"
+msgstr "Pénznem hozzáadása"
+
+msgid "Add Project"
+msgstr "Projekt hozzáadása"
+
+msgid "Add Global Tag"
+msgstr "Globális címke hozzáadása"
+
+msgid "Add Document Type"
+msgstr "Irattípus hozzáadása"
+
+msgid "Add Calendar Category"
+msgstr "Naptárkategória hozzáadása"
+
+msgid "Edit Payee"
+msgstr "Partner szerkesztése"
+
+msgid "Edit Finance Category"
+msgstr "Pénzügyi kategória szerkesztése"
+
+msgid "Edit Inventory Category"
+msgstr "Készletkategória szerkesztése"
+
+msgid "Edit Unit"
+msgstr "Mértékegység szerkesztése"
+
+msgid "Edit Country"
+msgstr "Ország szerkesztése"
+
+msgid "Edit Currency"
+msgstr "Pénznem szerkesztése"
+
+msgid "Edit Document Type"
+msgstr "Irattípus szerkesztése"
+
+msgid "Create Unit"
+msgstr "Mértékegység létrehozása"
+
+msgid "Create Country"
+msgstr "Ország létrehozása"
+
+msgid "Create Currency"
+msgstr "Pénznem létrehozása"
+
+msgid "Create Tag"
+msgstr "Címke létrehozása"
+
+msgid "Create Type"
+msgstr "Típus létrehozása"
+
+msgid "Create"
+msgstr "Létrehozás"
+
+msgid "Name"
+msgstr "Név"
+
+msgid "Linked Store"
+msgstr "Kapcsolt bolt"
+
+msgid "Default Category"
+msgstr "Alapért. kategória"
+
+msgid "Default Finance Category"
+msgstr "Alapért. pénzügyi kategória"
+
+msgid "Created By"
+msgstr "Létrehozta"
+
+msgid "Created At"
+msgstr "Létrehozva"
+
+msgid "Created From"
+msgstr "Létrehozva (-tól)"
+
+msgid "Created To"
+msgstr "Létrehozva (-ig)"
+
+msgid "In Budget?"
+msgstr "Költségvetésben?"
+
+msgid "In Budget"
+msgstr "Költségvetésben"
+
+msgid "Category Type"
+msgstr "Kategória típusa"
+
+msgid "Linked Inventory Cat"
+msgstr "Kapcsolt készletkat."
+
+msgid "Name / SKU / Notes"
+msgstr "Név / Cikkszám / Megjegyzés"
+
+msgid "Stocked?"
+msgstr "Raktározott?"
+
+msgid "Code / Name / Description"
+msgstr "Kód / Név / Leírás"
+
+msgid "Bin Name / Description"
+msgstr "Polcnév / Leírás"
+
+msgid "Storage Location"
+msgstr "Tárolási helyszín"
+
+msgid "Code / Name"
+msgstr "Kód / Név"
+
+msgid "Allow Decimals?"
+msgstr "Tört mennyiség?"
+
+msgid "Allow Decimals"
+msgstr "Tört mennyiség"
+
+msgid "Code / Name / City"
+msgstr "Kód / Név / Város"
+
+msgid "ISO Code / Name"
+msgstr "ISO kód / Név"
+
+msgid "Default Currency"
+msgstr "Alapért. pénznem"
+
+msgid "Code / Name / Symbol"
+msgstr "Kód / Név / Jel"
+
+msgid "Lifecycle Status"
+msgstr "Életciklus állapot"
+
+msgid "Lifecycle"
+msgstr "Életciklus"
+
+msgid "Active State"
+msgstr "Aktív állapot"
+
+msgid "Due From"
+msgstr "Határidő (-tól)"
+
+msgid "Due To"
+msgstr "Határidő (-ig)"
+
+msgid "Name / Slug / Description"
+msgstr "Név / Slug / Leírás"
+
+msgid "Type Name"
+msgstr "Típus neve"
+
+msgid "Item & Photo"
+msgstr "Cikk és fotó"
+
+msgid "Min Qty"
+msgstr "Min. menny."
+
+msgid "Min Quantity"
+msgstr "Min. mennyiség"
+
+msgid "SKU (Optional)"
+msgstr "Cikkszám (Opcionális)"
+
+msgid "Track Stock in Home Inventory"
+msgstr "Készlet követése az Otthoni Készletben"
+
+msgid "Also create matching Finance Expense Category"
+msgstr "Megfelelő pénzügyi kiadási kategória létrehozása is"
+
+msgid "Category Badge"
+msgstr "Kategória jelvény"
+
+msgid "Bins"
+msgstr "Polcok"
+
+msgid "Allow fractional quantities (e.g. 0.5 kg)"
+msgstr "Tört mennyiségek engedélyezése (pl. 0,5 kg)"
+
+msgid "Allow fractional quantities"
+msgstr "Tört mennyiségek engedélyezése"
+
+msgid "Store"
+msgstr "Bolt"
+
+msgid "Inline Tags (comma separated)"
+msgstr "Gyors címkék (vesszővel elválasztva)"
+
+msgid "Flag & Name"
+msgstr "Zászló és név"
+
+msgid "ISO Code (2 chars)"
+msgstr "ISO kód (2 karakter)"
+
+msgid "Country Name"
+msgstr "Ország neve"
+
+msgid "Flag Emoji"
+msgstr "Zászló emoji"
+
+msgid "ISO Code (3 chars)"
+msgstr "ISO kód (3 karakter)"
+
+msgid "Symbol"
+msgstr "Jel"
+
+msgid "Currency Name"
+msgstr "Pénznem neve"
+
+msgid "Tag Badge"
+msgstr "Címke jelvény"
+
+msgid "Default Alert Window"
+msgstr "Alapért. figyelmeztetés"
+
+msgid "Alert (Days)"
+msgstr "Figyelmeztetés (Nap)"
+
+#, python-format
+msgid "%(days)d days before expiry"
+msgstr "%(days)d nappal lejárat előtt"
+
+msgid "No default alert"
+msgstr "Nincs alapért. riasztás"
+
+msgid "All Stores"
+msgstr "Összes bolt"
+
+msgid "All (Active & Inactive)"
+msgstr "Összes (Aktív és Inaktív)"
+
+msgid "Active Only"
+msgstr "Csak aktívak"
+
+msgid "Inactive Only"
+msgstr "Csak inaktívak"
+
+msgid "Any Creator"
+msgstr "Bármely létrehozó"
+
+msgid "System / Seeded"
+msgstr "Rendszer / Alapadat"
+
+msgid "System"
+msgstr "Rendszer"
+
+msgid "Shared / Family"
+msgstr "Közös / Családi"
+
+msgid "— Shared —"
+msgstr "— Közös —"
+
+msgid "All Owners"
+msgstr "Összes tulajdonos"
+
+msgid "All Currencies"
+msgstr "Összes pénznem"
+
+msgid "Yes"
+msgstr "Igen"
+
+msgid "No"
+msgstr "Nem"
+
+msgid "No (Integers)"
+msgstr "Nem (Egész számok)"
+
+msgid "Yes (0.01)"
+msgstr "Igen (0,01)"
+
+msgid "No (1)"
+msgstr "Nem (1)"
+
+msgid "All Units"
+msgstr "Összes mértékegység"
+
+msgid "All Countries"
+msgstr "Összes ország"
+
+msgid "All Lifecycle States"
+msgstr "Összes életciklus"
+
+msgid "Activate"
+msgstr "Aktiválás"
+
+msgid "Deactivate"
+msgstr "Inaktiválás"
+
+msgid "Search payee name..."
+msgstr "Partner nevének keresése..."
+
+msgid "Search wallet name..."
+msgstr "Pénztárca nevének keresése..."
+
+msgid "Search category..."
+msgstr "Kategória keresése..."
+
+msgid "Search name, SKU..."
+msgstr "Név, cikkszám keresése..."
+
+msgid "Search category name..."
+msgstr "Kategória nevének keresése..."
+
+msgid "Search location..."
+msgstr "Helyszín keresése..."
+
+msgid "Search bin..."
+msgstr "Polc keresése..."
+
+msgid "Search unit..."
+msgstr "Mértékegység keresése..."
+
+msgid "Search store..."
+msgstr "Bolt keresése..."
+
+msgid "Search HU, Hungary..."
+msgstr "Keresés: HU, Magyarország..."
+
+msgid "Search HUF, Forint, Ft..."
+msgstr "Keresés: HUF, Forint, Ft..."
+
+msgid "Search project..."
+msgstr "Projekt keresése..."
+
+msgid "Search #gift, urgent..."
+msgstr "Keresés: #ajándék, sürgős..."
+
+msgid "Search document type..."
+msgstr "Irattípus keresése..."
+
+msgid "e.g. Kitchen Pantry"
+msgstr "Pl. Konyhai kamra"
+
+msgid "e.g. Kilogram"
+msgstr "Pl. Kilogramm"
+
+msgid "e.g. Croatia"
+msgstr "Pl. Horvátország"
+
+msgid "e.g. British Pound"
+msgstr "Pl. Angol font"
+
+msgid "e.g. discount, grocery"
+msgstr "Pl. diszkont, élelmiszer"
+
+msgid "e.g. renovation, garden"
+msgstr "Pl. felújítás, kert"
+
+msgid "e.g. gift"
+msgstr "Pl. ajándék"
+
+msgid "e.g. Home Insurance"
+msgstr "Pl. Lakásbiztosítás"
+
+msgid "No payees match the current filters."
+msgstr "Nincs a szűrésnek megfelelő partner."
+
+msgid "No wallets match the current filters."
+msgstr "Nincs a szűrésnek megfelelő pénztárca."
+
+msgid "No finance categories match the current filters."
+msgstr "Nincs a szűrésnek megfelelő pénzügyi kategória."
+
+msgid "No catalog items match the current filters."
+msgstr "Nincs a szűrésnek megfelelő cikk."
+
+msgid "No inventory categories match the current filters."
+msgstr "Nincs a szűrésnek megfelelő készletkategória."
+
+msgid "No storage locations match the current filters."
+msgstr "Nincs a szűrésnek megfelelő tárolási helyszín."
+
+msgid "No storage bins match the current filters."
+msgstr "Nincs a szűrésnek megfelelő polc."
+
+msgid "No units match the current filters."
+msgstr "Nincs a szűrésnek megfelelő mértékegység."
+
+msgid "No stores match the current filters."
+msgstr "Nincs a szűrésnek megfelelő bolt."
+
+msgid "No countries match the current filters."
+msgstr "Nincs a szűrésnek megfelelő ország."
+
+msgid "No currencies match the current filters."
+msgstr "Nincs a szűrésnek megfelelő pénznem."
+
+msgid "No projects match the current filters."
+msgstr "Nincs a szűrésnek megfelelő projekt."
+
+msgid "No global tags match the current filters."
+msgstr "Nincs a szűrésnek megfelelő globális címke."
+
+msgid "No document types match the current filters."
+msgstr "Nincs a szűrésnek megfelelő irattípus."
+
+msgid "No calendar categories found."
+msgstr "Nem találhatók naptárkategóriák."
+
+msgid "Payee name is required."
+msgstr "A partner neve kötelező."
+
+#, python-format
+msgid "Payee '%(name)s' already exists."
+msgstr "A(z) '%(name)s' partner már létezik."
+
+msgid "Payee not found."
+msgstr "A partner nem található."
+
+#, python-format
+msgid "Payee '%(name)s' updated."
+msgstr "A(z) '%(name)s' partner frissítve."
+
+#, python-format
+msgid "Payee '%(name)s' created."
+msgstr "A(z) '%(name)s' partner létrehozva."
+
+#, python-format
+msgid "Payee '%(name)s' activated."
+msgstr "A(z) '%(name)s' partner aktiválva."
+
+#, python-format
+msgid "Payee '%(name)s' deactivated."
+msgstr "A(z) '%(name)s' partner inaktiválva."
+
+msgid "Wallet name is required."
+msgstr "A pénztárca neve kötelező."
+
+msgid "Wallet not found."
+msgstr "A pénztárca nem található."
+
+#, python-format
+msgid "Wallet '%(name)s' updated."
+msgstr "A(z) '%(name)s' pénztárca frissítve."
+
+#, python-format
+msgid "Wallet '%(name)s' created."
+msgstr "A(z) '%(name)s' pénztárca létrehozva."
+
+#, python-format
+msgid "Wallet '%(name)s' activated."
+msgstr "A(z) '%(name)s' pénztárca aktiválva."
+
+#, python-format
+msgid "Wallet '%(name)s' deactivated."
+msgstr "A(z) '%(name)s' pénztárca inaktiválva."
+
+#, python-format
+msgid "Finance Category '%(name)s' already exists."
+msgstr "A(z) '%(name)s' pénzügyi kategória már létezik."
+
+msgid "Finance Category not found."
+msgstr "A pénzügyi kategória nem található."
+
+#, python-format
+msgid "Finance Category '%(name)s' updated."
+msgstr "A(z) '%(name)s' pénzügyi kategória frissítve."
+
+#, python-format
+msgid "Finance Category '%(name)s' created."
+msgstr "A(z) '%(name)s' pénzügyi kategória létrehozva."
+
+#, python-format
+msgid "Finance Category '%(name)s' activated."
+msgstr "A(z) '%(name)s' pénzügyi kategória aktiválva."
+
+#, python-format
+msgid "Finance Category '%(name)s' deactivated."
+msgstr "A(z) '%(name)s' pénzügyi kategória inaktiválva."
+
+#, python-format
+msgid "SKU '%(sku)s' is already assigned to another item."
+msgstr "A(z) '%(sku)s' cikkszám már másik cikkhez van rendelve."
+
+msgid "Catalog item not found."
+msgstr "A cikk nem található."
+
+#, python-format
+msgid "Item '%(name)s' updated."
+msgstr "A(z) '%(name)s' cikk frissítve."
+
+#, python-format
+msgid "Item '%(name)s' created."
+msgstr "A(z) '%(name)s' cikk létrehozva."
+
+#, python-format
+msgid "Photo upload failed: %(error)s"
+msgstr "A fotó feltöltése sikertelen: %(error)s"
+
+#, python-format
+msgid "Item '%(name)s' activated."
+msgstr "A(z) '%(name)s' cikk aktiválva."
+
+#, python-format
+msgid "Item '%(name)s' deactivated."
+msgstr "A(z) '%(name)s' cikk inaktiválva."
+
+msgid "Inventory category name is required."
+msgstr "A készletkategória neve kötelező."
+
+#, python-format
+msgid "Inventory Category '%(name)s' already exists."
+msgstr "A(z) '%(name)s' készletkategória már létezik."
+
+msgid "Inventory Category not found."
+msgstr "A készletkategória nem található."
+
+#, python-format
+msgid "Inventory Category '%(name)s' updated."
+msgstr "A(z) '%(name)s' készletkategória frissítve."
+
+#, python-format
+msgid "Inventory Category '%(name)s' created."
+msgstr "A(z) '%(name)s' készletkategória létrehozva."
+
+#, python-format
+msgid "Inventory Category '%(name)s' activated."
+msgstr "A(z) '%(name)s' készletkategória aktiválva."
+
+#, python-format
+msgid "Inventory Category '%(name)s' deactivated."
+msgstr "A(z) '%(name)s' készletkategória inaktiválva."
+
+#, python-format
+msgid "Location code '%(code)s' or name '%(name)s' already exists."
+msgstr "A(z) '%(code)s' helyszínkód vagy '%(name)s' név már létezik."
+
+msgid "Location not found."
+msgstr "A helyszín nem található."
+
+#, python-format
+msgid "Location '%(name)s' updated."
+msgstr "A(z) '%(name)s' helyszín frissítve."
+
+#, python-format
+msgid "Location '%(name)s' created."
+msgstr "A(z) '%(name)s' helyszín létrehozva."
+
+#, python-format
+msgid "Location '%(name)s' activated."
+msgstr "A(z) '%(name)s' helyszín aktiválva."
+
+#, python-format
+msgid "Location '%(name)s' deactivated."
+msgstr "A(z) '%(name)s' helyszín inaktiválva."
+
+msgid "Storage location and bin name are required."
+msgstr "A tárolási helyszín és a polcnév kötelező."
+
+#, python-format
+msgid "Bin '%(name)s' already exists in the selected location."
+msgstr "A(z) '%(name)s' polc már létezik a kiválasztott helyszínen."
+
+msgid "Storage bin not found."
+msgstr "A polc nem található."
+
+#, python-format
+msgid "Bin '%(name)s' updated."
+msgstr "A(z) '%(name)s' polc frissítve."
+
+#, python-format
+msgid "Bin '%(name)s' created."
+msgstr "A(z) '%(name)s' polc létrehozva."
+
+#, python-format
+msgid "Bin '%(name)s' activated."
+msgstr "A(z) '%(name)s' polc aktiválva."
+
+#, python-format
+msgid "Bin '%(name)s' deactivated."
+msgstr "A(z) '%(name)s' polc inaktiválva."
+
+msgid "Unit code and name are required."
+msgstr "A mértékegység kódja és neve kötelező."
+
+#, python-format
+msgid "Unit code '%(code)s' already exists."
+msgstr "A(z) '%(code)s' mértékegységkód már létezik."
+
+msgid "Unit of measure not found."
+msgstr "A mértékegység nem található."
+
+#, python-format
+msgid "Unit '%(code)s' updated."
+msgstr "A(z) '%(code)s' mértékegység frissítve."
+
+#, python-format
+msgid "Unit '%(code)s' created."
+msgstr "A(z) '%(code)s' mértékegység létrehozva."
+
+#, python-format
+msgid "Unit '%(code)s' activated."
+msgstr "A(z) '%(code)s' mértékegység aktiválva."
+
+#, python-format
+msgid "Unit '%(code)s' deactivated."
+msgstr "A(z) '%(code)s' mértékegység inaktiválva."
+
+msgid "Store code and name are required."
+msgstr "A bolt kódja és neve kötelező."
+
+#, python-format
+msgid "Store code '%(code)s' already exists."
+msgstr "A(z) '%(code)s' boltkód már létezik."
+
+msgid "Store not found."
+msgstr "A bolt nem található."
+
+#, python-format
+msgid "Store '%(name)s' updated."
+msgstr "A(z) '%(name)s' bolt frissítve."
+
+#, python-format
+msgid "Store '%(name)s' created."
+msgstr "A(z) '%(name)s' bolt létrehozva."
+
+#, python-format
+msgid "Store '%(name)s' activated."
+msgstr "A(z) '%(name)s' bolt aktiválva."
+
+#, python-format
+msgid "Store '%(name)s' deactivated."
+msgstr "A(z) '%(name)s' bolt inaktiválva."
+
+msgid "2-letter ISO country code and country name are required."
+msgstr "A 2 betűs ISO országkód és az ország neve kötelező."
+
+msgid "Country not found."
+msgstr "Az ország nem található."
+
+#, python-format
+msgid "Country '%(name)s' (%(code)s) updated."
+msgstr "A(z) '%(name)s' (%(code)s) ország frissítve."
+
+#, python-format
+msgid "Country code '%(code)s' already exists."
+msgstr "A(z) '%(code)s' országkód már létezik."
+
+#, python-format
+msgid "Country '%(name)s' (%(code)s) created."
+msgstr "A(z) '%(name)s' (%(code)s) ország létrehozva."
+
+#, python-format
+msgid "Country '%(code)s' activated."
+msgstr "A(z) '%(code)s' ország aktiválva."
+
+#, python-format
+msgid "Country '%(code)s' deactivated."
+msgstr "A(z) '%(code)s' ország inaktiválva."
+
+msgid "3-letter ISO currency code, name, and symbol are required."
+msgstr "A 3 betűs ISO pénznemkód, név és szimbólum kötelező."
+
+msgid "Currency not found."
+msgstr "A pénznem nem található."
+
+#, python-format
+msgid "Currency '%(code)s' updated."
+msgstr "A(z) '%(code)s' pénznem frissítve."
+
+#, python-format
+msgid "Currency code '%(code)s' already exists."
+msgstr "A(z) '%(code)s' pénznemkód már létezik."
+
+#, python-format
+msgid "Currency '%(code)s' created."
+msgstr "A(z) '%(code)s' pénznem létrehozva."
+
+#, python-format
+msgid "Currency '%(code)s' activated."
+msgstr "A(z) '%(code)s' pénznem aktiválva."
+
+#, python-format
+msgid "Currency '%(code)s' deactivated."
+msgstr "A(z) '%(code)s' pénznem inaktiválva."
+
+msgid "Project code and name are required."
+msgstr "A projekt kódja és neve kötelező."
+
+#, python-format
+msgid "Project code '%(code)s' or name '%(name)s' already exists."
+msgstr "A(z) '%(code)s' projektkód vagy '%(name)s' név már létezik."
+
+msgid "Project not found."
+msgstr "A projekt nem található."
+
+#, python-format
+msgid "Project '%(code)s' updated."
+msgstr "A(z) '%(code)s' projekt frissítve."
+
+#, python-format
+msgid "Project '%(code)s' created."
+msgstr "A(z) '%(code)s' projekt létrehozva."
+
+#, python-format
+msgid "Project '%(code)s' activated."
+msgstr "A(z) '%(code)s' projekt aktiválva."
+
+#, python-format
+msgid "Project '%(code)s' deactivated."
+msgstr "A(z) '%(code)s' projekt inaktiválva."
+
+msgid "Tag name is required."
+msgstr "A címke neve kötelező."
+
+msgid "Tag name must contain alphanumeric characters."
+msgstr "A címkenévnek alfanumerikus karaktereket kell tartalmaznia."
+
+#, python-format
+msgid "Tag '#%(name)s' (slug '%(slug)s') already exists."
+msgstr "A(z) '#%(name)s' címke (slug: '%(slug)s') már létezik."
+
+msgid "Tag not found."
+msgstr "A címke nem található."
+
+#, python-format
+msgid "Tag '#%(name)s' updated."
+msgstr "A(z) '#%(name)s' címke frissítve."
+
+#, python-format
+msgid "Tag '#%(name)s' created."
+msgstr "A(z) '#%(name)s' címke létrehozva."
+
+#, python-format
+msgid "Tag '#%(name)s' activated."
+msgstr "A(z) '#%(name)s' címke aktiválva."
+
+#, python-format
+msgid "Tag '#%(name)s' deactivated."
+msgstr "A(z) '#%(name)s' címke inaktiválva."
+
+msgid "Document type name is required."
+msgstr "Az irattípus neve kötelező."
+
+msgid "Document type not found."
+msgstr "Az irattípus nem található."
+
+#, python-format
+msgid "Document type '%(name)s' updated."
+msgstr "A(z) '%(name)s' irattípus frissítve."
+
+#, python-format
+msgid "Document type '%(name)s' created."
+msgstr "A(z) '%(name)s' irattípus létrehozva."
+
+#, python-format
+msgid "Document type '%(name)s' activated."
+msgstr "A(z) '%(name)s' irattípus aktiválva."
+
+#, python-format
+msgid "Document type '%(name)s' deactivated."
+msgstr "A(z) '%(name)s' irattípus inaktiválva."
+
+msgid "Calendar category not found."
+msgstr "A naptárkategória nem található."
+
+#, python-format
+msgid "Calendar category '%(name)s' updated."
+msgstr "A(z) '%(name)s' naptárkategória frissítve."
+
+#, python-format
+msgid "Calendar category '%(name)s' created."
+msgstr "A(z) '%(name)s' naptárkategória létrehozva."
+
+#, python-format
+msgid "Calendar category '%(name)s' activated."
+msgstr "A(z) '%(name)s' naptárkategória aktiválva."
+
+#, python-format
+msgid "Calendar category '%(name)s' deactivated."
+msgstr "A(z) '%(name)s' naptárkategória inaktiválva."
+

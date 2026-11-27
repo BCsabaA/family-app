@@ -1,18 +1,18 @@
 {% extends "base.html" %}
-{% block title %}Finance Categories Master Data — family-app{% endblock %}
+{% block title %}{{ _('Finance Categories Master Data') }} — family-app{% endblock %}
 
 {% block content %}
 <div class="container py-4">
     <div class="glass-panel rounded-4 p-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
         <div class="d-flex align-items-center gap-3">
-            <a href="{{ url_for('master_data.index') }}" class="btn btn-sm btn-outline-light"><i class="bi bi-arrow-left"></i> Hub</a>
+            <a href="{{ url_for('master_data.index') }}" class="btn btn-sm btn-outline-light"><i class="bi bi-arrow-left"></i> {{ _('Hub') }}</a>
             <div>
-                <h1 class="h4 fw-bold mb-0"><i class="bi bi-tags-fill text-warning me-2"></i>Finance Categories Master Data</h1>
-                <p class="small opacity-75 mb-0">Filter, edit, or deactivate financial budget categories</p>
+                <h1 class="h4 fw-bold mb-0"><i class="bi bi-tags-fill text-warning me-2"></i>{{ _('Finance Categories Master Data') }}</h1>
+                <p class="small opacity-75 mb-0">{{ _('Filter, edit, or deactivate financial budget categories') }}</p>
             </div>
         </div>
         <button type="button" class="btn btn-warning text-dark fw-bold px-3" data-bs-toggle="modal" data-bs-target="#addFinCatModal">
-            <i class="bi bi-plus-lg me-1"></i> Add Finance Category
+            <i class="bi bi-plus-lg me-1"></i> {{ _('Add Finance Category') }}
         </button>
     </div>
 
@@ -20,58 +20,58 @@
     <div class="glass-panel rounded-4 p-3 mb-4">
         <form method="GET" action="{{ url_for('master_data.finance_categories_list') }}" class="row g-2 align-items-end">
             <div class="col-md-3">
-                <label class="form-label small mb-1 opacity-75">Name</label>
-                <input type="text" class="form-control form-control-sm" name="q" value="{{ request.args.get('q', '') }}" placeholder="Search category...">
+                <label class="form-label small mb-1 opacity-75">{{ _('Name') }}</label>
+                <input type="text" class="form-control form-control-sm" name="q" value="{{ request.args.get('q', '') }}" placeholder="{{ _('Search category...') }}">
             </div>
             <div class="col-md-3">
-                <label class="form-label small mb-1 opacity-75">Category Type</label>
+                <label class="form-label small mb-1 opacity-75">{{ _('Category Type') }}</label>
                 <select class="form-select form-select-sm" name="type">
-                    <option value="">All Types</option>
+                    <option value="">{{ _('All Types') }}</option>
                     {% for ft in fin_category_types %}
-                    <option value="{{ ft }}" {% if request.args.get('type') == ft %}selected{% endif %}>{{ ft }}</option>
+                    <option value="{{ ft }}" {% if request.args.get('type') == ft %}selected{% endif %}>{{ _(ft) }}</option>
                     {% endfor %}
                 </select>
             </div>
             <div class="col-md-3">
-                <label class="form-label small mb-1 opacity-75">Linked Inventory Category</label>
+                <label class="form-label small mb-1 opacity-75">{{ _('Linked Inventory Category') }}</label>
                 <select class="form-select form-select-sm" name="inv_category_id">
-                    <option value="">All</option>
+                    <option value="">{{ _('All') }}</option>
                     {% for ic in inv_categories %}
                     <option value="{{ ic.id }}" {% if request.args.get('inv_category_id')|int == ic.id %}selected{% endif %}>{{ ic.name }}</option>
                     {% endfor %}
                 </select>
             </div>
             <div class="col-md-3">
-                <label class="form-label small mb-1 opacity-75">Status</label>
+                <label class="form-label small mb-1 opacity-75">{{ _('Status') }}</label>
                 <select class="form-select form-select-sm" name="status">
-                    <option value="all" {% if request.args.get('status', 'all') == 'all' %}selected{% endif %}>All (Active &amp; Inactive)</option>
-                    <option value="active" {% if request.args.get('status') == 'active' %}selected{% endif %}>Active Only</option>
-                    <option value="inactive" {% if request.args.get('status') == 'inactive' %}selected{% endif %}>Inactive Only</option>
+                    <option value="all" {% if request.args.get('status', 'all') == 'all' %}selected{% endif %}>{{ _('All (Active & Inactive)')|forceescape }}</option>
+                    <option value="active" {% if request.args.get('status') == 'active' %}selected{% endif %}>{{ _('Active Only') }}</option>
+                    <option value="inactive" {% if request.args.get('status') == 'inactive' %}selected{% endif %}>{{ _('Inactive Only') }}</option>
                 </select>
             </div>
 
             <!-- Audit Filters -->
             <div class="col-md-3">
-                <label class="form-label small mb-1 opacity-75">Created By</label>
+                <label class="form-label small mb-1 opacity-75">{{ _('Created By') }}</label>
                 <select class="form-select form-select-sm" name="created_by_id">
-                    <option value="">Any Creator</option>
-                    <option value="system" {% if request.args.get('created_by_id') == 'system' %}selected{% endif %}>System / Seeded</option>
+                    <option value="">{{ _('Any Creator') }}</option>
+                    <option value="system" {% if request.args.get('created_by_id') == 'system' %}selected{% endif %}>{{ _('System / Seeded') }}</option>
                     {% for u in users %}
                     <option value="{{ u.id }}" {% if request.args.get('created_by_id') == (u.id ~ '') %}selected{% endif %}>{{ u.display_name }}</option>
                     {% endfor %}
                 </select>
             </div>
             <div class="col-md-3">
-                <label class="form-label small mb-1 opacity-75">Created From</label>
+                <label class="form-label small mb-1 opacity-75">{{ _('Created From') }}</label>
                 <input type="date" class="form-control form-control-sm" name="created_from" value="{{ request.args.get('created_from', '') }}">
             </div>
             <div class="col-md-3">
-                <label class="form-label small mb-1 opacity-75">Created To</label>
+                <label class="form-label small mb-1 opacity-75">{{ _('Created To') }}</label>
                 <input type="date" class="form-control form-control-sm" name="created_to" value="{{ request.args.get('created_to', '') }}">
             </div>
             <div class="col-md-3 d-flex gap-2">
-                <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold flex-grow-1"><i class="bi bi-funnel-fill me-1"></i>Filter</button>
-                <a href="{{ url_for('master_data.finance_categories_list') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+                <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold flex-grow-1"><i class="bi bi-funnel-fill me-1"></i>{{ _('Filter') }}</button>
+                <a href="{{ url_for('master_data.finance_categories_list') }}" class="btn btn-sm btn-outline-secondary">{{ _('Reset') }}</a>
             </div>
         </form>
     </div>
@@ -82,14 +82,14 @@
             <table class="table table-dark table-hover align-middle mb-0">
                 <thead>
                     <tr class="small text-uppercase opacity-75">
-                        <th>Category</th>
-                        <th>Type</th>
-                        <th>Linked Inventory Cat</th>
-                        <th>Sort Order</th>
-                        <th>Created By</th>
-                        <th>Created At</th>
-                        <th>Status</th>
-                        <th class="text-end">Actions</th>
+                        <th>{{ _('Category') }}</th>
+                        <th>{{ _('Type') }}</th>
+                        <th>{{ _('Linked Inventory Cat') }}</th>
+                        <th>{{ _('Sort Order') }}</th>
+                        <th>{{ _('Created By') }}</th>
+                        <th>{{ _('Created At') }}</th>
+                        <th>{{ _('Status') }}</th>
+                        <th class="text-end">{{ _('Actions') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -99,13 +99,13 @@
                             <span class="badge me-2" style="background-color: {{ c.color_code }};"><i class="bi {{ c.icon_class }}"></i></span>
                             <span class="fw-bold">{{ c.name }}</span>
                         </td>
-                        <td><span class="badge bg-secondary">{{ c.type }}</span></td>
+                        <td><span class="badge bg-secondary">{{ _(c.type) }}</span></td>
                         <td>{{ c.inv_category.name if c.inv_category else '—' }}</td>
                         <td>{{ c.sort_order }}</td>
-                        <td class="small">{{ c.created_by.display_name if c.created_by else 'System' }}</td>
+                        <td class="small">{{ c.created_by.display_name if c.created_by else _('System') }}</td>
                         <td class="small">{{ c.created_at.strftime('%Y-%m-%d %H:%M') if c.created_at else '—' }}</td>
                         <td>
-                            {% if c.is_active %}<span class="badge bg-success">Active</span>{% else %}<span class="badge bg-danger">Inactive</span>{% endif %}
+                            {% if c.is_active %}<span class="badge bg-success">{{ _('Active') }}</span>{% else %}<span class="badge bg-danger">{{ _('Inactive') }}</span>{% endif %}
                         </td>
                         <td class="text-end">
                             <div class="d-inline-flex gap-1">
@@ -123,7 +123,7 @@
                         </td>
                     </tr>
                     {% else %}
-                    <tr><td colspan="8" class="text-center py-4 opacity-75">No finance categories match the current filters.</td></tr>
+                    <tr><td colspan="8" class="text-center py-4 opacity-75">{{ _('No finance categories match the current filters.') }}</td></tr>
                     {% endfor %}
                 </tbody>
             </table>
@@ -139,36 +139,36 @@
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="next" value="{{ request.full_path }}">
                 <div class="modal-header border-secondary">
-                    <h5 class="modal-title">Add Finance Category</h5>
+                    <h5 class="modal-title">{{ _('Add Finance Category') }}</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label class="form-label small">Name</label>
+                        <label class="form-label small">{{ _('Name') }}</label>
                         <input type="text" class="form-control" name="name" required maxlength="100">
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-6">
-                            <label class="form-label small">Type</label>
+                            <label class="form-label small">{{ _('Type') }}</label>
                             <select class="form-select" name="type">
-                                {% for ft in fin_category_types %}<option value="{{ ft }}">{{ ft }}</option>{% endfor %}
+                                {% for ft in fin_category_types %}<option value="{{ ft }}">{{ _(ft) }}</option>{% endfor %}
                             </select>
                         </div>
                         <div class="col-6">
-                            <label class="form-label small">Sort Order</label>
+                            <label class="form-label small">{{ _('Sort Order') }}</label>
                             <input type="number" class="form-control" name="sort_order" value="100">
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">Linked Inventory Category</label>
+                        <label class="form-label small">{{ _('Linked Inventory Category') }}</label>
                         <select class="form-select" name="inv_category_id">
-                            <option value="">— None —</option>
+                            <option value="">{{ _('— None —') }}</option>
                             {% for ic in inv_categories %}<option value="{{ ic.id }}">{{ ic.name }}</option>{% endfor %}
                         </select>
                     </div>
                     <div class="row g-2">
                         <div class="col-8">
-                            <label class="form-label small">Icon</label>
+                            <label class="form-label small">{{ _('Icon') }}</label>
                             <input type="hidden" name="icon_class" id="addFinCatIconInput" value="bi-tag-fill">
                             <div class="dropdown">
                                 <button class="btn btn-outline-secondary text-light w-100 d-flex align-items-center justify-content-between dropdown-toggle" type="button" data-bs-toggle="dropdown">
@@ -186,7 +186,7 @@
                             </div>
                         </div>
                         <div class="col-4">
-                            <label class="form-label small">Color</label>
+                            <label class="form-label small">{{ _('Color') }}</label>
                             <div class="input-group">
                                 <input type="color" class="form-control form-control-color" id="addFinCatColorInput" name="color_code" value="#0d6efd">
                                 <button type="button" class="btn btn-outline-secondary" onclick="randomizeMasterColor('addFinCatColorInput')"><i class="bi bi-shuffle"></i></button>
@@ -195,8 +195,8 @@
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold">Create Category</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold">{{ _('Create Category') }}</button>
                 </div>
             </form>
         </div>
@@ -213,36 +213,36 @@
                 <input type="hidden" name="category_id" value="{{ c.id }}">
                 <input type="hidden" name="next" value="{{ request.full_path }}">
                 <div class="modal-header border-secondary">
-                    <h5 class="modal-title">Edit Finance Category: {{ c.name }}</h5>
+                    <h5 class="modal-title">{{ _('Edit Finance Category') }}: {{ c.name }}</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label class="form-label small">Name</label>
+                        <label class="form-label small">{{ _('Name') }}</label>
                         <input type="text" class="form-control" name="name" value="{{ c.name }}" required maxlength="100">
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-6">
-                            <label class="form-label small">Type</label>
+                            <label class="form-label small">{{ _('Type') }}</label>
                             <select class="form-select" name="type">
-                                {% for ft in fin_category_types %}<option value="{{ ft }}" {% if c.type == ft %}selected{% endif %}>{{ ft }}</option>{% endfor %}
+                                {% for ft in fin_category_types %}<option value="{{ ft }}" {% if c.type == ft %}selected{% endif %}>{{ _(ft) }}</option>{% endfor %}
                             </select>
                         </div>
                         <div class="col-6">
-                            <label class="form-label small">Sort Order</label>
+                            <label class="form-label small">{{ _('Sort Order') }}</label>
                             <input type="number" class="form-control" name="sort_order" value="{{ c.sort_order }}">
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">Linked Inventory Category</label>
+                        <label class="form-label small">{{ _('Linked Inventory Category') }}</label>
                         <select class="form-select" name="inv_category_id">
-                            <option value="">— None —</option>
+                            <option value="">{{ _('— None —') }}</option>
                             {% for ic in inv_categories %}<option value="{{ ic.id }}" {% if c.inv_category_id == ic.id %}selected{% endif %}>{{ ic.name }}</option>{% endfor %}
                         </select>
                     </div>
                     <div class="row g-2">
                         <div class="col-8">
-                            <label class="form-label small">Icon</label>
+                            <label class="form-label small">{{ _('Icon') }}</label>
                             <input type="hidden" name="icon_class" id="editFinCatIconInput-{{ c.id }}" value="{{ c.icon_class }}">
                             <div class="dropdown">
                                 <button class="btn btn-outline-secondary text-light w-100 d-flex align-items-center justify-content-between dropdown-toggle" type="button" data-bs-toggle="dropdown">
@@ -260,7 +260,7 @@
                             </div>
                         </div>
                         <div class="col-4">
-                            <label class="form-label small">Color</label>
+                            <label class="form-label small">{{ _('Color') }}</label>
                             <div class="input-group">
                                 <input type="color" class="form-control form-control-color" id="editFinCatColorInput-{{ c.id }}" name="color_code" value="{{ c.color_code }}">
                                 <button type="button" class="btn btn-outline-secondary" onclick="randomizeMasterColor('editFinCatColorInput-{{ c.id }}')"><i class="bi bi-shuffle"></i></button>
@@ -269,8 +269,8 @@
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold">Save Changes</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold">{{ _('Save Changes') }}</button>
                 </div>
             </form>
         </div>

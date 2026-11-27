@@ -1,18 +1,18 @@
 {% extends "base.html" %}
-{% block title %}Projects Master Data — family-app{% endblock %}
+{% block title %}{{ _('Projects Master Data') }} — family-app{% endblock %}
 
 {% block content %}
 <div class="container py-4">
     <div class="glass-panel rounded-4 p-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
         <div class="d-flex align-items-center gap-3">
-            <a href="{{ url_for('master_data.index') }}" class="btn btn-sm btn-outline-light"><i class="bi bi-arrow-left"></i> Hub</a>
+            <a href="{{ url_for('master_data.index') }}" class="btn btn-sm btn-outline-light"><i class="bi bi-arrow-left"></i> {{ _('Hub') }}</a>
             <div>
-                <h1 class="h4 fw-bold mb-0"><i class="bi bi-kanban text-info me-2"></i>Projects Master Data</h1>
-                <p class="small opacity-75 mb-0">Filter, edit, or deactivate cross-functional projects across all parameters</p>
+                <h1 class="h4 fw-bold mb-0"><i class="bi bi-kanban text-info me-2"></i>{{ _('Projects Master Data') }}</h1>
+                <p class="small opacity-75 mb-0">{{ _('Filter, edit, or deactivate cross-functional projects across all parameters') }}</p>
             </div>
         </div>
         <button type="button" class="btn btn-info text-dark fw-bold px-3" data-bs-toggle="modal" data-bs-target="#addProjectModal">
-            <i class="bi bi-plus-lg me-1"></i> Add Project
+            <i class="bi bi-plus-lg me-1"></i> {{ _('Add Project') }}
         </button>
     </div>
 
@@ -20,75 +20,75 @@
     <div class="glass-panel rounded-4 p-3 mb-4">
         <form method="GET" action="{{ url_for('master_data.projects_list') }}" class="row g-2 align-items-end">
             <div class="col-md-3">
-                <label class="form-label small mb-1 opacity-75">Code / Name / Description</label>
-                <input type="text" class="form-control form-control-sm" name="q" value="{{ request.args.get('q', '') }}" placeholder="Search project...">
+                <label class="form-label small mb-1 opacity-75">{{ _('Code / Name / Description') }}</label>
+                <input type="text" class="form-control form-control-sm" name="q" value="{{ request.args.get('q', '') }}" placeholder="{{ _('Search project...') }}">
             </div>
             <div class="col-md-2">
-                <label class="form-label small mb-1 opacity-75">Lifecycle Status</label>
+                <label class="form-label small mb-1 opacity-75">{{ _('Lifecycle Status') }}</label>
                 <select class="form-select form-select-sm" name="project_status">
-                    <option value="">All Lifecycle States</option>
+                    <option value="">{{ _('All Lifecycle States') }}</option>
                     {% for ps in project_statuses %}
-                    <option value="{{ ps }}" {% if request.args.get('project_status') == ps %}selected{% endif %}>{{ ps }}</option>
+                    <option value="{{ ps }}" {% if request.args.get('project_status') == ps %}selected{% endif %}>{{ _(ps) }}</option>
                     {% endfor %}
                 </select>
             </div>
             <div class="col-md-2">
-                <label class="form-label small mb-1 opacity-75">Owner</label>
+                <label class="form-label small mb-1 opacity-75">{{ _('Owner') }}</label>
                 <select class="form-select form-select-sm" name="owner_id">
-                    <option value="">All Owners</option>
+                    <option value="">{{ _('All Owners') }}</option>
                     {% for u in users %}
                     <option value="{{ u.id }}" {% if request.args.get('owner_id')|int == u.id %}selected{% endif %}>{{ u.display_name }}</option>
                     {% endfor %}
                 </select>
             </div>
             <div class="col-md-2">
-                <label class="form-label small mb-1 opacity-75">Tag</label>
+                <label class="form-label small mb-1 opacity-75">{{ _('Tag') }}</label>
                 <select class="form-select form-select-sm" name="tag">
-                    <option value="">All Tags</option>
+                    <option value="">{{ _('All Tags') }}</option>
                     {% for t in all_tags %}
                     <option value="{{ t.slug }}" {% if request.args.get('tag') == t.slug %}selected{% endif %}>#{{ t.name }}</option>
                     {% endfor %}
                 </select>
             </div>
             <div class="col-md-3">
-                <label class="form-label small mb-1 opacity-75">Active State</label>
+                <label class="form-label small mb-1 opacity-75">{{ _('Active State') }}</label>
                 <select class="form-select form-select-sm" name="status">
-                    <option value="all" {% if request.args.get('status', 'all') == 'all' %}selected{% endif %}>All (Active &amp; Inactive)</option>
-                    <option value="active" {% if request.args.get('status') == 'active' %}selected{% endif %}>Active Only</option>
-                    <option value="inactive" {% if request.args.get('status') == 'inactive' %}selected{% endif %}>Inactive Only</option>
+                    <option value="all" {% if request.args.get('status', 'all') == 'all' %}selected{% endif %}>{{ _('All (Active & Inactive)')|forceescape }}</option>
+                    <option value="active" {% if request.args.get('status') == 'active' %}selected{% endif %}>{{ _('Active Only') }}</option>
+                    <option value="inactive" {% if request.args.get('status') == 'inactive' %}selected{% endif %}>{{ _('Inactive Only') }}</option>
                 </select>
             </div>
 
             <!-- Row 2: Due Date & Audit Filters -->
             <div class="col-md-2">
-                <label class="form-label small mb-1 opacity-75">Due From</label>
+                <label class="form-label small mb-1 opacity-75">{{ _('Due From') }}</label>
                 <input type="date" class="form-control form-control-sm" name="due_from" value="{{ request.args.get('due_from', '') }}">
             </div>
             <div class="col-md-2">
-                <label class="form-label small mb-1 opacity-75">Due To</label>
+                <label class="form-label small mb-1 opacity-75">{{ _('Due To') }}</label>
                 <input type="date" class="form-control form-control-sm" name="due_to" value="{{ request.args.get('due_to', '') }}">
             </div>
             <div class="col-md-2">
-                <label class="form-label small mb-1 opacity-75">Created By</label>
+                <label class="form-label small mb-1 opacity-75">{{ _('Created By') }}</label>
                 <select class="form-select form-select-sm" name="created_by_id">
-                    <option value="">Any Creator</option>
-                    <option value="system" {% if request.args.get('created_by_id') == 'system' %}selected{% endif %}>System / Seeded</option>
+                    <option value="">{{ _('Any Creator') }}</option>
+                    <option value="system" {% if request.args.get('created_by_id') == 'system' %}selected{% endif %}>{{ _('System / Seeded') }}</option>
                     {% for u in users %}
                     <option value="{{ u.id }}" {% if request.args.get('created_by_id') == (u.id ~ '') %}selected{% endif %}>{{ u.display_name }}</option>
                     {% endfor %}
                 </select>
             </div>
             <div class="col-md-2">
-                <label class="form-label small mb-1 opacity-75">Created From</label>
+                <label class="form-label small mb-1 opacity-75">{{ _('Created From') }}</label>
                 <input type="date" class="form-control form-control-sm" name="created_from" value="{{ request.args.get('created_from', '') }}">
             </div>
             <div class="col-md-2">
-                <label class="form-label small mb-1 opacity-75">Created To</label>
+                <label class="form-label small mb-1 opacity-75">{{ _('Created To') }}</label>
                 <input type="date" class="form-control form-control-sm" name="created_to" value="{{ request.args.get('created_to', '') }}">
             </div>
             <div class="col-md-2 d-flex gap-2">
-                <button type="submit" class="btn btn-sm btn-info text-dark fw-bold flex-grow-1"><i class="bi bi-funnel-fill me-1"></i>Filter</button>
-                <a href="{{ url_for('master_data.projects_list') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+                <button type="submit" class="btn btn-sm btn-info text-dark fw-bold flex-grow-1"><i class="bi bi-funnel-fill me-1"></i>{{ _('Filter') }}</button>
+                <a href="{{ url_for('master_data.projects_list') }}" class="btn btn-sm btn-outline-secondary">{{ _('Reset') }}</a>
             </div>
         </form>
     </div>
@@ -99,16 +99,16 @@
             <table class="table table-dark table-hover align-middle mb-0">
                 <thead>
                     <tr class="small text-uppercase opacity-75">
-                        <th>Code</th>
-                        <th>Project</th>
-                        <th>Lifecycle</th>
-                        <th>Owner</th>
-                        <th>Due Date</th>
-                        <th>Tags</th>
-                        <th>Created By</th>
-                        <th>Created At</th>
-                        <th>Status</th>
-                        <th class="text-end">Actions</th>
+                        <th>{{ _('Code') }}</th>
+                        <th>{{ _('Project') }}</th>
+                        <th>{{ _('Lifecycle') }}</th>
+                        <th>{{ _('Owner') }}</th>
+                        <th>{{ _('Due Date') }}</th>
+                        <th>{{ _('Tags') }}</th>
+                        <th>{{ _('Created By') }}</th>
+                        <th>{{ _('Created At') }}</th>
+                        <th>{{ _('Status') }}</th>
+                        <th class="text-end">{{ _('Actions') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -119,7 +119,7 @@
                             <span class="badge me-2" style="background-color: {{ p.color_code }};"><i class="bi {{ p.icon_class }}"></i></span>
                             <span class="fw-bold">{{ p.name }}</span>
                         </td>
-                        <td><span class="badge bg-secondary">{{ p.status }}</span></td>
+                        <td><span class="badge bg-secondary">{{ _(p.status) }}</span></td>
                         <td>{{ p.owner.display_name if p.owner else '—' }}</td>
                         <td class="small">{{ p.due_date.isoformat() if p.due_date else '—' }}</td>
                         <td>
@@ -127,10 +127,10 @@
                             <span class="badge rounded-pill" style="background-color: {{ t.color_code }};">#{{ t.name }}</span>
                             {% else %}—{% endfor %}
                         </td>
-                        <td class="small">{{ p.created_by.display_name if p.created_by else 'System' }}</td>
+                        <td class="small">{{ p.created_by.display_name if p.created_by else _('System') }}</td>
                         <td class="small">{{ p.created_at.strftime('%Y-%m-%d %H:%M') if p.created_at else '—' }}</td>
                         <td>
-                            {% if p.is_active %}<span class="badge bg-success">Active</span>{% else %}<span class="badge bg-danger">Inactive</span>{% endif %}
+                            {% if p.is_active %}<span class="badge bg-success">{{ _('Active') }}</span>{% else %}<span class="badge bg-danger">{{ _('Inactive') }}</span>{% endif %}
                         </td>
                         <td class="text-end">
                             <div class="d-inline-flex gap-1">
@@ -148,7 +148,7 @@
                         </td>
                     </tr>
                     {% else %}
-                    <tr><td colspan="10" class="text-center py-4 opacity-75">No projects match the current filters.</td></tr>
+                    <tr><td colspan="10" class="text-center py-4 opacity-75">{{ _('No projects match the current filters.') }}</td></tr>
                     {% endfor %}
                 </tbody>
             </table>
@@ -164,46 +164,46 @@
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="next" value="{{ request.full_path }}">
                 <div class="modal-header border-secondary">
-                    <h5 class="modal-title">Add Project</h5>
+                    <h5 class="modal-title">{{ _('Add Project') }}</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <div class="row g-2 mb-3">
                         <div class="col-4">
-                            <label class="form-label small">Code</label>
+                            <label class="form-label small">{{ _('Code') }}</label>
                             <input type="text" class="form-control" name="code" required maxlength="16" placeholder="HOME">
                         </div>
                         <div class="col-8">
-                            <label class="form-label small">Project Name</label>
+                            <label class="form-label small">{{ _('Project Name') }}</label>
                             <input type="text" class="form-control" name="name" required maxlength="120">
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">Description</label>
+                        <label class="form-label small">{{ _('Description') }}</label>
                         <input type="text" class="form-control" name="description" maxlength="500">
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-4">
-                            <label class="form-label small">Lifecycle Status</label>
+                            <label class="form-label small">{{ _('Lifecycle Status') }}</label>
                             <select class="form-select" name="status">
-                                {% for ps in project_statuses %}<option value="{{ ps }}" {% if ps == 'ACTIVE' %}selected{% endif %}>{{ ps }}</option>{% endfor %}
+                                {% for ps in project_statuses %}<option value="{{ ps }}" {% if ps == 'ACTIVE' %}selected{% endif %}>{{ _(ps) }}</option>{% endfor %}
                             </select>
                         </div>
                         <div class="col-4">
-                            <label class="form-label small">Owner</label>
+                            <label class="form-label small">{{ _('Owner') }}</label>
                             <select class="form-select" name="owner_id">
-                                <option value="">— Unassigned —</option>
+                                <option value="">{{ _('— Unassigned —') }}</option>
                                 {% for u in users %}<option value="{{ u.id }}">{{ u.display_name }}</option>{% endfor %}
                             </select>
                         </div>
                         <div class="col-4">
-                            <label class="form-label small">Due Date</label>
+                            <label class="form-label small">{{ _('Due Date') }}</label>
                             <input type="date" class="form-control" name="due_date">
                         </div>
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-8">
-                            <label class="form-label small">Icon</label>
+                            <label class="form-label small">{{ _('Icon') }}</label>
                             <input type="hidden" name="icon_class" id="addMdProjIcon" value="bi-kanban">
                             <div class="dropdown">
                                 <button class="btn btn-outline-secondary text-light w-100 d-flex align-items-center justify-content-between dropdown-toggle" type="button" data-bs-toggle="dropdown">
@@ -221,7 +221,7 @@
                             </div>
                         </div>
                         <div class="col-4">
-                            <label class="form-label small">Color</label>
+                            <label class="form-label small">{{ _('Color') }}</label>
                             <div class="input-group">
                                 <input type="color" class="form-control form-control-color" id="addMdProjColor" name="color_code" value="#0d6efd">
                                 <button type="button" class="btn btn-outline-secondary" onclick="randomizeMasterColor('addMdProjColor')"><i class="bi bi-shuffle"></i></button>
@@ -229,13 +229,13 @@
                         </div>
                     </div>
                     <div class="mb-2">
-                        <label class="form-label small">Inline Tags (comma separated)</label>
-                        <input type="text" class="form-control form-control-sm" name="inline_tags" placeholder="felújítás, kert">
+                        <label class="form-label small">{{ _('Inline Tags (comma separated)') }}</label>
+                        <input type="text" class="form-control form-control-sm" name="inline_tags" placeholder="{{ _('e.g. renovation, garden') }}">
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-info text-dark fw-bold">Create Project</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-info text-dark fw-bold">{{ _('Create Project') }}</button>
                 </div>
             </form>
         </div>
@@ -252,46 +252,46 @@
                 <input type="hidden" name="project_id" value="{{ p.id }}">
                 <input type="hidden" name="next" value="{{ request.full_path }}">
                 <div class="modal-header border-secondary">
-                    <h5 class="modal-title">Edit Project: {{ p.code }}</h5>
+                    <h5 class="modal-title">{{ _('Edit Project') }}: {{ p.code }}</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <div class="row g-2 mb-3">
                         <div class="col-4">
-                            <label class="form-label small">Code</label>
+                            <label class="form-label small">{{ _('Code') }}</label>
                             <input type="text" class="form-control" name="code" value="{{ p.code }}" required maxlength="16">
                         </div>
                         <div class="col-8">
-                            <label class="form-label small">Project Name</label>
+                            <label class="form-label small">{{ _('Project Name') }}</label>
                             <input type="text" class="form-control" name="name" value="{{ p.name }}" required maxlength="120">
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">Description</label>
+                        <label class="form-label small">{{ _('Description') }}</label>
                         <input type="text" class="form-control" name="description" value="{{ p.description or '' }}" maxlength="500">
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-4">
-                            <label class="form-label small">Lifecycle Status</label>
+                            <label class="form-label small">{{ _('Lifecycle Status') }}</label>
                             <select class="form-select" name="status">
-                                {% for ps in project_statuses %}<option value="{{ ps }}" {% if p.status == ps %}selected{% endif %}>{{ ps }}</option>{% endfor %}
+                                {% for ps in project_statuses %}<option value="{{ ps }}" {% if p.status == ps %}selected{% endif %}>{{ _(ps) }}</option>{% endfor %}
                             </select>
                         </div>
                         <div class="col-4">
-                            <label class="form-label small">Owner</label>
+                            <label class="form-label small">{{ _('Owner') }}</label>
                             <select class="form-select" name="owner_id">
-                                <option value="">— Unassigned —</option>
+                                <option value="">{{ _('— Unassigned —') }}</option>
                                 {% for u in users %}<option value="{{ u.id }}" {% if p.owner_id == u.id %}selected{% endif %}>{{ u.display_name }}</option>{% endfor %}
                             </select>
                         </div>
                         <div class="col-4">
-                            <label class="form-label small">Due Date</label>
+                            <label class="form-label small">{{ _('Due Date') }}</label>
                             <input type="date" class="form-control" name="due_date" value="{{ p.due_date.isoformat() if p.due_date else '' }}">
                         </div>
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-8">
-                            <label class="form-label small">Icon</label>
+                            <label class="form-label small">{{ _('Icon') }}</label>
                             <input type="hidden" name="icon_class" id="editMdProjIcon-{{ p.id }}" value="{{ p.icon_class }}">
                             <div class="dropdown">
                                 <button class="btn btn-outline-secondary text-light w-100 d-flex align-items-center justify-content-between dropdown-toggle" type="button" data-bs-toggle="dropdown">
@@ -309,7 +309,7 @@
                             </div>
                         </div>
                         <div class="col-4">
-                            <label class="form-label small">Color</label>
+                            <label class="form-label small">{{ _('Color') }}</label>
                             <div class="input-group">
                                 <input type="color" class="form-control form-control-color" id="editMdProjColor-{{ p.id }}" name="color_code" value="{{ p.color_code }}">
                                 <button type="button" class="btn btn-outline-secondary" onclick="randomizeMasterColor('editMdProjColor-{{ p.id }}')"><i class="bi bi-shuffle"></i></button>
@@ -317,7 +317,7 @@
                         </div>
                     </div>
                     <div class="mb-2">
-                        <label class="form-label small d-block">Attached Global Tags</label>
+                        <label class="form-label small d-block">{{ _('Attached Global Tags') }}</label>
                         {% set p_tag_ids = p.tags | map(attribute='id') | list %}
                         <div class="d-flex flex-wrap gap-2 mb-2">
                             {% for t in all_tags %}
@@ -327,12 +327,12 @@
                             </div>
                             {% endfor %}
                         </div>
-                        <input type="text" class="form-control form-control-sm" name="inline_tags" placeholder="+ new tags (comma separated)">
+                        <input type="text" class="form-control form-control-sm" name="inline_tags" placeholder="{{ _('+ new tags (comma separated)') }}">
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-info text-dark fw-bold">Save Changes</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-info text-dark fw-bold">{{ _('Save Changes') }}</button>
                 </div>
             </form>
         </div>

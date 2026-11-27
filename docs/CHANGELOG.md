@@ -6,6 +6,13 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [9.8.8] - 2026-11-27
+### Added & Fixed
+- Completed full English (`en`) and Hungarian (`hu`) Flask-Babel localization across all 15 Master Data Hub sub-pages (`app/templates/master_data/*.html`) and every flash message in `app/blueprints/master_data/routes.py`.
+- Removed remaining hardcoded Hungarian placeholders/labels in Master Data sub-pages (`items.html`, `document_types.html`, `projects.html`, `stores.html`, `tags.html`) and fixed the garbled Croatia flag emoji placeholder in `countries.html`.
+- Fixed Jinja2 `DeprecationWarning` on backslash escaping in `app/templates/admin/index.html`.
+- Added full 15-subpage bilingual integration test suite (`tests/test_v988_i18n_master_data_subpages.py`).
+
 ## [9.8.7] - 2026-11-27
 ### Added & Fixed
 - Localized Admin & Settings (`admin/index.html`, `app/blueprints/admin/routes.py`), Documentation Hub (`docs/index.html`, `app/blueprints/docs/routes.py`), and the Master Data Hub overview (`master_data/index.html`) for English (`en`) and Hungarian (`hu`).

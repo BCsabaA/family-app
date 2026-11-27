@@ -1,18 +1,18 @@
 {% extends "base.html" %}
-{% block title %}Storage Bins Master Data — family-app{% endblock %}
+{% block title %}{{ _('Storage Bins Master Data') }} — family-app{% endblock %}
 
 {% block content %}
 <div class="container py-4">
     <div class="glass-panel rounded-4 p-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
         <div class="d-flex align-items-center gap-3">
-            <a href="{{ url_for('master_data.index') }}" class="btn btn-sm btn-outline-light"><i class="bi bi-arrow-left"></i> Hub</a>
+            <a href="{{ url_for('master_data.index') }}" class="btn btn-sm btn-outline-light"><i class="bi bi-arrow-left"></i> {{ _('Hub') }}</a>
             <div>
-                <h1 class="h4 fw-bold mb-0"><i class="bi bi-inboxes text-info me-2"></i>Storage Bins / Shelves Master Data</h1>
-                <p class="small opacity-75 mb-0">Filter, edit, or deactivate storage bins and shelves within locations</p>
+                <h1 class="h4 fw-bold mb-0"><i class="bi bi-inboxes text-info me-2"></i>{{ _('Storage Bins / Shelves Master Data') }}</h1>
+                <p class="small opacity-75 mb-0">{{ _('Filter, edit, or deactivate storage bins and shelves within locations') }}</p>
             </div>
         </div>
         <button type="button" class="btn btn-info text-dark fw-bold px-3" data-bs-toggle="modal" data-bs-target="#addBinModal">
-            <i class="bi bi-plus-lg me-1"></i> Add Storage Bin
+            <i class="bi bi-plus-lg me-1"></i> {{ _('Add Storage Bin') }}
         </button>
     </div>
 
@@ -20,47 +20,47 @@
     <div class="glass-panel rounded-4 p-3 mb-4">
         <form method="GET" action="{{ url_for('master_data.bins_list') }}" class="row g-2 align-items-end">
             <div class="col-md-3">
-                <label class="form-label small mb-1 opacity-75">Bin Name / Description</label>
-                <input type="text" class="form-control form-control-sm" name="q" value="{{ request.args.get('q', '') }}" placeholder="Search bin...">
+                <label class="form-label small mb-1 opacity-75">{{ _('Bin Name / Description') }}</label>
+                <input type="text" class="form-control form-control-sm" name="q" value="{{ request.args.get('q', '') }}" placeholder="{{ _('Search bin...') }}">
             </div>
             <div class="col-md-3">
-                <label class="form-label small mb-1 opacity-75">Storage Location</label>
+                <label class="form-label small mb-1 opacity-75">{{ _('Storage Location') }}</label>
                 <select class="form-select form-select-sm" name="location_id">
-                    <option value="">All Locations</option>
+                    <option value="">{{ _('All Locations') }}</option>
                     {% for loc in locations %}
                     <option value="{{ loc.id }}" {% if request.args.get('location_id')|int == loc.id %}selected{% endif %}>{{ loc.code }} — {{ loc.name }}</option>
                     {% endfor %}
                 </select>
             </div>
             <div class="col-md-2">
-                <label class="form-label small mb-1 opacity-75">Status</label>
+                <label class="form-label small mb-1 opacity-75">{{ _('Status') }}</label>
                 <select class="form-select form-select-sm" name="status">
-                    <option value="all" {% if request.args.get('status', 'all') == 'all' %}selected{% endif %}>All</option>
-                    <option value="active" {% if request.args.get('status') == 'active' %}selected{% endif %}>Active Only</option>
-                    <option value="inactive" {% if request.args.get('status') == 'inactive' %}selected{% endif %}>Inactive Only</option>
+                    <option value="all" {% if request.args.get('status', 'all') == 'all' %}selected{% endif %}>{{ _('All') }}</option>
+                    <option value="active" {% if request.args.get('status') == 'active' %}selected{% endif %}>{{ _('Active Only') }}</option>
+                    <option value="inactive" {% if request.args.get('status') == 'inactive' %}selected{% endif %}>{{ _('Inactive Only') }}</option>
                 </select>
             </div>
             <div class="col-md-4">
-                <label class="form-label small mb-1 opacity-75">Created By</label>
+                <label class="form-label small mb-1 opacity-75">{{ _('Created By') }}</label>
                 <select class="form-select form-select-sm" name="created_by_id">
-                    <option value="">Any Creator</option>
-                    <option value="system" {% if request.args.get('created_by_id') == 'system' %}selected{% endif %}>System / Seeded</option>
+                    <option value="">{{ _('Any Creator') }}</option>
+                    <option value="system" {% if request.args.get('created_by_id') == 'system' %}selected{% endif %}>{{ _('System / Seeded') }}</option>
                     {% for u in users %}
                     <option value="{{ u.id }}" {% if request.args.get('created_by_id') == (u.id ~ '') %}selected{% endif %}>{{ u.display_name }}</option>
                     {% endfor %}
                 </select>
             </div>
             <div class="col-md-4">
-                <label class="form-label small mb-1 opacity-75">Created From</label>
+                <label class="form-label small mb-1 opacity-75">{{ _('Created From') }}</label>
                 <input type="date" class="form-control form-control-sm" name="created_from" value="{{ request.args.get('created_from', '') }}">
             </div>
             <div class="col-md-4">
-                <label class="form-label small mb-1 opacity-75">Created To</label>
+                <label class="form-label small mb-1 opacity-75">{{ _('Created To') }}</label>
                 <input type="date" class="form-control form-control-sm" name="created_to" value="{{ request.args.get('created_to', '') }}">
             </div>
             <div class="col-md-4 d-flex gap-2">
-                <button type="submit" class="btn btn-sm btn-info text-dark fw-bold flex-grow-1"><i class="bi bi-funnel-fill me-1"></i>Filter</button>
-                <a href="{{ url_for('master_data.bins_list') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+                <button type="submit" class="btn btn-sm btn-info text-dark fw-bold flex-grow-1"><i class="bi bi-funnel-fill me-1"></i>{{ _('Filter') }}</button>
+                <a href="{{ url_for('master_data.bins_list') }}" class="btn btn-sm btn-outline-secondary">{{ _('Reset') }}</a>
             </div>
         </form>
     </div>
@@ -71,14 +71,14 @@
             <table class="table table-dark table-hover align-middle mb-0">
                 <thead>
                     <tr class="small text-uppercase opacity-75">
-                        <th>Location</th>
-                        <th>Bin Name</th>
-                        <th>Description</th>
-                        <th>Sort Order</th>
-                        <th>Created By</th>
-                        <th>Created At</th>
-                        <th>Status</th>
-                        <th class="text-end">Actions</th>
+                        <th>{{ _('Location') }}</th>
+                        <th>{{ _('Bin Name') }}</th>
+                        <th>{{ _('Description') }}</th>
+                        <th>{{ _('Sort Order') }}</th>
+                        <th>{{ _('Created By') }}</th>
+                        <th>{{ _('Created At') }}</th>
+                        <th>{{ _('Status') }}</th>
+                        <th class="text-end">{{ _('Actions') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -88,10 +88,10 @@
                         <td class="fw-bold">{{ b.name }}</td>
                         <td class="small">{{ b.description or '—' }}</td>
                         <td>{{ b.sort_order }}</td>
-                        <td class="small">{{ b.created_by.display_name if b.created_by else 'System' }}</td>
+                        <td class="small">{{ b.created_by.display_name if b.created_by else _('System') }}</td>
                         <td class="small">{{ b.created_at.strftime('%Y-%m-%d %H:%M') if b.created_at else '—' }}</td>
                         <td>
-                            {% if b.is_active %}<span class="badge bg-success">Active</span>{% else %}<span class="badge bg-danger">Inactive</span>{% endif %}
+                            {% if b.is_active %}<span class="badge bg-success">{{ _('Active') }}</span>{% else %}<span class="badge bg-danger">{{ _('Inactive') }}</span>{% endif %}
                         </td>
                         <td class="text-end">
                             <div class="d-inline-flex gap-1">
@@ -109,7 +109,7 @@
                         </td>
                     </tr>
                     {% else %}
-                    <tr><td colspan="8" class="text-center py-4 opacity-75">No storage bins match the current filters.</td></tr>
+                    <tr><td colspan="8" class="text-center py-4 opacity-75">{{ _('No storage bins match the current filters.') }}</td></tr>
                     {% endfor %}
                 </tbody>
             </table>
@@ -125,32 +125,32 @@
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="next" value="{{ request.full_path }}">
                 <div class="modal-header border-secondary">
-                    <h5 class="modal-title">Add Storage Bin</h5>
+                    <h5 class="modal-title">{{ _('Add Storage Bin') }}</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label class="form-label small">Location</label>
+                        <label class="form-label small">{{ _('Location') }}</label>
                         <select class="form-select" name="location_id" required>
                             {% for loc in locations %}<option value="{{ loc.id }}">{{ loc.code }} — {{ loc.name }}</option>{% endfor %}
                         </select>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">Bin / Shelf Name</label>
-                        <input type="text" class="form-control" name="name" required maxlength="100" placeholder="Top Shelf">
+                        <label class="form-label small">{{ _('Bin / Shelf Name') }}</label>
+                        <input type="text" class="form-control" name="name" required maxlength="100" placeholder="{{ _('e.g. Top Shelf') }}">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">Description</label>
+                        <label class="form-label small">{{ _('Description') }}</label>
                         <input type="text" class="form-control" name="description" maxlength="255">
                     </div>
                     <div class="mb-2">
-                        <label class="form-label small">Sort Order</label>
+                        <label class="form-label small">{{ _('Sort Order') }}</label>
                         <input type="number" class="form-control" name="sort_order" value="100">
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-info text-dark fw-bold">Create Bin</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-info text-dark fw-bold">{{ _('Create Bin') }}</button>
                 </div>
             </form>
         </div>
@@ -167,32 +167,32 @@
                 <input type="hidden" name="bin_id" value="{{ b.id }}">
                 <input type="hidden" name="next" value="{{ request.full_path }}">
                 <div class="modal-header border-secondary">
-                    <h5 class="modal-title">Edit Bin: {{ b.name }}</h5>
+                    <h5 class="modal-title">{{ _('Edit Bin') }}: {{ b.name }}</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label class="form-label small">Location</label>
+                        <label class="form-label small">{{ _('Location') }}</label>
                         <select class="form-select" name="location_id" required>
                             {% for loc in locations %}<option value="{{ loc.id }}" {% if b.location_id == loc.id %}selected{% endif %}>{{ loc.code }} — {{ loc.name }}</option>{% endfor %}
                         </select>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">Bin Name</label>
+                        <label class="form-label small">{{ _('Bin Name') }}</label>
                         <input type="text" class="form-control" name="name" value="{{ b.name }}" required maxlength="100">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">Description</label>
+                        <label class="form-label small">{{ _('Description') }}</label>
                         <input type="text" class="form-control" name="description" value="{{ b.description or '' }}" maxlength="255">
                     </div>
                     <div class="mb-2">
-                        <label class="form-label small">Sort Order</label>
+                        <label class="form-label small">{{ _('Sort Order') }}</label>
                         <input type="number" class="form-control" name="sort_order" value="{{ b.sort_order }}">
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-info text-dark fw-bold">Save Changes</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-info text-dark fw-bold">{{ _('Save Changes') }}</button>
                 </div>
             </form>
         </div>
