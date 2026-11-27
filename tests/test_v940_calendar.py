@@ -91,12 +91,12 @@ def test_v940_calendar_clock_link_week_start_pref_layers_and_event_crud(client, 
     html = cal_resp.data.decode("utf-8")
     assert "Családi Kerékpártúra" in html
     assert "Pay Water Bill Task" in html
-    assert "Lejár: Pass Expiry Doc" in html
+    assert "Expires: Pass Expiry Doc" in html
     assert "Internet Sub" in html
-    assert "Szavatosság: Fresh Milk" in html
-    # Sunday-first header check ('V' appears before 'H' in weekday header strip)
+    assert "Best before: Fresh Milk" in html
+    # Sunday-first header check ('Sun' appears before 'Mon' in weekday header strip)
     header_slice = html[html.index("cal-grid mb-2"):html.index("cal-grid mb-2") + 300]
-    assert header_slice.index(">V<") < header_slice.index(">H<")
+    assert header_slice.index(">Sun<") < header_slice.index(">Mon<")
 
     # 7. Verify Agenda View renders cleanly
     agenda_resp = client.get("/calendar/?view=agenda")

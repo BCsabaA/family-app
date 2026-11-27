@@ -2,6 +2,7 @@
 from datetime import date, timedelta
 from flask import abort, flash, redirect, render_template, request, send_file, url_for
 from flask_login import current_user
+from flask_babel import gettext as _
 from app.blueprints.documents import documents_bp
 from app.decorators import require_permission
 from app.extensions import db
@@ -113,7 +114,7 @@ def add_document():
     title = (request.form.get("title") or "").strip()
     doc_type_id = request.form.get("doc_type_id", type=int)
     if not title or not doc_type_id:
-        flash("Document title and document type are required.", "danger")
+        flash(_("Document title and document type are required."), "danger")
         return redirect(url_for("documents.index"))
 
     owner_id = request.form.get("owner_id", type=int) or current_user.id
@@ -144,16 +145,6 @@ def add_document():
     inline_tags = request.form.get("inline_tags", "")
     doc.tags = resolve_tags(tag_ids=tag_ids, inline_tag_names=inline_tags)
 
-    resolved_tags = list(db.session.scalars(db.select(GlobalTag).filter(GlobalTag.id.in_(tag_ids))).all()) if tag_ids else []
-    if inline_tags.strip():
-        resolved_tags.extend(resolve_inline_tags(inline_tags))
-    # Deduplicate tags
-    seen_ids = set()
-    for t in resolved_tags:
-        if t.id not in seen_ids:
-            doc.tags.append(t)
-            seen_ids.add(t.id)
-
     db.session.add(doc)
     db.session.commit()
 
@@ -170,7 +161,7 @@ def add_document():
                     uploaded_by_id=current_user.id,
                 )
             except DocumentServiceError as exc:
-                flash(f"Scan upload warning ({f.filename}): {exc}", "warning")
+                flash(_("Scan upload warning (%(filename)s): %(error)s", filename=f.filename, error=exc), "warning")
 
     # Optional initial helper attachments
     for f in request.files.getlist("attachment_files"):
@@ -183,9 +174,9 @@ def add_document():
                     uploaded_by_id=current_user.id,
                 )
             except DocumentServiceError as exc:
-                flash(f"Attachment upload warning ({f.filename}): {exc}", "warning")
+                flash(_("Attachment upload warning (%(filename)s): %(error)s", filename=f.filename, error=exc), "warning")
 
-    flash(f"Document '{doc.title}' created.", "success")
+    flash(_("Document '%(title)s' created.", title=doc.title), "success")
     return redirect(url_for("documents.detail", doc_id=doc.id))
 
 
@@ -235,7 +226,7 @@ def edit_document(doc_id: int):
     title = (request.form.get("title") or "").strip()
     doc_type_id = request.form.get("doc_type_id", type=int)
     if not title or not doc_type_id:
-        flash("Document title and type are required.", "danger")
+        flash(_("Document title and type are required."), "danger")
         return redirect(url_for("documents.detail", doc_id=doc.id))
 
     doc.title = title[:160]
@@ -254,18 +245,9 @@ def edit_document(doc_id: int):
     inline_tags = request.form.get("inline_tags", "")
     doc.tags = resolve_tags(tag_ids=tag_ids, inline_tag_names=inline_tags)
 
-    resolved_tags = list(db.session.scalars(db.select(GlobalTag).filter(GlobalTag.id.in_(tag_ids))).all()) if tag_ids else []
-    if inline_tags.strip():
-        resolved_tags.extend(resolve_inline_tags(inline_tags))
-    doc.tags.clear()
-    seen_ids = set()
-    for t in resolved_tags:
-        if t.id not in seen_ids:
-            doc.tags.append(t)
-            seen_ids.add(t.id)
 
     db.session.commit()
-    flash(f"Document '{doc.title}' updated.", "success")
+    flash(_("Document '%(title)s' updated.", title=doc.title), "success")
     return redirect(url_for("documents.detail", doc_id=doc.id))
 
 
@@ -275,9 +257,9 @@ def delete_document(doc_id: int):
     """Delete a DocumentRecord and its files."""
     try:
         delete_document_record(doc_id)
-        flash("Document and all its files deleted.", "info")
+        flash(_("Document and all its files deleted."), "info")
     except DocumentServiceError as exc:
-        flash(str(exc), "danger")
+        flash(_(str(exc)), "danger")
     return redirect(url_for("documents.index"))
 
 
@@ -307,10 +289,10 @@ def upload_files(doc_id: int):
             )
             saved_count += 1
         except DocumentServiceError as exc:
-            flash(f"Upload failed ({f.filename}): {exc}", "danger")
+            flash(_("Upload failed (%(filename)s): %(error)s", filename=f.filename, error=exc), "danger")
 
     if saved_count > 0:
-        flash(f"Uploaded {saved_count} file(s) to '{doc.title}'.", "success")
+        flash(_("Uploaded %(count)d file(s) to '%(title)s'.", count=saved_count, title=doc.title), "success")
 
     return redirect(url_for("documents.detail", doc_id=doc.id))
 
@@ -368,9 +350,9 @@ def delete_file(file_id: int):
     doc_id = doc_file.document_id
     try:
         delete_document_file(file_id)
-        flash("File deleted.", "info")
+        flash(_("File deleted."), "info")
     except DocumentServiceError as exc:
-        flash(str(exc), "danger")
+        flash(_(str(exc)), "danger")
     return redirect(url_for("documents.detail", doc_id=doc_id))
 
 
@@ -382,7 +364,7 @@ def download_zip(doc_id: int):
     if doc is None:
         abort(404)
     if not doc.files:
-        flash("This document has no files to package.", "warning")
+        flash(_("This document has no files to package."), "warning")
         return redirect(url_for("documents.detail", doc_id=doc.id))
 
     zip_buf, zip_name = build_document_zip(doc)
@@ -401,15 +383,13 @@ def add_reminder_task(doc_id: int):
     if doc is None:
         abort(404)
 
-    title = (request.form.get("title") or "").strip() or f"Megújítás: {doc.title}"
+    title = (request.form.get("title") or "").strip() or str(_("Renewal: %(title)s", title=doc.title))
     due_date = _parse_date(request.form.get("due_date"))
     priority = (request.form.get("priority") or "HIGH").strip().upper()
     assignee_id = request.form.get("assignee_id", type=int) or doc.owner_id or current_user.id
     project_id = request.form.get("project_id", type=int) or doc.project_id
     recurrence_rule = (request.form.get("recurrence_rule") or "").strip().upper() or None
-    description = (request.form.get("description") or "").strip() or (
-        f"Kapcsolódó irat: {doc.title}" + (f" ({doc.document_number})" if doc.document_number else "")
-    )
+    description = (request.form.get("description") or "").strip() or (str(_("Related document: %(title)s", title=doc.title)) + (f" ({doc.document_number})" if doc.document_number else ""))
 
     task = TaskItem(
         title=title[:200],
@@ -429,7 +409,7 @@ def add_reminder_task(doc_id: int):
 
     db.session.add(task)
     db.session.commit()
-    flash(f"Reminder task '{task.title}' created and linked to '{doc.title}'.", "success")
+    flash(_("Reminder task '%(task)s' created and linked to '%(doc)s'.", task=task.title, doc=doc.title), "success")
     return redirect(url_for("documents.detail", doc_id=doc.id))
 
 
@@ -484,7 +464,7 @@ def renew_document(doc_id: int):
                     uploaded_by_id=current_user.id,
                 )
             except DocumentServiceError as exc:
-                flash(f"Scan upload warning ({f.filename}): {exc}", "warning")
+                flash(_("Scan upload warning (%(filename)s): %(error)s", filename=f.filename, error=exc), "warning")
 
-    flash(f"Archived previous version and created renewed document '{new_doc.title}'.", "success")
+    flash(_("Archived previous version and created renewed document '%(title)s'.", title=new_doc.title), "success")
     return redirect(url_for("documents.detail", doc_id=new_doc.id))

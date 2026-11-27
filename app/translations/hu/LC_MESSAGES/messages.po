@@ -3593,3 +3593,624 @@ msgstr "Nem sikerült törölni a jegyzetet: %(error)s"
 
 msgid "Note not found."
 msgstr "A jegyzet nem található."
+
+# --- v9.8.6: Documents Vault (documents/index.html, documents/detail.html) ---
+msgid "Official IDs, contracts, warranties, scans & helper attachments in one place"
+msgstr "Hivatalos okmányok, szerződések, garanciák, szkennek és csatolmányok egy helyen"
+
+msgid "Active"
+msgstr "Aktív"
+
+msgid "New Document"
+msgstr "Új irat"
+
+msgid "Search (Title / Doc # / Notes)"
+msgstr "Keresés (Cím / Iratszám / Megjegyzés)"
+
+msgid "Search..."
+msgstr "Keresés..."
+
+msgid "Document Type"
+msgstr "Irattípus"
+
+msgid "Family Member"
+msgstr "Családtag"
+
+msgid "All Members"
+msgstr "Összes családtag"
+
+msgid "All Projects"
+msgstr "Összes projekt"
+
+msgid "Archive Location / Bin"
+msgstr "Archívum helyszín / Polc"
+
+msgid "All Archive Bins"
+msgstr "Összes archív polc"
+
+msgid "Tag"
+msgstr "Címke"
+
+msgid "All Tags"
+msgstr "Összes címke"
+
+msgid "Expiry State"
+msgstr "Lejárati állapot"
+
+msgid "Valid"
+msgstr "Érvényes"
+
+msgid "No Expiry"
+msgstr "Nincs lejárat"
+
+msgid "Archived"
+msgstr "Archivált"
+
+msgid "Type & Title"
+msgstr "Típus és cím"
+
+msgid "Document #"
+msgstr "Iratszám"
+
+msgid "Member"
+msgstr "Családtag"
+
+msgid "Validity"
+msgstr "Érvényesség"
+
+msgid "Archive / Links"
+msgstr "Archívum / Kapcsolatok"
+
+msgid "Files"
+msgstr "Fájlok"
+
+msgid "Copy Document Number"
+msgstr "Iratszám másolása"
+
+msgid "No expiry"
+msgstr "Nincs lejárat"
+
+msgid "Official Scans (PDF/Images)"
+msgstr "Hivatalos szkennek (PDF/Képek)"
+
+msgid "Helper Attachments (Download-only)"
+msgstr "Segédcsatolmányok (Csak letöltés)"
+
+msgid "Download All as ZIP"
+msgstr "Összes letöltése ZIP-ben"
+
+msgid "Open Details & Files"
+msgstr "Részletek és fájlok megnyitása"
+
+msgid "No documents match the current filter. Click \"New Document\" to add your first record."
+msgstr "Nincs a szűrésnek megfelelő irat. Kattints az \"Új irat\" gombra az első rögzítéséhez."
+
+msgid "Add New Document"
+msgstr "Új irat hozzáadása"
+
+msgid "Document Title"
+msgstr "Irat címe"
+
+msgid "e.g. National ID Card — John"
+msgstr "Pl. Személyi igazolvány — Csabi"
+
+msgid "Type (or + create)..."
+msgstr "Típus (vagy + új)..."
+
+msgid "Official Document #"
+msgstr "Hivatalos iratszám"
+
+msgid "Valid From"
+msgstr "Érvényesség kezdete"
+
+msgid "Valid Until (Expiry)"
+msgstr "Érvényes eddig (Lejárat)"
+
+msgid "Family Member (Owner)"
+msgstr "Családtag (Tulajdonos)"
+
+msgid "Member (or + add)..."
+msgstr "Családtag (vagy + új)..."
+
+msgid "Project (or + create)..."
+msgstr "Projekt (vagy + új)..."
+
+msgid "Archive Location"
+msgstr "Archívum helyszín"
+
+msgid "Archive bin (or + create)..."
+msgstr "Archív polc (vagy + új)..."
+
+msgid "Linked Note"
+msgstr "Kapcsolt jegyzet"
+
+msgid "Link existing note..."
+msgstr "Meglévő jegyzet kapcsolása..."
+
+msgid "Inline Tags"
+msgstr "Gyors címkék"
+
+msgid "e.g. Official, Car"
+msgstr "Pl. Hivatalos, Autó"
+
+msgid "Short Notes"
+msgstr "Rövid megjegyzés"
+
+msgid "1. Official Scans (PDF / Images — Viewable)"
+msgstr "1. Hivatalos szkennek (PDF / Képek — Megtekinthető)"
+
+msgid "Tag (e.g. Front, Back)"
+msgstr "Címke (pl. Előlap, Hátlap)"
+
+msgid "2. Helper Attachments (Forms, Letters, .docx/.xlsx — Download-only)"
+msgstr "2. Segédcsatolmányok (Űrlapok, levelek, .docx/.xlsx — Letölthető)"
+
+msgid "Save Document"
+msgstr "Irat mentése"
+
+msgid "Back"
+msgstr "Vissza"
+
+msgid "Doc #"
+msgstr "Iratszám"
+
+msgid "Download ZIP"
+msgstr "ZIP letöltése"
+
+msgid "Renew"
+msgstr "Megújítás"
+
+msgid "+ Reminder Task"
+msgstr "+ Emlékeztető feladat"
+
+msgid "Edit Metadata"
+msgstr "Adatok szerkesztése"
+
+msgid "Delete this document and all its files?"
+msgstr "Törlöd ezt az iratot és minden hozzá tartozó fájlt?"
+
+msgid "Delete Document"
+msgstr "Irat törlése"
+
+msgid "Validity Period"
+msgstr "Érvényességi időszak"
+
+#, python-format
+msgid "Expires in %(days)d days"
+msgstr "%(days)d nap múlva lejár"
+
+#, python-format
+msgid "Valid (%(days)d days left)"
+msgstr "Érvényes (még %(days)d nap)"
+
+msgid "Physical Archive Location"
+msgstr "Fizikai archívum helye"
+
+msgid "Digital only / not archived"
+msgstr "Csak digitális / nincs archiválva"
+
+msgid "Project & Linked Note"
+msgstr "Projekt és kapcsolt jegyzet"
+
+msgid "Tags & Notes"
+msgstr "Címkék és megjegyzések"
+
+msgid "No tags"
+msgstr "Nincsenek címkék"
+
+msgid "1. Official Scans (PDF / Images)"
+msgstr "1. Hivatalos szkennek (PDF / Képek)"
+
+msgid "View in New Tab"
+msgstr "Megnyitás új lapon"
+
+msgid "Download"
+msgstr "Letöltés"
+
+msgid "No official scans uploaded yet."
+msgstr "Még nincsenek feltöltött hivatalos szkennek."
+
+msgid "Upload Official Scan(s) (PDF / Image)"
+msgstr "Hivatalos szkenn feltöltése (PDF / Kép)"
+
+msgid "Front"
+msgstr "Előlap"
+
+msgid "Back"
+msgstr "Hátlap"
+
+msgid "Full Document"
+msgstr "Teljes irat"
+
+msgid "Signed Page"
+msgstr "Aláírt oldal"
+
+msgid "Tag (e.g. Front)"
+msgstr "Címke (pl. Előlap)"
+
+msgid "2. Helper Attachments (Download-Only)"
+msgstr "2. Segédcsatolmányok (Csak letöltés)"
+
+msgid "Download Attachment"
+msgstr "Csatolmány letöltése"
+
+msgid "No helper attachments uploaded yet (forms, letters, spreadsheets, etc.)."
+msgstr "Még nincsenek segédcsatolmányok (űrlapok, levelek, táblázatok stb.)."
+
+msgid "Upload Helper Attachment(s) (.docx, .xlsx, .eml, .zip...)"
+msgstr "Segédcsatolmány feltöltése (.docx, .xlsx, .eml, .zip...)"
+
+msgid "Related Reminders & Renewal Tasks"
+msgstr "Kapcsolódó emlékeztetők és megújítási feladatok"
+
+msgid "Create Reminder Task"
+msgstr "Emlékeztető feladat létrehozása"
+
+msgid "Open Board"
+msgstr "Tábla megnyitása"
+
+msgid "No reminder or renewal tasks linked to this document yet."
+msgstr "Ehhez az irathoz még nincs kapcsolt emlékeztető vagy megújítási feladat."
+
+msgid "Edit Document"
+msgstr "Irat szerkesztése"
+
+msgid "Valid Until"
+msgstr "Érvényes eddig"
+
+msgid "Archive Bin"
+msgstr "Archív polc"
+
+msgid "Link note..."
+msgstr "Jegyzet kapcsolása..."
+
+msgid "Add Inline Tags"
+msgstr "Új címkék hozzáadása"
+
+msgid "e.g. Important"
+msgstr "Pl. Fontos"
+
+msgid "Create Reminder / Renewal Task"
+msgstr "Emlékeztető / megújítási feladat létrehozása"
+
+#, python-format
+msgid "Renewal: %(title)s"
+msgstr "Megújítás: %(title)s"
+
+msgid "URGENT"
+msgstr "SÜRGŐS"
+
+msgid "Recurrence (Optional)"
+msgstr "Ismétlődés (Opcionális)"
+
+msgid "One-time"
+msgstr "Egyszeri"
+
+msgid "Monthly"
+msgstr "Havi"
+
+msgid "Yearly (Annual fee/renewal)"
+msgstr "Éves (Éves díj / megújítás)"
+
+#, python-format
+msgid "Related document: %(title)s"
+msgstr "Kapcsolódó irat: %(title)s"
+
+msgid "Renew Document (Archive Old & Create New)"
+msgstr "Irat megújítása (Régi archiválása és új létrehozása)"
+
+#, python-format
+msgid "The current record (%(ref)s) will be marked ARCHIVED, and a new ACTIVE document will inherit its type, owner, project, archive bin, and tags."
+msgstr "A jelenlegi irat (%(ref)s) ARCHIVÁLT állapotba kerül, az új AKTÍV irat pedig örökli a típusát, tulajdonosát, projektjét, polcát és címkéit."
+
+msgid "New Document Title"
+msgstr "Új irat címe"
+
+msgid "New Official Document #"
+msgstr "Új hivatalos iratszám"
+
+msgid "Enter new ID / contract number..."
+msgstr "Add meg az új irat- vagy szerződésszámot..."
+
+msgid "New Valid From"
+msgstr "Új érvényesség kezdete"
+
+msgid "New Valid Until"
+msgstr "Új érvényesség vége"
+
+msgid "Upload New Scan(s)"
+msgstr "Új szkenn(ek) feltöltése"
+
+msgid "optional PDF/Images"
+msgstr "opcionális PDF / Képek"
+
+msgid "Archive Old & Create Renewed"
+msgstr "Régi archiválása és új létrehozása"
+
+# --- v9.8.6: Documents Route Flashes ---
+msgid "Document title and document type are required."
+msgstr "Az irat címe és típusa kötelező."
+
+#, python-format
+msgid "Scan upload warning (%(filename)s): %(error)s"
+msgstr "Szkenn feltöltési figyelmeztetés (%(filename)s): %(error)s"
+
+#, python-format
+msgid "Attachment upload warning (%(filename)s): %(error)s"
+msgstr "Csatolmány feltöltési figyelmeztetés (%(filename)s): %(error)s"
+
+#, python-format
+msgid "Document '%(title)s' created."
+msgstr "A(z) '%(title)s' irat létrehozva."
+
+msgid "Document title and type are required."
+msgstr "Az irat címe és típusa kötelező."
+
+#, python-format
+msgid "Document '%(title)s' updated."
+msgstr "A(z) '%(title)s' irat frissítve."
+
+msgid "Document and all its files deleted."
+msgstr "Az irat és minden hozzá tartozó fájl törölve."
+
+#, python-format
+msgid "Upload failed (%(filename)s): %(error)s"
+msgstr "Feltöltés sikertelen (%(filename)s): %(error)s"
+
+#, python-format
+msgid "Uploaded %(count)d file(s) to '%(title)s'."
+msgstr "%(count)d fájl feltöltve ehhez az irathoz: '%(title)s'."
+
+msgid "File deleted."
+msgstr "Fájl törölve."
+
+msgid "This document has no files to package."
+msgstr "Ehhez az irathoz nincsenek csomagolható fájlok."
+
+#, python-format
+msgid "Reminder task '%(task)s' created and linked to '%(doc)s'."
+msgstr "A(z) '%(task)s' emlékeztető feladat létrehozva és összekapcsolva ezzel: '%(doc)s'."
+
+#, python-format
+msgid "Archived previous version and created renewed document '%(title)s'."
+msgstr "Előző verzió archiválva, megújított irat létrehozva: '%(title)s'."
+
+# --- v9.8.6: Family Calendar (calendar/index.html, calendar/routes.py, calendar_service.py) ---
+msgid "Unified timeline for family events, tasks, document expiries, bills & stock"
+msgstr "Egységes idővonal családi eseményekhez, feladatokhoz, lejáró iratokhoz, számlákhoz és készlethez"
+
+msgid "Previous Month"
+msgstr "Előző hónap"
+
+msgid "Next Month"
+msgstr "Következő hónap"
+
+msgid "Agenda (30d)"
+msgstr "Napirend (30 nap)"
+
+msgid "New Event"
+msgstr "Új esemény"
+
+msgid "Download all events as iCalendar (.ics)"
+msgstr "Összes esemény letöltése iCalendar (.ics) formátumban"
+
+msgid "Active Layers"
+msgstr "Aktív rétegek"
+
+msgid "Events"
+msgstr "Események"
+
+msgid "Tasks"
+msgstr "Feladatok"
+
+msgid "Doc Expiries"
+msgstr "Lejáró iratok"
+
+msgid "Finance Bills"
+msgstr "Ismétlődő számlák"
+
+msgid "Stock Expiries"
+msgstr "Készlet lejáratok"
+
+msgid "HU Holidays"
+msgstr "Magyar ünnepek"
+
+msgid "Search (Title / Location)"
+msgstr "Keresés (Cím / Helyszín)"
+
+msgid "Apply"
+msgstr "Alkalmazás"
+
+#, python-format
+msgid "Add Event on %(date)s"
+msgstr "Esemény hozzáadása: %(date)s"
+
+msgid "Upcoming Agenda (Next 30 Days)"
+msgstr "Közelgő napirend (Következő 30 nap)"
+
+msgid "New Calendar Event"
+msgstr "Új naptári esemény"
+
+msgid "Event Title"
+msgstr "Esemény címe"
+
+msgid "e.g. Dentist / Birthday / Vacation"
+msgstr "Pl. Fogorvos / Születésnap / Nyaralás"
+
+msgid "Category (or + create)..."
+msgstr "Kategória (vagy + új)..."
+
+msgid "All-Day Event"
+msgstr "Egész napos esemény"
+
+msgid "Start Date"
+msgstr "Kezdő dátum"
+
+msgid "End Date"
+msgstr "Befejező dátum"
+
+msgid "optional multi-day"
+msgstr "opcionális többnapos"
+
+msgid "Start Time"
+msgstr "Kezdés"
+
+msgid "End Time"
+msgstr "Befejezés"
+
+msgid "Primary Family Member"
+msgstr "Elsődleges családtag"
+
+msgid "Address / Venue..."
+msgstr "Cím / Helyszín..."
+
+msgid "Recurrence"
+msgstr "Ismétlődés"
+
+msgid "Weekly"
+msgstr "Heti"
+
+msgid "Yearly"
+msgstr "Éves"
+
+msgid "Additional Participants"
+msgstr "További résztvevők"
+
+msgid "Project..."
+msgstr "Projekt..."
+
+msgid "Linked Document"
+msgstr "Kapcsolt irat"
+
+msgid "Link document..."
+msgstr "Irat kapcsolása..."
+
+msgid "e.g. Family, Travel"
+msgstr "Pl. Család, Utazás"
+
+msgid "Save Event"
+msgstr "Esemény mentése"
+
+msgid "Member..."
+msgstr "Családtag..."
+
+msgid "Participants"
+msgstr "Résztvevők"
+
+msgid "Create preparation task"
+msgstr "Előkészületi feladat létrehozása"
+
+msgid "+ Create Task"
+msgstr "+ Feladat létrehozása"
+
+msgid "Download .ics"
+msgstr ".ics letöltése"
+
+msgid "Delete this event?"
+msgstr "Törlöd ezt az eseményt?"
+
+msgid "Delete Event"
+msgstr "Esemény törlése"
+
+msgid "January"
+msgstr "január"
+
+msgid "February"
+msgstr "február"
+
+msgid "March"
+msgstr "március"
+
+msgid "April"
+msgstr "április"
+
+msgid "May"
+msgstr "május"
+
+msgid "June"
+msgstr "június"
+
+msgid "July"
+msgstr "július"
+
+msgid "August"
+msgstr "augusztus"
+
+msgid "September"
+msgstr "szeptember"
+
+msgid "October"
+msgstr "október"
+
+msgid "November"
+msgstr "november"
+
+msgid "December"
+msgstr "december"
+
+#, python-format
+msgid "%(year)d %(month)s"
+msgstr "%(year)d. %(month)s"
+
+msgid "All day"
+msgstr "Egész nap"
+
+msgid "Event"
+msgstr "Esemény"
+
+#, python-format
+msgid "Task (%(status)s)"
+msgstr "Feladat (%(status)s)"
+
+#, python-format
+msgid "Expires: %(title)s"
+msgstr "Lejár: %(title)s"
+
+msgid "Expiry"
+msgstr "Lejárat"
+
+msgid "Document"
+msgstr "Irat"
+
+#, python-format
+msgid "Recurring (%(rule)s)"
+msgstr "Ismétlődő (%(rule)s)"
+
+#, python-format
+msgid "Best before: %(item)s"
+msgstr "Szavatosság: %(item)s"
+
+msgid "Holiday"
+msgstr "Ünnepnap"
+
+msgid "Hungarian public holiday"
+msgstr "Magyar munkaszüneti nap"
+
+msgid "Event title and start date are required."
+msgstr "Az esemény címe és kezdő dátuma kötelező."
+
+msgid "Invalid date or time format."
+msgstr "Érvénytelen dátum- vagy időformátum."
+
+#, python-format
+msgid "Event '%(title)s' added to calendar."
+msgstr "A(z) '%(title)s' esemény hozzáadva a naptárhoz."
+
+#, python-format
+msgid "Event '%(title)s' updated."
+msgstr "A(z) '%(title)s' esemény frissítve."
+
+msgid "Calendar event deleted."
+msgstr "Naptári esemény törölve."
+
+#, python-format
+msgid "Preparation: %(title)s"
+msgstr "Előkészület: %(title)s"
+
+#, python-format
+msgid "Calendar event: %(title)s (%(date)s)"
+msgstr "Naptári esemény: %(title)s (%(date)s)"
+
+#, python-format
+msgid "Preparation task '%(title)s' created in Task Manager."
+msgstr "A(z) '%(title)s' előkészületi feladat létrehozva a Feladatkezelőben."

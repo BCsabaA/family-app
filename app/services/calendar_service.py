@@ -4,6 +4,7 @@ from __future__ import annotations
 import calendar as pycal
 from datetime import date, timedelta
 from flask import url_for
+from flask_babel import gettext as _
 from app.extensions import db
 from app.models.calendar import CalendarCategory, CalendarEvent
 from app.models.document import DocumentRecord
@@ -43,10 +44,21 @@ def ensure_default_calendar_categories() -> None:
 
 
 def get_weekday_headers(first_weekday: int = 0) -> list[str]:
-    """Return 7 short weekday labels rotated to start at `first_weekday` (0=Monday, 6=Sunday)."""
+    """Return 7 localized short weekday labels rotated to start at `first_weekday` (0=Monday, 6=Sunday)."""
     fw = first_weekday if first_weekday in range(7) else 0
-    return [WEEKDAY_NAMES_SHORT[(fw + i) % 7] for i in range(7)]
+    names = [str(_("Mon")), str(_("Tue")), str(_("Wed")), str(_("Thu")), str(_("Fri")), str(_("Sat")), str(_("Sun"))]
+    return [names[(fw + i) % 7] for i in range(7)]
 
+
+def format_month_label(year: int, month: int) -> str:
+    """Return a localized Year + Month label independent of OS C-locale."""
+    months = [
+        _("January"), _("February"), _("March"), _("April"),
+        _("May"), _("June"), _("July"), _("August"),
+        _("September"), _("October"), _("November"), _("December"),
+    ]
+    m_name = str(months[(month - 1) % 12])
+    return str(_("%(year)d %(month)s", year=year, month=m_name))
 
 def build_month_grid(year: int, month: int, first_weekday: int = 0) -> list[list[date]]:
     """Return list of weeks (each a list of 7 `date` objects) for the given month."""
@@ -236,7 +248,7 @@ def get_unified_calendar_entries(
         for ev in events:
             if q_low and q_low not in (ev.title or "").lower() and q_low not in (ev.location or "").lower() and q_low not in (ev.description or "").lower():
                 continue
-            time_label = "All day" if ev.is_all_day else ev.start_at.strftime("%H:%M")
+            time_label = str(_("All day")) if ev.is_all_day else ev.start_at.strftime("%H:%M")
             color = ev.category.color_code if ev.category else "#0d6efd"
             icon = ev.category.icon_class if ev.category else "bi-calendar-event"
             for occ_start, occ_end, anniv_years in _expand_event_occurrences(ev, range_start, range_end):
@@ -251,7 +263,7 @@ def get_unified_calendar_entries(
                             "time_label": time_label,
                             "color": color,
                             "icon": icon,
-                            "subtitle": ev.location or (ev.category.name if ev.category else "Event"),
+                            "subtitle": ev.location or (ev.category.name if ev.category else str(_("Event"))),
                             "url": None,
                             "event_obj": ev,
                         },
@@ -281,10 +293,10 @@ def get_unified_calendar_entries(
                     "layer": "tasks",
                     "id": t.id,
                     "title": t.title,
-                    "time_label": t.priority,
+                    "time_label": str(_(t.priority)),
                     "color": "#20c997",
                     "icon": "bi-check2-square",
-                    "subtitle": f"Task ({t.status})",
+                    "subtitle": str(_("Task (%(status)s)", status=_(t.status))),
                     "url": url_for("tasks.kanban_board"),
                     "event_obj": None,
                 },
@@ -312,8 +324,8 @@ def get_unified_calendar_entries(
                 {
                     "layer": "documents",
                     "id": doc.id,
-                    "title": f"Lejár: {doc.title}",
-                    "time_label": "Expiry",
+                    "title": str(_("Expires: %(title)s", title=doc.title)),
+                    "time_label": str(_("Expiry")),
                     "color": "#6f42c1",
                     "icon": "bi-file-earmark-lock2-fill",
                     "subtitle": doc.doc_type.name if doc.doc_type else "Document",
@@ -348,10 +360,10 @@ def get_unified_calendar_entries(
                         "layer": "finance",
                         "id": rec.id,
                         "title": f"{rec.title} ({rec.estimated_amount} {rec.currency_code})",
-                        "time_label": rec.transaction_type,
+                        "time_label": str(_(rec.transaction_type)),
                         "color": "#198754" if rec.transaction_type == "INCOME" else "#ffc107",
                         "icon": "bi-wallet2",
-                        "subtitle": f"Recurring ({rec.recurrence_rule})",
+                        "subtitle": str(_("Recurring (%(rule)s)", rule=_(rec.recurrence_rule))),
                         "url": url_for("finance.index"),
                         "event_obj": None,
                     },
@@ -376,11 +388,11 @@ def get_unified_calendar_entries(
                 {
                     "layer": "inventory",
                     "id": b.id,
-                    "title": f"Szavatosság: {item_name}",
+                    "title": str(_("Best before: %(item)s", item=item_name)),
                     "time_label": f"{b.quantity} {b.item.unit.code if b.item and b.item.unit else ''}",
                     "color": "#fd7e14",
                     "icon": "bi-box-seam",
-                    "subtitle": f"{b.bin.location.name} > {b.bin.name}" if b.bin and b.bin.location else "Inventory",
+                    "subtitle": f"{b.bin.location.name} > {b.bin.name}" if b.bin and b.bin.location else str(_("Inventory")),
                     "url": url_for("inventory.stock_dashboard"),
                     "event_obj": None,
                 },
@@ -398,10 +410,10 @@ def get_unified_calendar_entries(
                         "layer": "holidays",
                         "id": f"hu-{h_date.isoformat()}",
                         "title": h_name,
-                        "time_label": "Ünnepnap",
+                        "time_label": str(_("Holiday")),
                         "color": "#dc3545",
                         "icon": "bi-flag-fill",
-                        "subtitle": "Magyar munkaszüneti nap",
+                        "subtitle": str(_("Hungarian public holiday")),
                         "url": None,
                         "event_obj": None,
                     },

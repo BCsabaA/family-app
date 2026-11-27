@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "components/_searchable_select.html" import render_searchable_select, render_searchable_select_scripts %}
 
-{% block title %}{{ doc.title }} — Documents Vault{% endblock %}
+{% block title %}{{ doc.title }} — {{ _('Documents Vault') }}{% endblock %}
 
 {% block content %}
 {% set doctype_opts = [] %}
@@ -33,7 +33,7 @@
     <!-- Top Header -->
     <div class="glass-panel rounded-4 p-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
         <div class="d-flex align-items-center gap-3">
-            <a href="{{ url_for('documents.index') }}" class="btn btn-sm btn-outline-light"><i class="bi bi-arrow-left"></i> Back</a>
+            <a href="{{ url_for('documents.index') }}" class="btn btn-sm btn-outline-light"><i class="bi bi-arrow-left"></i> {{ _('Back') }}</a>
             <span class="rounded-4 d-inline-flex align-items-center justify-content-center text-white shadow" style="width: 48px; height: 48px; background-color: {{ doc.doc_type.color_code }};">
                 <i class="bi {{ doc.doc_type.icon_class }} fs-4"></i>
             </span>
@@ -41,13 +41,13 @@
                 <div class="d-flex align-items-center gap-2">
                     <h1 class="h4 fw-bold mb-0">{{ doc.title }}</h1>
                     <span class="badge bg-dark border border-secondary">{{ doc.doc_type.name }}</span>
-                    {% if doc.status == 'ARCHIVED' %}<span class="badge bg-secondary">ARCHIVED</span>{% endif %}
+                    {% if doc.status == 'ARCHIVED' %}<span class="badge bg-secondary">{{ _('ARCHIVED') }}</span>{% endif %}
                 </div>
                 <div class="small opacity-75 mt-1">
-                    Owner: <strong>{{ doc.owner.display_name if doc.owner else '—' }}</strong>
+                    {{ _('Owner') }}: <strong>{{ doc.owner.display_name if doc.owner else '—' }}</strong>
                     {% if doc.document_number %}
-                    &bull; Doc #: <code class="text-info">{{ doc.document_number }}</code>
-                    <button type="button" class="btn btn-sm btn-outline-info py-0 px-1 ms-1" onclick="copyDetailDocNum(this, {{ doc.document_number | tojson }})" title="Copy Document Number">
+                    &bull; {{ _('Doc #') }}: <code class="text-info">{{ doc.document_number }}</code>
+                    <button type="button" class="btn btn-sm btn-outline-info py-0 px-1 ms-1" onclick="copyDetailDocNum(this, {{ doc.document_number | tojson }})" title="{{ _('Copy Document Number') }}">
                         <i class="bi bi-clipboard"></i>
                     </button>
                     {% endif %}
@@ -58,24 +58,27 @@
         <div class="d-flex flex-wrap gap-2">
             {% if doc.files %}
             <a href="{{ url_for('documents.download_zip', doc_id=doc.id) }}" class="btn btn-sm btn-warning text-dark fw-bold px-3">
-                <i class="bi bi-file-earmark-zip-fill me-1"></i> Download ZIP ({{ doc.files|length }})
+                <i class="bi bi-file-earmark-zip-fill me-1"></i> {{ _('Download ZIP') }} ({{ doc.files|length }})
             </a>
             {% endif %}
             {% if doc.status == 'ACTIVE' %}
             <button type="button" class="btn btn-sm btn-outline-success px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#renewDocumentModal">
-                <i class="bi bi-arrow-repeat me-1"></i> Renew
+                <i class="bi bi-arrow-repeat me-1"></i> {{ _('Renew') }}
             </button>
             {% endif %}
             <button type="button" class="btn btn-sm btn-outline-primary px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#addReminderTaskModal">
-                <i class="bi bi-bell-fill me-1"></i> + Reminder Task
+                <i class="bi bi-bell-fill me-1"></i> {{ _('+ Reminder Task') }}
             </button>
-
             <button type="button" class="btn btn-sm btn-outline-info px-3" data-bs-toggle="modal" data-bs-target="#editDocumentModal">
-                <i class="bi bi-pencil me-1"></i> Edit Metadata
+                <i class="bi bi-pencil me-1"></i> {{ _('Edit Metadata') }}
             </button>
-            <form method="POST" action="{{ url_for('documents.delete_document', doc_id=doc.id) }}" class="m-0" onsubmit="return confirm('Delete this document and all its files?');">
+            <form method="POST"
+                  action="{{ url_for('documents.delete_document', doc_id=doc.id) }}"
+                  class="m-0"
+                  data-confirm="{{ _('Delete this document and all its files?') }}"
+                  onsubmit="return confirm(this.dataset.confirm);">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                <button type="submit" class="btn btn-sm btn-outline-danger" title="{{ _('Delete Document') }}"><i class="bi bi-trash"></i></button>
             </form>
         </div>
     </div>
@@ -84,30 +87,30 @@
     <div class="row g-3 mb-4">
         <div class="col-md-3">
             <div class="glass-panel rounded-4 p-3 h-100">
-                <div class="small text-uppercase opacity-75 mb-1">Validity Period</div>
-                <div class="fw-bold">{{ doc.valid_from or '—' }} &rarr; {{ doc.valid_until or 'No expiry' }}</div>
+                <div class="small text-uppercase opacity-75 mb-1">{{ _('Validity Period') }}</div>
+                <div class="fw-bold">{{ doc.valid_from or '—' }} &rarr; {{ doc.valid_until or _('No expiry') }}</div>
                 {% if doc.expiry_state == 'EXPIRED' %}
-                <span class="badge bg-danger mt-1">Expired ({{ doc.days_until_expiry|abs }}d ago)</span>
+                <span class="badge bg-danger mt-1">{{ _('Expired (%(days)dd ago)', days=doc.days_until_expiry|abs) }}</span>
                 {% elif doc.expiry_state == 'EXPIRING_SOON' %}
-                <span class="badge bg-warning text-dark mt-1">Expires in {{ doc.days_until_expiry }} days</span>
+                <span class="badge bg-warning text-dark mt-1">{{ _('Expires in %(days)d days', days=doc.days_until_expiry) }}</span>
                 {% elif doc.expiry_state == 'VALID' %}
-                <span class="badge bg-success mt-1">Valid ({{ doc.days_until_expiry }} days left)</span>
+                <span class="badge bg-success mt-1">{{ _('Valid (%(days)d days left)', days=doc.days_until_expiry) }}</span>
                 {% endif %}
             </div>
         </div>
         <div class="col-md-3">
             <div class="glass-panel rounded-4 p-3 h-100">
-                <div class="small text-uppercase opacity-75 mb-1">Physical Archive Location</div>
+                <div class="small text-uppercase opacity-75 mb-1">{{ _('Physical Archive Location') }}</div>
                 {% if doc.storage_bin %}
                 <div class="fw-bold text-warning"><i class="bi bi-archive me-1"></i>{{ doc.storage_bin.location.name }} &gt; {{ doc.storage_bin.name }}</div>
                 {% else %}
-                <div class="opacity-50">Digital only / not archived</div>
+                <div class="opacity-50">{{ _('Digital only / not archived') }}</div>
                 {% endif %}
             </div>
         </div>
         <div class="col-md-3">
             <div class="glass-panel rounded-4 p-3 h-100">
-                <div class="small text-uppercase opacity-75 mb-1">Project &amp; Linked Note</div>
+                <div class="small text-uppercase opacity-75 mb-1">{{ _('Project & Linked Note')|forceescape }}</div>
                 {% if doc.project %}
                 <div class="mb-1"><span class="badge bg-primary">[{{ doc.project.code }}] {{ doc.project.name }}</span></div>
                 {% endif %}
@@ -119,11 +122,11 @@
         </div>
         <div class="col-md-3">
             <div class="glass-panel rounded-4 p-3 h-100">
-                <div class="small text-uppercase opacity-75 mb-1">Tags &amp; Notes</div>
+                <div class="small text-uppercase opacity-75 mb-1">{{ _('Tags & Notes')|forceescape }}</div>
                 <div class="d-flex flex-wrap gap-1 mb-1">
                     {% for t in doc.tags %}
                     <span class="badge rounded-pill" style="background-color: {{ t.color_code }};">#{{ t.name }}</span>
-                    {% else %}<span class="small opacity-50">No tags</span>{% endfor %}
+                    {% else %}<span class="small opacity-50">{{ _('No tags') }}</span>{% endfor %}
                 </div>
                 {% if doc.notes %}<div class="small opacity-75">{{ doc.notes }}</div>{% endif %}
             </div>
@@ -136,7 +139,7 @@
         <div class="col-12 col-lg-6">
             <div class="glass-panel rounded-4 p-4 h-100 border border-info border-opacity-50">
                 <h2 class="h5 fw-bold text-info mb-3">
-                    <i class="bi bi-file-earmark-image-fill me-2"></i>1. Official Scans (PDF / Images)
+                    <i class="bi bi-file-earmark-image-fill me-2"></i>{{ _('1. Official Scans (PDF / Images)') }}
                     <span class="badge bg-info text-dark ms-1">{{ doc.scans|length }}</span>
                 </h2>
 
@@ -155,43 +158,43 @@
                             </div>
                         </div>
                         <div class="d-inline-flex gap-1">
-                            <a href="{{ url_for('documents.view_file', file_id=f.id) }}" target="_blank" class="btn btn-sm btn-outline-info py-0 px-2" title="View in New Tab">
+                            <a href="{{ url_for('documents.view_file', file_id=f.id) }}" target="_blank" class="btn btn-sm btn-outline-info py-0 px-2" title="{{ _('View in New Tab') }}">
                                 <i class="bi bi-eye"></i>
                             </a>
-                            <a href="{{ url_for('documents.download_file', file_id=f.id) }}" class="btn btn-sm btn-outline-success py-0 px-2" title="Download">
+                            <a href="{{ url_for('documents.download_file', file_id=f.id) }}" class="btn btn-sm btn-outline-success py-0 px-2" title="{{ _('Download') }}">
                                 <i class="bi bi-download"></i>
                             </a>
                             <form method="POST" action="{{ url_for('documents.delete_file', file_id=f.id) }}" class="m-0">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" title="Delete"><i class="bi bi-trash"></i></button>
+                                <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" title="{{ _('Delete') }}"><i class="bi bi-trash"></i></button>
                             </form>
                         </div>
                     </div>
                     {% endfor %}
                 </div>
                 {% else %}
-                <p class="small opacity-50 mb-3">No official scans uploaded yet.</p>
+                <p class="small opacity-50 mb-3">{{ _('No official scans uploaded yet.') }}</p>
                 {% endif %}
 
                 <!-- Upload Official Scans Form -->
                 <form method="POST" action="{{ url_for('documents.upload_files', doc_id=doc.id) }}" enctype="multipart/form-data" class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="file_kind" value="SCAN">
-                    <div class="small fw-bold text-info mb-2">Upload Official Scan(s) (PDF / Image)</div>
+                    <div class="small fw-bold text-info mb-2">{{ _('Upload Official Scan(s) (PDF / Image)') }}</div>
                     <div class="d-flex flex-wrap gap-1 mb-2">
-                        {% for preset in ['Előlap', 'Hátlap', 'Teljes irat', 'Aláírt oldal'] %}
-                        <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" style="font-size: 0.7rem;" onclick="document.getElementById('scanTagInput').value='{{ preset }}'">{{ preset }}</button>
+                        {% for preset in [_('Front'), _('Back'), _('Full Document'), _('Signed Page')] %}
+                        <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" style="font-size: 0.7rem;" onclick="document.getElementById('scanTagInput').value={{ preset | tojson }}">{{ preset }}</button>
                         {% endfor %}
                     </div>
                     <div class="row g-2">
                         <div class="col-md-4">
-                            <input type="text" class="form-control form-control-sm" id="scanTagInput" name="label_tag" placeholder="Tag (e.g. Előlap)">
+                            <input type="text" class="form-control form-control-sm" id="scanTagInput" name="label_tag" placeholder="{{ _('Tag (e.g. Front)') }}">
                         </div>
                         <div class="col-md-5">
                             <input type="file" class="form-control form-control-sm" name="files" accept=".pdf,image/*" multiple required>
                         </div>
                         <div class="col-md-3">
-                            <button type="submit" class="btn btn-sm btn-info text-dark fw-bold w-100"><i class="bi bi-upload me-1"></i>Upload</button>
+                            <button type="submit" class="btn btn-sm btn-info text-dark fw-bold w-100"><i class="bi bi-upload me-1"></i>{{ _('Upload') }}</button>
                         </div>
                     </div>
                 </form>
@@ -202,7 +205,7 @@
         <div class="col-12 col-lg-6">
             <div class="glass-panel rounded-4 p-4 h-100 border border-secondary">
                 <h2 class="h5 fw-bold text-warning mb-3">
-                    <i class="bi bi-paperclip me-2"></i>2. Helper Attachments (Download-Only)
+                    <i class="bi bi-paperclip me-2"></i>{{ _('2. Helper Attachments (Download-Only)') }}
                     <span class="badge bg-warning text-dark ms-1">{{ doc.helper_attachments|length }}</span>
                 </h2>
 
@@ -218,48 +221,48 @@
                             </div>
                         </div>
                         <div class="d-inline-flex gap-1">
-                            <a href="{{ url_for('documents.download_file', file_id=f.id) }}" class="btn btn-sm btn-outline-success py-0 px-2" title="Download Attachment">
+                            <a href="{{ url_for('documents.download_file', file_id=f.id) }}" class="btn btn-sm btn-outline-success py-0 px-2" title="{{ _('Download Attachment') }}">
                                 <i class="bi bi-download"></i>
                             </a>
                             <form method="POST" action="{{ url_for('documents.delete_file', file_id=f.id) }}" class="m-0">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" title="Delete"><i class="bi bi-trash"></i></button>
+                                <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" title="{{ _('Delete') }}"><i class="bi bi-trash"></i></button>
                             </form>
                         </div>
                     </div>
                     {% endfor %}
                 </div>
                 {% else %}
-                <p class="small opacity-50 mb-3">No helper attachments uploaded yet (forms, letters, spreadsheets, etc.).</p>
+                <p class="small opacity-50 mb-3">{{ _('No helper attachments uploaded yet (forms, letters, spreadsheets, etc.).') }}</p>
                 {% endif %}
 
                 <!-- Upload Helper Attachments Form -->
                 <form method="POST" action="{{ url_for('documents.upload_files', doc_id=doc.id) }}" enctype="multipart/form-data" class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="file_kind" value="ATTACHMENT">
-                    <div class="small fw-bold text-warning mb-2">Upload Helper Attachment(s) (.docx, .xlsx, .eml, .zip...)</div>
+                    <div class="small fw-bold text-warning mb-2">{{ _('Upload Helper Attachment(s) (.docx, .xlsx, .eml, .zip...)') }}</div>
                     <div class="row g-2">
                         <div class="col-md-9">
                             <input type="file" class="form-control form-control-sm" name="files" multiple required>
                         </div>
                         <div class="col-md-3">
-                            <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold w-100"><i class="bi bi-upload me-1"></i>Upload</button>
+                            <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold w-100"><i class="bi bi-upload me-1"></i>{{ _('Upload') }}</button>
                         </div>
                     </div>
                 </form>
             </div>
         </div>
     </div>
-    
-    <!-- RELATED REMINDER & RENEWAL TASKS (v9.2.0) -->
+
+    <!-- RELATED REMINDER & RENEWAL TASKS -->
     <div class="glass-panel rounded-4 p-4 mt-4 border border-primary border-opacity-50">
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
             <h2 class="h5 fw-bold text-primary mb-0">
-                <i class="bi bi-bell-fill me-2"></i>Related Reminders &amp; Renewal Tasks
+                <i class="bi bi-bell-fill me-2"></i>{{ _('Related Reminders & Renewal Tasks')|forceescape }}
                 <span class="badge bg-primary ms-1">{{ doc.tasks|length }}</span>
             </h2>
             <button type="button" class="btn btn-sm btn-primary fw-semibold px-3" data-bs-toggle="modal" data-bs-target="#addReminderTaskModal">
-                <i class="bi bi-plus-lg me-1"></i> Create Reminder Task
+                <i class="bi bi-plus-lg me-1"></i> {{ _('Create Reminder Task') }}
             </button>
         </div>
 
@@ -269,25 +272,24 @@
             <div class="list-group-item bg-dark bg-opacity-50 text-light border-secondary d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 px-3">
                 <div>
                     <span class="badge {% if t.status == 'DONE' %}bg-success{% elif t.status == 'IN_PROGRESS' %}bg-info text-dark{% else %}bg-warning text-dark{% endif %} me-2">
-                        {{ t.status }}
+                        {{ _(t.status) }}
                     </span>
                     <strong class="{% if t.status == 'DONE' %}text-decoration-line-through opacity-50{% endif %}">{{ t.title }}</strong>
                     {% if t.recurrence_rule %}
-                    <span class="badge bg-dark border border-info text-info ms-1"><i class="bi bi-arrow-repeat me-1"></i>{{ t.recurrence_rule }}</span>
+                    <span class="badge bg-dark border border-info text-info ms-1"><i class="bi bi-arrow-repeat me-1"></i>{{ _(t.recurrence_rule) }}</span>
                     {% endif %}
                 </div>
                 <div class="d-flex align-items-center gap-2 small">
                     {% if t.due_date %}<span class="opacity-75"><i class="bi bi-calendar-event me-1"></i><code>{{ t.due_date }}</code></span>{% endif %}
-                    <a href="{{ url_for('tasks.kanban_board') }}" class="btn btn-sm btn-outline-light py-0 px-2">Open Board &rarr;</a>
+                    <a href="{{ url_for('tasks.kanban_board') }}" class="btn btn-sm btn-outline-light py-0 px-2">{{ _('Open Board') }} &rarr;</a>
                 </div>
             </div>
             {% endfor %}
         </div>
         {% else %}
-        <p class="small opacity-50 mb-0">No reminder or renewal tasks linked to this document yet.</p>
+        <p class="small opacity-50 mb-0">{{ _('No reminder or renewal tasks linked to this document yet.') }}</p>
         {% endif %}
     </div>
-    
 </div>
 
 <!-- Edit Document Metadata Modal -->
@@ -295,7 +297,7 @@
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
             <div class="modal-header border-secondary">
-                <h5 class="modal-title"><i class="bi bi-pencil-square text-info me-2"></i>Edit Document</h5>
+                <h5 class="modal-title"><i class="bi bi-pencil-square text-info me-2"></i>{{ _('Edit Document') }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <form method="POST" action="{{ url_for('documents.edit_document', doc_id=doc.id) }}">
@@ -303,18 +305,18 @@
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="row g-3 mb-3">
                         <div class="col-md-7">
-                            <label class="form-label small fw-bold">Document Title</label>
+                            <label class="form-label small fw-bold">{{ _('Document Title') }}</label>
                             <input type="text" class="form-control form-control-sm" name="title" value="{{ doc.title }}" required maxlength="160">
                         </div>
                         <div class="col-md-5">
-                            <label class="form-label small fw-bold">Document Type</label>
+                            <label class="form-label small fw-bold">{{ _('Document Type') }}</label>
                             {{ render_searchable_select(
                                 'doc_edit_type',
                                 'doc_type_id',
                                 doctype_opts,
                                 selected_id=doc.doc_type_id,
                                 selected_label=doc.doc_type.name,
-                                placeholder='Type (or + create)...',
+                                placeholder=_('Type (or + create)...'),
                                 entity_type='doc_type',
                                 allow_empty=False,
                                 required=True
@@ -323,55 +325,55 @@
                     </div>
                     <div class="row g-3 mb-3">
                         <div class="col-md-4">
-                            <label class="form-label small">Official Document #</label>
+                            <label class="form-label small">{{ _('Official Document #') }}</label>
                             <input type="text" class="form-control form-control-sm" name="document_number" value="{{ doc.document_number or '' }}" maxlength="100">
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label small">Valid From</label>
+                            <label class="form-label small">{{ _('Valid From') }}</label>
                             <input type="date" class="form-control form-control-sm" name="valid_from" value="{{ doc.valid_from or '' }}">
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label small">Valid Until</label>
+                            <label class="form-label small">{{ _('Valid Until') }}</label>
                             <input type="date" class="form-control form-control-sm" name="valid_until" value="{{ doc.valid_until or '' }}">
                         </div>
                     </div>
                     <div class="row g-3 mb-3">
                         <div class="col-md-4">
-                            <label class="form-label small fw-bold">Family Member (Owner)</label>
+                            <label class="form-label small fw-bold">{{ _('Family Member (Owner)') }}</label>
                             {{ render_searchable_select(
                                 'doc_edit_owner',
                                 'owner_id',
                                 member_opts,
                                 selected_id=doc.owner_id or current_user.id,
                                 selected_label=doc.owner.display_name if doc.owner else current_user.display_name,
-                                placeholder='Member (or + add)...',
+                                placeholder=_('Member (or + add)...'),
                                 entity_type='family_member',
                                 allow_empty=False,
                                 required=True
                             ) }}
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label small">Project</label>
+                            <label class="form-label small">{{ _('Project') }}</label>
                             {{ render_searchable_select(
                                 'doc_edit_project',
                                 'project_id',
                                 proj_opts,
                                 selected_id=doc.project_id,
                                 selected_label=('[' ~ doc.project.code ~ '] ' ~ doc.project.name) if doc.project else '',
-                                placeholder='Project (or + create)...',
+                                placeholder=_('Project (or + create)...'),
                                 entity_type='project',
                                 allow_empty=True
                             ) }}
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label small">Archive Bin</label>
+                            <label class="form-label small">{{ _('Archive Bin') }}</label>
                             {{ render_searchable_select(
                                 'doc_edit_bin',
                                 'storage_bin_id',
                                 bin_opts,
                                 selected_id=doc.storage_bin_id,
                                 selected_label=(doc.storage_bin.location.name ~ ' > ' ~ doc.storage_bin.name) if doc.storage_bin else '',
-                                placeholder='Archive bin (or + create)...',
+                                placeholder=_('Archive bin (or + create)...'),
                                 entity_type='bin',
                                 allow_empty=True
                             ) }}
@@ -379,77 +381,77 @@
                     </div>
                     <div class="row g-3 mb-3">
                         <div class="col-md-5">
-                            <label class="form-label small">Linked Note</label>
+                            <label class="form-label small">{{ _('Linked Note') }}</label>
                             {{ render_searchable_select(
                                 'doc_edit_note',
                                 'note_id',
                                 note_opts,
                                 selected_id=doc.note_id,
                                 selected_label=doc.linked_note.title if doc.linked_note else '',
-                                placeholder='Link note...',
+                                placeholder=_('Link note...'),
                                 entity_type='',
                                 allow_empty=True
                             ) }}
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label small">Add Inline Tags</label>
-                            <input type="text" class="form-control form-control-sm" name="inline_tags" placeholder="e.g. Fontos">
+                            <label class="form-label small">{{ _('Add Inline Tags') }}</label>
+                            <input type="text" class="form-control form-control-sm" name="inline_tags" placeholder="{{ _('e.g. Important') }}">
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label small">Status</label>
+                            <label class="form-label small">{{ _('Status') }}</label>
                             <select class="form-select form-select-sm" name="status">
-                                <option value="ACTIVE" {% if doc.status == 'ACTIVE' %}selected{% endif %}>ACTIVE</option>
-                                <option value="ARCHIVED" {% if doc.status == 'ARCHIVED' %}selected{% endif %}>ARCHIVED</option>
+                                <option value="ACTIVE" {% if doc.status == 'ACTIVE' %}selected{% endif %}>{{ _('ACTIVE') }}</option>
+                                <option value="ARCHIVED" {% if doc.status == 'ARCHIVED' %}selected{% endif %}>{{ _('ARCHIVED') }}</option>
                             </select>
                         </div>
                     </div>
                     <div class="mb-2">
-                        <label class="form-label small">Notes</label>
+                        <label class="form-label small">{{ _('Notes') }}</label>
                         <textarea class="form-control form-control-sm" name="notes" rows="2">{{ doc.notes or '' }}</textarea>
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-primary fw-bold">Save Changes</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-primary fw-bold">{{ _('Save Changes') }}</button>
                 </div>
             </form>
         </div>
     </div>
 </div>
 
-<!-- Add Reminder / Renewal Task Modal (v9.2.0) -->
+<!-- Add Reminder / Renewal Task Modal -->
 <div class="modal fade" id="addReminderTaskModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
             <div class="modal-header border-secondary">
-                <h5 class="modal-title"><i class="bi bi-bell-fill text-primary me-2"></i>Create Reminder / Renewal Task</h5>
+                <h5 class="modal-title"><i class="bi bi-bell-fill text-primary me-2"></i>{{ _('Create Reminder / Renewal Task') }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <form method="POST" action="{{ url_for('documents.add_reminder_task', doc_id=doc.id) }}">
                 <div class="modal-body">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="mb-3">
-                        <label class="form-label small fw-bold">Task Title</label>
-                        <input type="text" class="form-control form-control-sm" name="title" value="Megújítás: {{ doc.title }}" required maxlength="200">
+                        <label class="form-label small fw-bold">{{ _('Task Title') }}</label>
+                        <input type="text" class="form-control form-control-sm" name="title" value="{{ _('Renewal: %(title)s', title=doc.title) }}" required maxlength="200">
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-6">
-                            <label class="form-label small">Due Date</label>
+                            <label class="form-label small">{{ _('Due Date') }}</label>
                             <input type="date" class="form-control form-control-sm" name="due_date" value="{{ default_reminder_date.isoformat() if default_reminder_date else '' }}">
                         </div>
                         <div class="col-6">
-                            <label class="form-label small">Priority</label>
+                            <label class="form-label small">{{ _('Priority') }}</label>
                             <select class="form-select form-select-sm" name="priority">
-                                <option value="LOW">LOW</option>
-                                <option value="MEDIUM">MEDIUM</option>
-                                <option value="HIGH" selected>HIGH</option>
-                                <option value="URGENT">URGENT</option>
+                                <option value="LOW">{{ _('LOW') }}</option>
+                                <option value="MEDIUM">{{ _('MEDIUM') }}</option>
+                                <option value="HIGH" selected>{{ _('HIGH') }}</option>
+                                <option value="URGENT">{{ _('URGENT') }}</option>
                             </select>
                         </div>
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-6">
-                            <label class="form-label small">Assignee</label>
+                            <label class="form-label small">{{ _('Assignee') }}</label>
                             <select class="form-select form-select-sm" name="assignee_id">
                                 {% for u in users %}
                                 <option value="{{ u.id }}" {% if (doc.owner_id or current_user.id) == u.id %}selected{% endif %}>{{ u.display_name }}</option>
@@ -457,69 +459,69 @@
                             </select>
                         </div>
                         <div class="col-6">
-                            <label class="form-label small">Recurrence (Optional)</label>
+                            <label class="form-label small">{{ _('Recurrence (Optional)') }}</label>
                             <select class="form-select form-select-sm" name="recurrence_rule">
-                                <option value="">One-time</option>
-                                <option value="MONTHLY">Monthly</option>
-                                <option value="YEARLY">Yearly (Annual fee/renewal)</option>
+                                <option value="">{{ _('One-time') }}</option>
+                                <option value="MONTHLY">{{ _('Monthly') }}</option>
+                                <option value="YEARLY">{{ _('Yearly (Annual fee/renewal)') }}</option>
                             </select>
                         </div>
                     </div>
                     <div class="mb-2">
-                        <label class="form-label small">Description</label>
-                        <textarea class="form-control form-control-sm" name="description" rows="2">Kapcsolódó irat: {{ doc.title }}{% if doc.document_number %} ({{ doc.document_number }}){% endif %}</textarea>
+                        <label class="form-label small">{{ _('Description') }}</label>
+                        <textarea class="form-control form-control-sm" name="description" rows="2">{{ _('Related document: %(title)s', title=doc.title) }}{% if doc.document_number %} ({{ doc.document_number }}){% endif %}</textarea>
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-primary fw-bold">Create Task</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-primary fw-bold">{{ _('Create Task') }}</button>
                 </div>
             </form>
         </div>
     </div>
 </div>
 
-<!-- Renew Document Modal (Archives old & creates new ACTIVE version — v9.2.0) -->
+<!-- Renew Document Modal (Archives old & creates new ACTIVE version) -->
 <div class="modal fade" id="renewDocumentModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
             <div class="modal-header border-secondary">
-                <h5 class="modal-title"><i class="bi bi-arrow-repeat text-success me-2"></i>Renew Document (Archive Old &amp; Create New)</h5>
+                <h5 class="modal-title"><i class="bi bi-arrow-repeat text-success me-2"></i>{{ _('Renew Document (Archive Old & Create New)')|forceescape }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <form method="POST" action="{{ url_for('documents.renew_document', doc_id=doc.id) }}" enctype="multipart/form-data">
                 <div class="modal-body">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="alert alert-info py-2 px-3 small mb-3">
-                        The current record (<strong>{{ doc.document_number or doc.title }}</strong>) will be marked <code>ARCHIVED</code>, and a new <code>ACTIVE</code> document will inherit its type, owner, project, archive bin, and tags.
+                        {{ _('The current record (%(ref)s) will be marked ARCHIVED, and a new ACTIVE document will inherit its type, owner, project, archive bin, and tags.', ref=doc.document_number or doc.title) }}
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small fw-bold">New Document Title</label>
+                        <label class="form-label small fw-bold">{{ _('New Document Title') }}</label>
                         <input type="text" class="form-control form-control-sm" name="title" value="{{ doc.title }}" required maxlength="160">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">New Official Document #</label>
-                        <input type="text" class="form-control form-control-sm" name="document_number" maxlength="100" placeholder="Enter new ID / contract number...">
+                        <label class="form-label small">{{ _('New Official Document #') }}</label>
+                        <input type="text" class="form-control form-control-sm" name="document_number" maxlength="100" placeholder="{{ _('Enter new ID / contract number...') }}">
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-6">
-                            <label class="form-label small">New Valid From</label>
+                            <label class="form-label small">{{ _('New Valid From') }}</label>
                             <input type="date" class="form-control form-control-sm" name="valid_from" value="{{ today_iso }}">
                         </div>
                         <div class="col-6">
-                            <label class="form-label small">New Valid Until</label>
+                            <label class="form-label small">{{ _('New Valid Until') }}</label>
                             <input type="date" class="form-control form-control-sm" name="valid_until">
                         </div>
                     </div>
                     <div class="mb-2">
-                        <label class="form-label small">Upload New Scan(s) <span class="opacity-50">(optional PDF/Images)</span></label>
-                        <input type="text" class="form-control form-control-sm mb-1" name="scan_label_tag" placeholder="Tag (e.g. Előlap)">
+                        <label class="form-label small">{{ _('Upload New Scan(s)') }} <span class="opacity-50">({{ _('optional PDF/Images') }})</span></label>
+                        <input type="text" class="form-control form-control-sm mb-1" name="scan_label_tag" placeholder="{{ _('Tag (e.g. Front)') }}">
                         <input type="file" class="form-control form-control-sm" name="scan_files" accept=".pdf,image/*" multiple>
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-success fw-bold">Archive Old &amp; Create Renewed</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-success fw-bold">{{ _('Archive Old & Create Renewed')|forceescape }}</button>
                 </div>
             </form>
         </div>

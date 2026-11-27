@@ -6,6 +6,12 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [9.8.6] - 2026-11-27
+### Added & Fixed
+- Localized Documents Vault (`documents/index.html`, `documents/detail.html`, `app/blueprints/documents/routes.py`) and Family Calendar (`calendar/index.html`, `app/blueprints/calendar/routes.py`, `app/services/calendar_service.py`) for English (`en`) and Hungarian (`hu`).
+- Added locale-aware month headers (`format_month_label`), weekday headers, unified 6-layer calendar entry labels, and bilingual reminder/preparation task defaults.
+- Removed leftover duplicate `resolve_inline_tags(...)` calls in `app/blueprints/documents/routes.py` that would raise a `NameError` when adding inline tags on Documents.
+- Updated `tests/test_v940_calendar.py` for default English calendar labels and added bilingual Documents & Calendar test suite (`tests/test_v986_i18n_documents_calendar.py`).
 ## [9.8.5] - 2026-11-27
 ### Added & Fixed
 - Localized the Projects & Tasks module (`tasks/index.html`, `tasks/list.html`, `tasks/board.html`, `app/blueprints/tasks/routes.py`) and Family Notes module (`notes/index.html`, `notes/_editor_modal.html`, `app/blueprints/notes/routes.py`) for English (`en`) and Hungarian (`hu`).

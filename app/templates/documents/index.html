@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "components/_searchable_select.html" import render_searchable_select, render_searchable_select_scripts %}
 
-{% block title %}Documents Vault (Iratok) — family-app{% endblock %}
+{% block title %}{{ _('Documents Vault') }} — family-app{% endblock %}
 
 {% block content %}
 {% set doctype_opts = [] %}
@@ -37,99 +37,99 @@
                 <i class="bi bi-file-earmark-lock2-fill fs-3"></i>
             </div>
             <div>
-                <h1 class="h4 fw-bold mb-1">Documents Vault (Iratok)</h1>
-                <p class="small opacity-75 mb-0">Official IDs, contracts, warranties, scans &amp; helper attachments in one place</p>
+                <h1 class="h4 fw-bold mb-1">{{ _('Documents Vault') }}</h1>
+                <p class="small opacity-75 mb-0">{{ _('Official IDs, contracts, warranties, scans & helper attachments in one place')|forceescape }}</p>
             </div>
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
             <a href="{{ url_for('documents.index') }}" class="badge bg-dark border border-secondary text-light text-decoration-none px-3 py-2">
-                Active: {{ kpi.total_active }}
+                {{ _('Active') }}: {{ kpi.total_active }}
             </a>
             <a href="{{ url_for('documents.index', expiry_state='EXPIRING_SOON') }}" class="badge {% if kpi.expiring_soon > 0 %}bg-warning text-dark{% else %}bg-dark border border-secondary text-light{% endif %} text-decoration-none px-3 py-2">
-                <i class="bi bi-exclamation-triangle-fill me-1"></i>Expiring Soon: {{ kpi.expiring_soon }}
+                <i class="bi bi-exclamation-triangle-fill me-1"></i>{{ _('Expiring Soon') }}: {{ kpi.expiring_soon }}
             </a>
             <a href="{{ url_for('documents.index', expiry_state='EXPIRED') }}" class="badge {% if kpi.expired > 0 %}bg-danger text-white{% else %}bg-dark border border-secondary text-light{% endif %} text-decoration-none px-3 py-2">
-                <i class="bi bi-x-octagon-fill me-1"></i>Expired: {{ kpi.expired }}
+                <i class="bi bi-x-octagon-fill me-1"></i>{{ _('Expired') }}: {{ kpi.expired }}
             </a>
             <button type="button" class="btn btn-sm btn-primary px-3 py-2 fw-semibold" data-bs-toggle="modal" data-bs-target="#addDocumentModal">
-                <i class="bi bi-plus-circle-fill me-1"></i> New Document
+                <i class="bi bi-plus-circle-fill me-1"></i> {{ _('New Document') }}
             </button>
         </div>
     </div>
 
-    <!-- Collapsible Multi-Criteria Filter Bar (auto-enhanced by v9.0.0 base.html script) -->
+    <!-- Collapsible Multi-Criteria Filter Bar -->
     <div class="glass-panel rounded-4 p-3 mb-4">
         <form method="GET" action="{{ url_for('documents.index') }}" class="row g-2 align-items-end">
             <div class="col-md-3">
-                <label class="form-label small mb-1 opacity-75">Search (Title / Doc # / Notes)</label>
-                <input type="text" class="form-control form-control-sm" name="q" value="{{ request.args.get('q', '') }}" placeholder="Search...">
+                <label class="form-label small mb-1 opacity-75">{{ _('Search (Title / Doc # / Notes)') }}</label>
+                <input type="text" class="form-control form-control-sm" name="q" value="{{ request.args.get('q', '') }}" placeholder="{{ _('Search...') }}">
             </div>
             <div class="col-md-2">
-                <label class="form-label small mb-1 opacity-75">Document Type</label>
+                <label class="form-label small mb-1 opacity-75">{{ _('Document Type') }}</label>
                 <select class="form-select form-select-sm" name="doc_type_id">
-                    <option value="">All Types</option>
+                    <option value="">{{ _('All Types') }}</option>
                     {% for dt in doc_types %}
                     <option value="{{ dt.id }}" {% if request.args.get('doc_type_id')|int == dt.id %}selected{% endif %}>{{ dt.name }}</option>
                     {% endfor %}
                 </select>
             </div>
             <div class="col-md-2">
-                <label class="form-label small mb-1 opacity-75">Family Member</label>
+                <label class="form-label small mb-1 opacity-75">{{ _('Family Member') }}</label>
                 <select class="form-select form-select-sm" name="owner_id">
-                    <option value="">All Members</option>
+                    <option value="">{{ _('All Members') }}</option>
                     {% for u in users %}
                     <option value="{{ u.id }}" {% if request.args.get('owner_id')|int == u.id %}selected{% endif %}>{{ u.display_name }}</option>
                     {% endfor %}
                 </select>
             </div>
             <div class="col-md-2">
-                <label class="form-label small mb-1 opacity-75">Project</label>
+                <label class="form-label small mb-1 opacity-75">{{ _('Project') }}</label>
                 <select class="form-select form-select-sm" name="project_id">
-                    <option value="">All Projects</option>
+                    <option value="">{{ _('All Projects') }}</option>
                     {% for p in projects %}
                     <option value="{{ p.id }}" {% if request.args.get('project_id')|int == p.id %}selected{% endif %}>[{{ p.code }}] {{ p.name }}</option>
                     {% endfor %}
                 </select>
             </div>
             <div class="col-md-3">
-                <label class="form-label small mb-1 opacity-75">Archive Location / Bin</label>
+                <label class="form-label small mb-1 opacity-75">{{ _('Archive Location / Bin') }}</label>
                 <select class="form-select form-select-sm" name="storage_bin_id">
-                    <option value="">All Archive Bins</option>
+                    <option value="">{{ _('All Archive Bins') }}</option>
                     {% for b in bins %}
                     <option value="{{ b.id }}" {% if request.args.get('storage_bin_id')|int == b.id %}selected{% endif %}>{{ b.location.name }} &gt; {{ b.name }}</option>
                     {% endfor %}
                 </select>
             </div>
             <div class="col-md-2">
-                <label class="form-label small mb-1 opacity-75">Tag</label>
+                <label class="form-label small mb-1 opacity-75">{{ _('Tag') }}</label>
                 <select class="form-select form-select-sm" name="tag_id">
-                    <option value="">All Tags</option>
+                    <option value="">{{ _('All Tags') }}</option>
                     {% for t in tags %}
                     <option value="{{ t.id }}" {% if request.args.get('tag_id')|int == t.id %}selected{% endif %}>#{{ t.name }}</option>
                     {% endfor %}
                 </select>
             </div>
             <div class="col-md-2">
-                <label class="form-label small mb-1 opacity-75">Expiry State</label>
+                <label class="form-label small mb-1 opacity-75">{{ _('Expiry State') }}</label>
                 <select class="form-select form-select-sm" name="expiry_state">
-                    <option value="">All</option>
-                    <option value="VALID" {% if request.args.get('expiry_state') == 'VALID' %}selected{% endif %}>Valid</option>
-                    <option value="EXPIRING_SOON" {% if request.args.get('expiry_state') == 'EXPIRING_SOON' %}selected{% endif %}>Expiring Soon</option>
-                    <option value="EXPIRED" {% if request.args.get('expiry_state') == 'EXPIRED' %}selected{% endif %}>Expired</option>
-                    <option value="NO_EXPIRY" {% if request.args.get('expiry_state') == 'NO_EXPIRY' %}selected{% endif %}>No Expiry</option>
+                    <option value="">{{ _('All') }}</option>
+                    <option value="VALID" {% if request.args.get('expiry_state') == 'VALID' %}selected{% endif %}>{{ _('Valid') }}</option>
+                    <option value="EXPIRING_SOON" {% if request.args.get('expiry_state') == 'EXPIRING_SOON' %}selected{% endif %}>{{ _('Expiring Soon') }}</option>
+                    <option value="EXPIRED" {% if request.args.get('expiry_state') == 'EXPIRED' %}selected{% endif %}>{{ _('Expired') }}</option>
+                    <option value="NO_EXPIRY" {% if request.args.get('expiry_state') == 'NO_EXPIRY' %}selected{% endif %}>{{ _('No Expiry') }}</option>
                 </select>
             </div>
             <div class="col-md-2">
-                <label class="form-label small mb-1 opacity-75">Status</label>
+                <label class="form-label small mb-1 opacity-75">{{ _('Status') }}</label>
                 <select class="form-select form-select-sm" name="status">
-                    <option value="ACTIVE" {% if request.args.get('status', 'ACTIVE') == 'ACTIVE' %}selected{% endif %}>Active</option>
-                    <option value="ARCHIVED" {% if request.args.get('status') == 'ARCHIVED' %}selected{% endif %}>Archived</option>
-                    <option value="ALL" {% if request.args.get('status') == 'ALL' %}selected{% endif %}>All</option>
+                    <option value="ACTIVE" {% if request.args.get('status', 'ACTIVE') == 'ACTIVE' %}selected{% endif %}>{{ _('Active') }}</option>
+                    <option value="ARCHIVED" {% if request.args.get('status') == 'ARCHIVED' %}selected{% endif %}>{{ _('Archived') }}</option>
+                    <option value="ALL" {% if request.args.get('status') == 'ALL' %}selected{% endif %}>{{ _('All') }}</option>
                 </select>
             </div>
             <div class="col-md-6 d-flex gap-2 justify-content-end">
-                <button type="submit" class="btn btn-sm btn-primary px-4"><i class="bi bi-funnel me-1"></i>Filter</button>
-                <a href="{{ url_for('documents.index') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+                <button type="submit" class="btn btn-sm btn-primary px-4"><i class="bi bi-funnel me-1"></i>{{ _('Filter') }}</button>
+                <a href="{{ url_for('documents.index') }}" class="btn btn-sm btn-outline-secondary">{{ _('Reset') }}</a>
             </div>
         </form>
     </div>
@@ -140,13 +140,13 @@
             <table class="table table-hover align-middle mb-0">
                 <thead>
                     <tr class="small text-uppercase opacity-75">
-                        <th>Type &amp; Title</th>
-                        <th>Document #</th>
-                        <th>Member</th>
-                        <th>Validity</th>
-                        <th>Archive / Links</th>
-                        <th>Files</th>
-                        <th class="text-end">Actions</th>
+                        <th>{{ _('Type & Title')|forceescape }}</th>
+                        <th>{{ _('Document #') }}</th>
+                        <th>{{ _('Member') }}</th>
+                        <th>{{ _('Validity') }}</th>
+                        <th>{{ _('Archive / Links') }}</th>
+                        <th>{{ _('Files') }}</th>
+                        <th class="text-end">{{ _('Actions') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -174,7 +174,7 @@
                             {% if doc.document_number %}
                             <div class="d-inline-flex align-items-center gap-1">
                                 <code class="text-info">{{ doc.document_number }}</code>
-                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1" onclick="copyDocNumber(this, {{ doc.document_number | tojson }})" title="Copy Document Number">
+                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1" onclick="copyDocNumber(this, {{ doc.document_number | tojson }})" title="{{ _('Copy Document Number') }}">
                                     <i class="bi bi-clipboard"></i>
                                 </button>
                             </div>
@@ -187,14 +187,14 @@
                             {% if doc.valid_until %}
                                 <div><code>{{ doc.valid_until }}</code></div>
                                 {% if doc.expiry_state == 'EXPIRED' %}
-                                <span class="badge bg-danger">Expired ({{ doc.days_until_expiry|abs }}d ago)</span>
+                                <span class="badge bg-danger">{{ _('Expired (%(days)dd ago)', days=doc.days_until_expiry|abs) }}</span>
                                 {% elif doc.expiry_state == 'EXPIRING_SOON' %}
-                                <span class="badge bg-warning text-dark">In {{ doc.days_until_expiry }}d</span>
+                                <span class="badge bg-warning text-dark">{{ _('In %(days)dd', days=doc.days_until_expiry) }}</span>
                                 {% else %}
-                                <span class="badge bg-success-subtle text-success border border-success-subtle">Valid</span>
+                                <span class="badge bg-success-subtle text-success border border-success-subtle">{{ _('Valid') }}</span>
                                 {% endif %}
                             {% else %}
-                                <span class="opacity-50">No expiry</span>
+                            <span class="opacity-50">{{ _('No expiry') }}</span>
                             {% endif %}
                         </td>
                         <td class="small">
@@ -206,21 +206,21 @@
                             {% endif %}
                         </td>
                         <td class="small">
-                            <span class="badge bg-info text-dark" title="Official Scans (PDF/Images)">
+                            <span class="badge bg-info text-dark" title="{{ _('Official Scans (PDF/Images)') }}">
                                 <i class="bi bi-file-earmark-image me-1"></i>{{ doc.scans|length }}
                             </span>
-                            <span class="badge bg-secondary" title="Helper Attachments (Download-only)">
+                            <span class="badge bg-secondary" title="{{ _('Helper Attachments (Download-only)') }}">
                                 <i class="bi bi-paperclip me-1"></i>{{ doc.helper_attachments|length }}
                             </span>
                         </td>
                         <td class="text-end">
                             <div class="d-inline-flex gap-1">
                                 {% if doc.files %}
-                                <a href="{{ url_for('documents.download_zip', doc_id=doc.id) }}" class="btn btn-sm btn-outline-warning py-0 px-2" title="Download All as ZIP">
+                                <a href="{{ url_for('documents.download_zip', doc_id=doc.id) }}" class="btn btn-sm btn-outline-warning py-0 px-2" title="{{ _('Download All as ZIP') }}">
                                     <i class="bi bi-file-earmark-zip"></i>
                                 </a>
                                 {% endif %}
-                                <a href="{{ url_for('documents.detail', doc_id=doc.id) }}" class="btn btn-sm btn-outline-info py-0 px-2" title="Open Details &amp; Files">
+                                <a href="{{ url_for('documents.detail', doc_id=doc.id) }}" class="btn btn-sm btn-outline-info py-0 px-2" title="{{ _('Open Details & Files')|forceescape }}">
                                     <i class="bi bi-folder2-open"></i>
                                 </a>
                             </div>
@@ -229,7 +229,7 @@
                     {% else %}
                     <tr>
                         <td colspan="7" class="text-center py-5 opacity-75">
-                            No documents match the current filter. Click "New Document" to add your first record.
+                            {{ _('No documents match the current filter. Click "New Document" to add your first record.') }}
                         </td>
                     </tr>
                     {% endfor %}
@@ -244,7 +244,7 @@
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
             <div class="modal-header border-secondary">
-                <h5 class="modal-title"><i class="bi bi-file-earmark-plus-fill text-primary me-2"></i>Add New Document</h5>
+                <h5 class="modal-title"><i class="bi bi-file-earmark-plus-fill text-primary me-2"></i>{{ _('Add New Document') }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <form method="POST" action="{{ url_for('documents.add_document') }}" enctype="multipart/form-data">
@@ -252,18 +252,18 @@
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="row g-3 mb-3">
                         <div class="col-md-7">
-                            <label class="form-label small fw-bold">Document Title</label>
-                            <input type="text" class="form-control form-control-sm" name="title" required maxlength="160" placeholder="e.g. Személyi igazolvány — Csabi">
+                            <label class="form-label small fw-bold">{{ _('Document Title') }}</label>
+                            <input type="text" class="form-control form-control-sm" name="title" required maxlength="160" placeholder="{{ _('e.g. National ID Card — John') }}">
                         </div>
                         <div class="col-md-5">
-                            <label class="form-label small fw-bold">Document Type</label>
+                            <label class="form-label small fw-bold">{{ _('Document Type') }}</label>
                             {{ render_searchable_select(
                                 'doc_add_type',
                                 'doc_type_id',
                                 doctype_opts,
                                 selected_id=doc_types[0].id if doc_types else None,
                                 selected_label=doc_types[0].name if doc_types else '',
-                                placeholder='Type (or + create)...',
+                                placeholder=_('Type (or + create)...'),
                                 entity_type='doc_type',
                                 allow_empty=False,
                                 required=True
@@ -273,57 +273,56 @@
 
                     <div class="row g-3 mb-3">
                         <div class="col-md-4">
-                            <label class="form-label small">Official Document #</label>
+                            <label class="form-label small">{{ _('Official Document #') }}</label>
                             <input type="text" class="form-control form-control-sm" name="document_number" maxlength="100" placeholder="e.g. 123456AB">
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label small">Valid From</label>
+                            <label class="form-label small">{{ _('Valid From') }}</label>
                             <input type="date" class="form-control form-control-sm" name="valid_from">
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label small">Valid Until (Expiry)</label>
+                            <label class="form-label small">{{ _('Valid Until (Expiry)') }}</label>
                             <input type="date" class="form-control form-control-sm" name="valid_until">
                         </div>
                     </div>
 
                     <div class="row g-3 mb-3">
                         <div class="col-md-4">
-                            <label class="form-label small fw-bold">Family Member (Owner)</label>
+                            <label class="form-label small fw-bold">{{ _('Family Member (Owner)') }}</label>
                             {{ render_searchable_select(
                                 'doc_add_owner',
                                 'owner_id',
                                 member_opts,
                                 selected_id=current_user.id,
                                 selected_label=current_user.display_name,
-                                placeholder='Member (or + add)...',
+                                placeholder=_('Member (or + add)...'),
                                 entity_type='family_member',
                                 allow_empty=False,
                                 required=True
                             ) }}
                         </div>
-
                         <div class="col-md-4">
-                            <label class="form-label small">Project <span class="opacity-50">(optional)</span></label>
+                            <label class="form-label small">{{ _('Project') }} <span class="opacity-50">({{ _('optional') }})</span></label>
                             {{ render_searchable_select(
                                 'doc_add_project',
                                 'project_id',
                                 proj_opts,
                                 selected_id=None,
                                 selected_label='',
-                                placeholder='Project (or + create)...',
+                                placeholder=_('Project (or + create)...'),
                                 entity_type='project',
                                 allow_empty=True
                             ) }}
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label small">Archive Location &gt; Bin <span class="opacity-50">(optional)</span></label>
+                            <label class="form-label small">{{ _('Archive Location') }} &gt; {{ _('Bin') }} <span class="opacity-50">({{ _('optional') }})</span></label>
                             {{ render_searchable_select(
                                 'doc_add_bin',
                                 'storage_bin_id',
                                 bin_opts,
                                 selected_id=None,
                                 selected_label='',
-                                placeholder='Archive bin (or + create)...',
+                                placeholder=_('Archive bin (or + create)...'),
                                 entity_type='bin',
                                 allow_empty=True
                             ) }}
@@ -332,37 +331,37 @@
 
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">
-                            <label class="form-label small">Linked Note <span class="opacity-50">(optional)</span></label>
+                            <label class="form-label small">{{ _('Linked Note') }} <span class="opacity-50">({{ _('optional') }})</span></label>
                             {{ render_searchable_select(
                                 'doc_add_note',
                                 'note_id',
                                 note_opts,
                                 selected_id=None,
                                 selected_label='',
-                                placeholder='Link existing note...',
+                                placeholder=_('Link existing note...'),
                                 entity_type='',
                                 allow_empty=True
                             ) }}
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small">Inline Tags <span class="opacity-50">(comma-separated)</span></label>
-                            <input type="text" class="form-control form-control-sm" name="inline_tags" placeholder="e.g. Hivatalos, Autó">
+                            <label class="form-label small">{{ _('Inline Tags') }} <span class="opacity-50">({{ _('comma-separated') }})</span></label>
+                            <input type="text" class="form-control form-control-sm" name="inline_tags" placeholder="{{ _('e.g. Official, Car') }}">
                         </div>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label small">Short Notes</label>
-                        <textarea class="form-control form-control-sm" name="notes" rows="2" placeholder="Optional details..."></textarea>
+                        <label class="form-label small">{{ _('Short Notes') }}</label>
+                        <textarea class="form-control form-control-sm" name="notes" rows="2" placeholder="{{ _('Optional details...') }}"></textarea>
                     </div>
 
                     <!-- Group 1: Official Scans (PDF/Images) -->
                     <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-info border-opacity-50 mb-3">
                         <label class="form-label small fw-bold text-info mb-1">
-                            <i class="bi bi-file-earmark-image me-1"></i>1. Official Scans (PDF / Images — Viewable)
+                            <i class="bi bi-file-earmark-image me-1"></i>{{ _('1. Official Scans (PDF / Images — Viewable)') }}
                         </label>
                         <div class="row g-2">
                             <div class="col-md-4">
-                                <input type="text" class="form-control form-control-sm" name="scan_label_tag" placeholder="Tag (e.g. Előlap, Hátlap)">
+                                <input type="text" class="form-control form-control-sm" name="scan_label_tag" placeholder="{{ _('Tag (e.g. Front, Back)') }}">
                             </div>
                             <div class="col-md-8">
                                 <input type="file" class="form-control form-control-sm" name="scan_files" accept=".pdf,image/*" multiple>
@@ -373,14 +372,14 @@
                     <!-- Group 2: Helper Attachments (Download-only) -->
                     <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary">
                         <label class="form-label small fw-bold text-warning mb-1">
-                            <i class="bi bi-paperclip me-1"></i>2. Helper Attachments (Forms, Letters, .docx/.xlsx — Download-only)
+                            <i class="bi bi-paperclip me-1"></i>{{ _('2. Helper Attachments (Forms, Letters, .docx/.xlsx — Download-only)') }}
                         </label>
                         <input type="file" class="form-control form-control-sm" name="attachment_files" multiple>
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-primary fw-bold px-3">Save Document</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-primary fw-bold px-3">{{ _('Save Document') }}</button>
                 </div>
             </form>
         </div>

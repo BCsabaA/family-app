@@ -1,6 +1,7 @@
 """Routes for Family Calendar (Naptár): Monthly Grid, Agenda View, 5-Layer Timeline, Event CRUD, and 1-Click Task Spawn (v9.4.0)."""
 from datetime import date, datetime, time, timedelta
 from flask_login import current_user
+from flask_babel import gettext as _
 from app.blueprints.calendar import calendar_bp
 from app.decorators import require_permission
 from app.extensions import db
@@ -19,6 +20,7 @@ from app.services.calendar_service import (
     build_month_grid,
     get_unified_calendar_entries,
     get_weekday_headers,
+    format_month_label,
 )
 
 
@@ -128,7 +130,7 @@ def index():
         today=today,
         year=year,
         month=month,
-        month_label=date(year, month, 1).strftime("%Y. %B"),
+        month_label=format_month_label(year, month),
         prev_year=prev_year,
         prev_month=prev_month,
         next_year=next_year,
@@ -156,7 +158,7 @@ def add_event():
     title = (request.form.get("title") or "").strip()
     start_date_str = request.form.get("start_date", "").strip()
     if not title or not start_date_str:
-        flash("Event title and start date are required.", "danger")
+        flash(_("Event title and start date are required."), "danger")
         return redirect(url_for("calendar.index"))
 
     is_all_day = request.form.get("is_all_day") == "1"
@@ -169,7 +171,7 @@ def add_event():
             is_all_day,
         )
     except ValueError:
-        flash("Invalid date or time format.", "danger")
+        flash(_("Invalid date or time format."), "danger")
         return redirect(url_for("calendar.index"))
 
     ev = CalendarEvent(
@@ -200,7 +202,7 @@ def add_event():
 
     db.session.add(ev)
     db.session.commit()
-    flash(f"Event '{ev.title}' added to calendar.", "success")
+    flash(_("Event '%(title)s' added to calendar.", title=ev.title), "success")
     return redirect(url_for("calendar.index", year=start_at.year, month=start_at.month))
 
 
@@ -215,7 +217,7 @@ def edit_event(event_id: int):
     title = (request.form.get("title") or "").strip()
     start_date_str = request.form.get("start_date", "").strip()
     if not title or not start_date_str:
-        flash("Event title and start date are required.", "danger")
+        flash(_("Event title and start date are required."), "danger")
         return redirect(url_for("calendar.index"))
 
     is_all_day = request.form.get("is_all_day") == "1"
@@ -228,7 +230,7 @@ def edit_event(event_id: int):
             is_all_day,
         )
     except ValueError:
-        flash("Invalid date or time format.", "danger")
+        flash(_("Invalid date or time format."), "danger")
         return redirect(url_for("calendar.index"))
 
     ev.title = title[:160]
@@ -256,7 +258,7 @@ def edit_event(event_id: int):
     ev.tags = resolve_tags(tag_ids=tag_ids, inline_tag_names=inline_tags)
 
     db.session.commit()
-    flash(f"Event '{ev.title}' updated.", "success")
+    flash(_("Event '%(title)s' updated.", title=ev.title), "success")
     return redirect(url_for("calendar.index", year=start_at.year, month=start_at.month))
 
 
@@ -270,7 +272,7 @@ def delete_event(event_id: int):
     yr, mo = ev.start_at.year, ev.start_at.month
     db.session.delete(ev)
     db.session.commit()
-    flash("Calendar event deleted.", "info")
+    flash(_("Calendar event deleted."), "info")
     return redirect(url_for("calendar.index", year=yr, month=mo))
 
 
@@ -283,8 +285,8 @@ def create_task_from_event(event_id: int):
         abort(404)
 
     task = TaskItem(
-        title=f"Előkészület: {ev.title}"[:200],
-        description=ev.description or f"Naptári esemény: {ev.title} ({ev.start_date})",
+        title=str(_("Preparation: %(title)s", title=ev.title))[:200],
+        description=ev.description or str(_("Calendar event: %(title)s (%(date)s)", title=ev.title, date=ev.start_date)),
         status="TODO",
         priority="MEDIUM",
         due_date=ev.start_date,
@@ -298,7 +300,7 @@ def create_task_from_event(event_id: int):
 
     db.session.add(task)
     db.session.commit()
-    flash(f"Preparation task '{task.title}' created in Task Manager.", "success")
+    flash(_("Preparation task '%(title)s' created in Task Manager.", title=task.title), "success")
     return redirect(url_for("calendar.index", year=ev.start_at.year, month=ev.start_at.month))
 
 @calendar_bp.route("/export.ics", methods=["GET"])
