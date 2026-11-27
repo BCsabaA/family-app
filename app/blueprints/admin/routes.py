@@ -2,6 +2,7 @@
 import re
 from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user
+from flask_babel import gettext as _
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from app.blueprints.admin import admin_bp
@@ -70,18 +71,18 @@ def create_user():
     is_active = _is_truthy(request.form.get("is_active"))
 
     if not username:
-        flash("Username is required.", "warning")
+        flash(_("Username is required."), "warning")
         return redirect(url_for("admin.index"))
 
     if len(password) < 6:
-        flash("Password must be at least 6 characters long.", "warning")
+        flash(_("Password must be at least 6 characters long."), "warning")
         return redirect(url_for("admin.index"))
 
     existing = db.session.scalar(
         db.select(User).filter(func.lower(User.username) == username.lower())
     )
     if existing is not None:
-        flash(f"Username '{username}' is already taken.", "danger")
+        flash(_("Username '%(username)s' is already taken.", username=username), "danger")
         return redirect(url_for("admin.index"))
 
     user = User(
@@ -97,11 +98,11 @@ def create_user():
         db.session.commit()
     except IntegrityError:
         db.session.rollback()
-        flash(f"Could not create user '{username}' due to a database constraint.", "danger")
+        flash(_("Could not create user '%(username)s' due to a database constraint.", username=username), "danger")
         return redirect(url_for("admin.index"))
 
-    role_str = "Admin" if user.is_admin else "Standard"
-    flash(f"{role_str} user '{user.username}' created successfully.", "success")
+    role_str = _("Admin") if user.is_admin else _("Standard")
+    flash(_("%(role)s user '%(username)s' created successfully.", role=role_str, username=user.username), "success")
     return redirect(url_for("admin.index"))
 
 
@@ -120,7 +121,7 @@ def edit_user(user_id: int):
 
     # Prevent the active admin from locking themselves out
     if user.id == current_user.id and (not is_admin or not is_active):
-        flash("You cannot remove admin privileges or deactivate your own account.", "danger")
+        flash(_("You cannot remove admin privileges or deactivate your own account."), "danger")
         return redirect(url_for("admin.index"))
 
     if display_name:
@@ -131,12 +132,12 @@ def edit_user(user_id: int):
 
     if new_password:
         if len(new_password) < 6:
-            flash("New password must be at least 6 characters long.", "warning")
+            flash(_("New password must be at least 6 characters long."), "warning")
             return redirect(url_for("admin.index"))
         user.set_password(new_password)
 
     db.session.commit()
-    flash(f"Updated user '{user.username}'.", "success")
+    flash(_("Updated user '%(username)s'.", username=user.username), "success")
     return redirect(url_for("admin.index"))
 
 
@@ -160,12 +161,12 @@ def create_app_entry():
     is_active = _is_truthy(request.form.get("is_active", "1"))
 
     if not name or not slug or not target_url:
-        flash("Application name, valid slug, and target URL are required.", "warning")
+        flash(_("Application name, valid slug, and target URL are required."), "warning")
         return redirect(url_for("admin.index"))
 
     existing = db.session.scalar(db.select(Application).filter_by(slug=slug))
     if existing is not None:
-        flash(f"An application with slug '{slug}' already exists.", "danger")
+        flash(_("An application with slug '%(slug)s' already exists.", slug=slug), "danger")
         return redirect(url_for("admin.index"))
 
     app_entry = Application(
@@ -182,7 +183,7 @@ def create_app_entry():
     db.session.add(app_entry)
     db.session.commit()
 
-    flash(f"Registered application '{app_entry.name}' ({app_entry.slug}).", "success")
+    flash(_("Registered application '%(name)s' (%(slug)s).", name=app_entry.name, slug=app_entry.slug), "success")
     return redirect(url_for("admin.index"))
 
 
@@ -210,11 +211,11 @@ def edit_app_entry(app_id: int):
     is_active = _is_truthy(request.form.get("is_active"))
 
     if app_entry.slug == "admin" and not is_active:
-        flash("The core Admin application cannot be deactivated.", "danger")
+        flash(_("The core Admin application cannot be deactivated."), "danger")
         return redirect(url_for("admin.index"))
 
     if not name or not target_url:
-        flash("Application name and target URL cannot be empty.", "warning")
+        flash(_("Application name and target URL cannot be empty."), "warning")
         return redirect(url_for("admin.index"))
 
     app_entry.name = name[:120]
@@ -229,7 +230,7 @@ def edit_app_entry(app_id: int):
     app_entry.is_active = is_active
 
     db.session.commit()
-    flash(f"Updated application '{app_entry.name}'.", "success")
+    flash(_("Updated application '%(name)s'.", name=app_entry.name), "success")
     return redirect(url_for("admin.index"))
 
 
@@ -242,13 +243,13 @@ def delete_app_entry(app_id: int):
         abort(404)
 
     if app_entry.slug in PROTECTED_CORE_SLUGS:
-        flash(f"Core system application '{app_entry.name}' cannot be deleted.", "danger")
+        flash(_("Core system application '%(name)s' cannot be deleted.", name=app_entry.name), "danger")
         return redirect(url_for("admin.index")), 400
 
     name = app_entry.name
     db.session.delete(app_entry)
     db.session.commit()
-    flash(f"Deleted application '{name}'.", "info")
+    flash(_("Deleted application '%(name)s'.", name=name), "info")
     return redirect(url_for("admin.index"))
 
 
@@ -288,7 +289,7 @@ def update_permissions():
                 )
 
     db.session.commit()
-    flash("Permission matrix updated successfully.", "success")
+    flash(_("Permission matrix updated successfully."), "success")
     return redirect(url_for("admin.index"))
 
 @admin_bp.route("/settings/inventory", methods=["POST"])
@@ -303,5 +304,5 @@ def update_inventory_settings():
         return redirect(url_for("admin.index"))
 
     saved = set_expiry_alert_days(days)
-    flash(f"Global expiration alert lead window updated to {saved} days.", "success")
+    flash(_("Global expiration alert lead window updated to %(days)d days.", days=saved), "success")
     return redirect(url_for("admin.index"))

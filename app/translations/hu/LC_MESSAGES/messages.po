@@ -4214,3 +4214,388 @@ msgstr "Naptári esemény: %(title)s (%(date)s)"
 #, python-format
 msgid "Preparation task '%(title)s' created in Task Manager."
 msgstr "A(z) '%(title)s' előkészületi feladat létrehozva a Feladatkezelőben."
+
+# --- v9.8.7: Admin & Settings (admin/index.html, admin/routes.py) ---
+msgid "Manage users, registered applications, shared shortcuts, and RBAC permissions"
+msgstr "Felhasználók, regisztrált alkalmazások, megosztott linkek és jogosultságok kezelése"
+
+msgid "New User"
+msgstr "Új felhasználó"
+
+msgid "Register App / Link"
+msgstr "Alkalmazás / Link felvétele"
+
+msgid "Inventory & Expiration Settings"
+msgstr "Készlet- és lejárati beállítások"
+
+msgid "Configure how many days before expiration a batch is flagged as \"Expiring Soon\" across Stock Dashboard and filters."
+msgstr "Add meg, hány nappal a lejárat előtt jelölje a rendszer \"Hamarosan lejár\" állapotúnak a tételeket a készlet áttekintőn és a szűrőkben."
+
+msgid "Alert Days"
+msgstr "Figyelmeztetési napok"
+
+msgid "Save"
+msgstr "Mentés"
+
+msgid "User Accounts"
+msgstr "Felhasználói fiókok"
+
+msgid "Display Name"
+msgstr "Megjelenített név"
+
+msgid "Role"
+msgstr "Szerepkör"
+
+msgid "Theme"
+msgstr "Téma"
+
+msgid "Admin"
+msgstr "Admin"
+
+msgid "Standard User"
+msgstr "Normál felhasználó"
+
+msgid "Deactivated"
+msgstr "Inaktiválva"
+
+msgid "Edit / Password"
+msgstr "Szerkesztés / Jelszó"
+
+msgid "Role-Based Access Control (Permission Matrix)"
+msgstr "Szerepkör-alapú hozzáférés (Jogosultsági mátrix)"
+
+msgid "Assign NONE (hidden/blocked), READ (view-only), or WRITE (full access) per user and application. Global Admins automatically have WRITE access."
+msgstr "Állíts be NONE (tiltott/rejtett), READ (csak olvasás) vagy WRITE (teljes hozzáférés) jogosultságot felhasználónként és alkalmazásonként. A Globális Adminok automatikusan WRITE jogot kapnak."
+
+msgid "User \\ Application"
+msgstr "Felhasználó \\ Alkalmazás"
+
+msgid "Admin (WRITE)"
+msgstr "Admin (ÍRÁS)"
+
+msgid "0 — NONE"
+msgstr "0 — NINCS"
+
+msgid "1 — READ"
+msgstr "1 — OLVASÁS"
+
+msgid "2 — WRITE"
+msgstr "2 — ÍRÁS"
+
+msgid "Save Permission Matrix"
+msgstr "Jogosultsági mátrix mentése"
+
+msgid "Application & Shared Link Registry"
+msgstr "Alkalmazások és megosztott linkek nyilvántartása"
+
+msgid "Order"
+msgstr "Sorrend"
+
+msgid "Icon & Name"
+msgstr "Ikon és név"
+
+msgid "Slug"
+msgstr "Azonosító (Slug)"
+
+msgid "Target URL / Route"
+msgstr "Cél URL / Útvonal"
+
+msgid "Internal Module"
+msgstr "Belső modul"
+
+msgid "External Link"
+msgstr "Külső hivatkozás"
+
+msgid "Edit User"
+msgstr "Felhasználó szerkesztése"
+
+msgid "Reset Password"
+msgstr "Jelszó visszaállítása"
+
+msgid "leave blank to keep current"
+msgstr "hagyd üresen, ha marad a jelenlegi"
+
+msgid "Enter new password (min. 6 chars)"
+msgstr "Új jelszó (min. 6 karakter)"
+
+msgid "Global Administrator (full access to all apps)"
+msgstr "Globális adminisztrátor (teljes hozzáférés minden modulhoz)"
+
+msgid "Account Active (can log in)"
+msgstr "Fiók aktív (bejelentkezhet)"
+
+msgid "Save User"
+msgstr "Felhasználó mentése"
+
+msgid "Edit Application"
+msgstr "Alkalmazás szerkesztése"
+
+msgid "Internal Flask App"
+msgstr "Belső Flask alkalmazás"
+
+msgid "Shared External URL"
+msgstr "Megosztott külső URL"
+
+msgid "Sort Order"
+msgstr "Sorrend"
+
+msgid "Target URL or Internal Route"
+msgstr "Cél URL vagy belső útvonal"
+
+msgid "Active (visible on desktops)"
+msgstr "Aktív (látható az asztalon)"
+
+msgid "Create New User"
+msgstr "Új felhasználó létrehozása"
+
+msgid "e.g. anna"
+msgstr "Pl. anna"
+
+msgid "e.g. Anna"
+msgstr "Pl. Anna"
+
+msgid "Initial Password (min. 6 chars)"
+msgstr "Kezdő jelszó (min. 6 karakter)"
+
+msgid "Grant Global Administrator privileges"
+msgstr "Globális adminisztrátori jogok megadása"
+
+msgid "Account Active"
+msgstr "Fiók aktív"
+
+msgid "Create User"
+msgstr "Felhasználó létrehozása"
+
+msgid "Register Application or Shared Link"
+msgstr "Alkalmazás vagy megosztott link regisztrálása"
+
+msgid "Application Name"
+msgstr "Alkalmazás neve"
+
+msgid "e.g. Home Server Dashboard"
+msgstr "Pl. Otthoni szerver irányítópult"
+
+msgid "Unique Slug"
+msgstr "Egyedi azonosító (Slug)"
+
+msgid "e.g. homelab"
+msgstr "Pl. homelab"
+
+msgid "Optional short tooltip description"
+msgstr "Opcionális rövid leírás"
+
+msgid "Application Type"
+msgstr "Alkalmazás típusa"
+
+msgid "Shared External Link (URL)"
+msgstr "Megosztott külső link (URL)"
+
+msgid "Internal Flask Module (/route)"
+msgstr "Belső Flask modul (/útvonal)"
+
+msgid "Register Application"
+msgstr "Alkalmazás regisztrálása"
+
+msgid "Username is required."
+msgstr "A felhasználónév megadása kötelező."
+
+msgid "Password must be at least 6 characters long."
+msgstr "A jelszónak legalább 6 karakter hosszúnak kell lennie."
+
+#, python-format
+msgid "Username '%(username)s' is already taken."
+msgstr "A(z) '%(username)s' felhasználónév már foglalt."
+
+#, python-format
+msgid "Could not create user '%(username)s' due to a database constraint."
+msgstr "Nem sikerült létrehozni a(z) '%(username)s' felhasználót adatbázis-megszorítás miatt."
+
+msgid "Standard"
+msgstr "Normál"
+
+#, python-format
+msgid "%(role)s user '%(username)s' created successfully."
+msgstr "%(role)s felhasználó ('%(username)s') sikeresen létrehozva."
+
+msgid "You cannot remove admin privileges or deactivate your own account."
+msgstr "Nem vonhatod meg a saját adminisztrátori jogaidat és nem inaktiválhatod a saját fiókodat."
+
+#, python-format
+msgid "Updated user '%(username)s'."
+msgstr "A(z) '%(username)s' felhasználó frissítve."
+
+msgid "Application name, valid slug, and target URL are required."
+msgstr "Az alkalmazás neve, érvényes azonosítója (slug) és cél URL-je kötelező."
+
+#, python-format
+msgid "An application with slug '%(slug)s' already exists."
+msgstr "Már létezik alkalmazás ezzel az azonosítóval (slug): '%(slug)s'."
+
+#, python-format
+msgid "Registered application '%(name)s' (%(slug)s)."
+msgstr "A(z) '%(name)s' (%(slug)s) alkalmazás regisztrálva."
+
+msgid "The core Admin application cannot be deactivated."
+msgstr "Az alapvető Admin alkalmazás nem inaktiválható."
+
+msgid "Application name and target URL cannot be empty."
+msgstr "Az alkalmazás neve és cél URL-je nem lehet üres."
+
+#, python-format
+msgid "Updated application '%(name)s'."
+msgstr "A(z) '%(name)s' alkalmazás frissítve."
+
+#, python-format
+msgid "Core system application '%(name)s' cannot be deleted."
+msgstr "A(z) '%(name)s' alapvető rendszeralkalmazás nem törölhető."
+
+#, python-format
+msgid "Deleted application '%(name)s'."
+msgstr "A(z) '%(name)s' alkalmazás törölve."
+
+msgid "Permission matrix updated successfully."
+msgstr "Jogosultsági mátrix sikeresen frissítve."
+
+msgid "Please enter a valid non-negative number of days."
+msgstr "Kérjük, adj meg egy érvényes, nem negatív napszámot."
+
+#, python-format
+msgid "Global expiration alert lead window updated to %(days)d days."
+msgstr "A globális lejárati figyelmeztetési időablak %(days)d napra frissítve."
+
+# --- v9.8.7: Documentation Hub (docs/index.html, docs/routes.py) ---
+msgid "System Documentation"
+msgstr "Rendszerdokumentáció"
+
+msgid "Live documentation rendered directly from repository"
+msgstr "Élő dokumentáció közvetlenül a repository"
+
+msgid "Documents"
+msgstr "Dokumentumok"
+
+msgid "No documentation files found in"
+msgstr "Nem találhatók dokumentációs fájlok itt:"
+
+# --- v9.8.7: Master Data Hub Overview (master_data/index.html) ---
+msgid "Centralized governance, multi-parameter filtering, creation, and safe deactivation for all platform master data"
+msgstr "Központi kezelés, több szempontú szűrés, létrehozás és biztonságos inaktiválás az összes törzsadathoz"
+
+msgid "1. Finance Master Data"
+msgstr "1. Pénzügyi törzsadatok"
+
+msgid "active"
+msgstr "aktív"
+
+msgid "Merchants, employers, utilities, and financial institutions with default categories and store links."
+msgstr "Kereskedők, munkáltatók, közműszolgáltatók és pénzintézetek alapértelmezett kategóriákkal és bolti kapcsolatokkal."
+
+msgid "Manage List"
+msgstr "Lista kezelése"
+
+msgid "Bank accounts, cash pockets, and SZÉP cards with multi-currency and budget inclusion flags."
+msgstr "Bankszámlák, készpénzzsebek és SZÉP-kártyák több devizával és költségvetési beállítással."
+
+msgid "Expense, income, and saving categories for monthly budgets and transaction splits."
+msgstr "Kiadási, bevételi és megtakarítási kategóriák havi költségvetéshez és tételsoros bontáshoz."
+
+msgid "2. Inventory & Catalog Master Data"
+msgstr "2. Készlet- és cikktörzs törzsadatok"
+
+msgid "Master product catalog with SKUs, categories, units, default storage bins, and stocked vs. shopping-only flags."
+msgstr "Egységes cikktörzs cikkszámokkal, kategóriákkal, mértékegységekkel, alapértelmezett polcokkal és készletkezelési móddal."
+
+msgid "Product groups (Dairy, Tools, Pantry) with color badges, sort order, and optional Finance Category sync."
+msgstr "Termékcsoportok (Tejtermék, Szerszámok, Kamra) színes jelvényekkel, sorrenddel és opcionális pénzügyi kategória szinkronnal."
+
+msgid "Rooms and major storage areas (Pantry, Garage, Cellar) with unique codes and icons."
+msgstr "Helyiségek és fő tárolási területek (Kamra, Garázs, Pince) egyedi kódokkal és ikonokkal."
+
+msgid "Storage Bins / Shelves"
+msgstr "Polcok / Tárolóhelyek"
+
+msgid "active bins across locations"
+msgstr "aktív polc a helyszíneken"
+
+msgid "active units (pcs, kg, l, pack)"
+msgstr "aktív mértékegység (db, kg, l, csomag)"
+
+msgid "3. Shopping & Geo Master Data"
+msgstr "3. Bevásárlási és földrajzi törzsadatok"
+
+msgid "Physical & online stores with country, currency, tags, and automatic Finance Payee synchronization."
+msgstr "Fizikai és online boltok országgal, pénznemmel, címkékkel és automatikus pénzügyi partner szinkronnal."
+
+msgid "ISO 3166-1 alpha-2 country codes, flag emojis, and default currency mappings."
+msgstr "ISO 3166-1 alpha-2 országkódok, zászló ikonok és alapértelmezett pénznem hozzárendelések."
+
+msgid "ISO 4217 currency codes and symbols used across Wallets, Stores, and Price History."
+msgstr "ISO 4217 pénznemkódok és szimbólumok a pénztárcákhoz, boltokhoz és ártörténethez."
+
+msgid "4. Cross-Functional Master Data"
+msgstr "4. Átívelő törzsadatok"
+
+msgid "Cross-module projects shared across Tasks and Notes with status lifecycle, owners, due dates, and tags."
+msgstr "Modulokon átívelő projektek feladatokhoz és jegyzetekhez, státuszokkal, felelősökkel, határidőkkel és címkékkel."
+
+msgid "Platform-wide accented tags shared across Tasks, Projects, Notes, Stores, and Shopping Lists."
+msgstr "Rendszerszintű ékezetes címkék a feladatok, projektek, jegyzetek, boltok és bevásárlólisták között."
+
+msgid "IDs, contracts, warranties, alert days"
+msgstr "Okmányok, szerződések, garanciák, riasztási napok"
+
+msgid "Event types, icons & colors"
+msgstr "Eseménytípusok, ikonok és színek"
+
+msgid "Add New Payee"
+msgstr "Új partner hozzáadása"
+
+msgid "Payee Name"
+msgstr "Partner neve"
+
+msgid "e.g. Lidl, MVM Next, Employer"
+msgstr "Pl. Lidl, MVM Next, Munkáltató"
+
+msgid "Partner Type"
+msgstr "Partner típusa"
+
+msgid "MERCHANT"
+msgstr "KERESKEDŐ"
+
+msgid "EMPLOYER"
+msgstr "MUNKÁLTATÓ"
+
+msgid "FINANCIAL"
+msgstr "PÉNZÜGYI"
+
+msgid "UTILITY"
+msgstr "KÖZMŰ"
+
+msgid "Linked Store (Optional)"
+msgstr "Kapcsolt bolt (Opcionális)"
+
+msgid "Default Finance Category (Optional)"
+msgstr "Alapért. pénzügyi kategória (Opcionális)"
+
+msgid "Add New Wallet"
+msgstr "Új pénztárca hozzáadása"
+
+msgid "Wallet Name"
+msgstr "Pénztárca neve"
+
+msgid "e.g. Csabi Card, Family Cash"
+msgstr "Pl. Csabi kártya, Családi készpénz"
+
+msgid "— Shared / Family —"
+msgstr "— Közös / Családi —"
+
+msgid "Include in Monthly Budget"
+msgstr "Számítson bele a havi költségvetésbe"
+
+msgid "Add Finance Category"
+msgstr "Pénzügyi kategória hozzáadása"
+
+msgid "e.g. Groceries, Utilities"
+msgstr "Pl. Élelmiszer, Rezsi"
+
+msgid "Linked Inventory Category"
+msgstr "Kapcsolt készletkategória"

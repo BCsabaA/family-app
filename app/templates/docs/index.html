@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Documentation — family-app{% endblock %}
+{% block title %}{{ _('Documentation') }} — family-app{% endblock %}
 
 {% block extra_head %}
 <style>
@@ -73,6 +73,7 @@
 {% endblock %}
 
 {% block content %}
+{% set doc_items = available_docs if available_docs is defined else documents %}
 <div class="container-fluid py-4 px-3 px-lg-5">
     <!-- Top Header -->
     <div class="glass-panel rounded-4 p-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
@@ -81,13 +82,13 @@
                 <i class="bi bi-book-half fs-3"></i>
             </div>
             <div>
-                <h1 class="h4 fw-bold mb-1">System Documentation</h1>
-                <p class="small opacity-75 mb-0">Live documentation rendered directly from repository <code>/docs/*.md</code> files</p>
+                <h1 class="h4 fw-bold mb-1">{{ _('System Documentation') }}</h1>
+                <p class="small opacity-75 mb-0">{{ _('Live documentation rendered directly from repository') }} <code>/docs/*.md</code> {{ _('files') }}</p>
             </div>
         </div>
         <div>
             <a href="{{ url_for('desktop.index') }}" class="btn btn-sm btn-outline-light px-3 py-2">
-                <i class="bi bi-window-desktop me-1"></i> Desktop
+                <i class="bi bi-window-desktop me-1"></i> {{ _('Desktop') }}
             </a>
         </div>
     </div>
@@ -97,16 +98,16 @@
         <div class="col-12 col-md-4 col-lg-3">
             <div class="glass-panel rounded-4 p-3">
                 <h2 class="h6 text-uppercase fw-bold opacity-75 px-2 mb-3">
-                    <i class="bi bi-folder2-open me-2 text-success"></i>Documents
+                    <i class="bi bi-folder2-open me-2 text-success"></i>{{ _('Documents') }}
                 </h2>
                 <nav class="d-flex flex-column gap-1">
-                    {% for doc in documents %}
-                        <a href="{{ url_for('docs.index', doc_slug=doc.slug) }}"
-                           class="doc-nav-link {% if active_doc and active_doc.slug == doc.slug %}active{% endif %}">
-                            <i class="bi bi-file-earmark-text me-2 text-success"></i>
-                            <span>{{ doc.title }}</span>
-                            <span class="ms-auto small opacity-50"><code>{{ doc.filename }}</code></span>
-                        </a>
+                    {% for doc in doc_items %}
+                    <a href="{{ url_for('docs.index', doc_slug=doc.slug) }}"
+                       class="doc-nav-link {% if active_doc and active_doc.slug == doc.slug %}active{% endif %}">
+                        <i class="bi bi-file-earmark-text me-2 text-success"></i>
+                        <span>{{ doc.title }}</span>
+                        <span class="ms-auto small opacity-50"><code>{{ doc.filename }}</code></span>
+                    </a>
                     {% endfor %}
                 </nav>
             </div>

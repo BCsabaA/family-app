@@ -2,6 +2,7 @@
 from pathlib import Path
 import markdown
 from flask import abort, current_app, render_template
+from flask_babel import gettext as _
 from app.blueprints.docs import docs_bp
 from app.decorators import require_permission
 
@@ -65,7 +66,7 @@ def index(doc_slug: str | None = None):
             "docs/index.html",
             available_docs=[],
             active_doc=None,
-            rendered_html="<p class='text-secondary mb-0'>No documentation files found in <code>/docs</code>.</p>",
+            rendered_html=f"<p class='text-secondary mb-0'>{_('No documentation files found in')} <code>/docs</code>.</p>",
         )
 
     selected_doc = None

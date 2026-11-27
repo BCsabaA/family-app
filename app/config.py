@@ -11,7 +11,7 @@ class Config:
     """Base configuration."""
 
     APP_NAME = "family-app"
-    APP_VERSION = "9.8.6"
+    APP_VERSION = "9.8.7"
     EXPIRY_ALERT_DAYS = int(os.getenv("EXPIRY_ALERT_DAYS", "14"))
     BABEL_DEFAULT_LOCALE = "en"
     BABEL_SUPPORTED_LOCALES = ["en", "hu"]

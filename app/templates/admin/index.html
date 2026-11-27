@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Admin & Settings — family-app{% endblock %}
+{% block title %}{{ _('Admin & Settings')|forceescape }} — family-app{% endblock %}
 
 {% block content %}
 <div class="container-fluid py-4 px-3 px-lg-5">
@@ -11,37 +11,37 @@
                 <i class="bi bi-sliders fs-3"></i>
             </div>
             <div>
-                <h1 class="h4 fw-bold mb-1">Admin &amp; Settings</h1>
-                <p class="small opacity-75 mb-0">Manage users, registered applications, shared shortcuts, and RBAC permissions</p>
+                <h1 class="h4 fw-bold mb-1">{{ _('Admin & Settings')|forceescape }}</h1>
+                <p class="small opacity-75 mb-0">{{ _('Manage users, registered applications, shared shortcuts, and RBAC permissions') }}</p>
             </div>
         </div>
-        <div class="d-flex align-items-center gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
             <button type="button" class="btn btn-sm btn-primary px-3 py-2 fw-semibold" data-bs-toggle="modal" data-bs-target="#createUserModal">
-                <i class="bi bi-person-plus-fill me-1"></i> New User
+                <i class="bi bi-person-plus-fill me-1"></i> {{ _('New User') }}
             </button>
             <button type="button" class="btn btn-sm btn-success px-3 py-2 fw-semibold" data-bs-toggle="modal" data-bs-target="#createAppModal">
-                <i class="bi bi-plus-square-fill me-1"></i> Register App / Link
+                <i class="bi bi-plus-square-fill me-1"></i> {{ _('Register App / Link') }}
             </button>
             <a href="{{ url_for('desktop.index') }}" class="btn btn-sm btn-outline-light px-3 py-2">
-                <i class="bi bi-window-desktop me-1"></i> Desktop
+                <i class="bi bi-window-desktop me-1"></i> {{ _('Desktop') }}
             </a>
         </div>
     </div>
 
-    <!-- System & Inventory Settings (v9.6.0) -->
+    <!-- System & Inventory Settings -->
     <section class="glass-panel rounded-4 p-4 mb-4">
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
             <div>
-                <h2 class="h5 fw-bold mb-1"><i class="bi bi-calendar-exclamation text-warning me-2"></i>Inventory &amp; Expiration Settings</h2>
-                <p class="small opacity-75 mb-0">Configure how many days before expiration a batch is flagged as "Expiring Soon" across Stock Dashboard and filters.</p>
+                <h2 class="h5 fw-bold mb-1"><i class="bi bi-calendar-exclamation text-warning me-2"></i>{{ _('Inventory & Expiration Settings')|forceescape }}</h2>
+                <p class="small opacity-75 mb-0">{{ _('Configure how many days before expiration a batch is flagged as "Expiring Soon" across Stock Dashboard and filters.') }}</p>
             </div>
             <form method="POST" action="{{ url_for('admin.update_inventory_settings') }}" class="d-flex align-items-center gap-2">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="input-group input-group-sm" style="width: 240px;">
-                    <span class="input-group-text bg-dark text-light border-secondary">Alert Days</span>
+                    <span class="input-group-text bg-dark text-light border-secondary">{{ _('Alert Days') }}</span>
                     <input type="number" min="0" max="3650" class="form-control" name="expiry_alert_days" value="{{ expiry_alert_days }}" required>
                 </div>
-                <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold px-3">Save</button>
+                <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold px-3">{{ _('Save') }}</button>
             </form>
         </div>
     </section>
@@ -50,7 +50,7 @@
     <section class="glass-panel rounded-4 p-4 mb-4">
         <div class="d-flex align-items-center justify-content-between mb-3">
             <h2 class="h5 fw-bold mb-0">
-                <i class="bi bi-people-fill text-primary me-2"></i>User Accounts ({{ users|length }})
+                <i class="bi bi-people-fill text-primary me-2"></i>{{ _('User Accounts') }} ({{ users|length }})
             </h2>
         </div>
 
@@ -59,12 +59,12 @@
                 <thead>
                     <tr class="small text-uppercase opacity-75">
                         <th>ID</th>
-                        <th>Username</th>
-                        <th>Display Name</th>
-                        <th>Role</th>
-                        <th>Status</th>
-                        <th>Theme</th>
-                        <th class="text-end">Actions</th>
+                        <th>{{ _('Username') }}</th>
+                        <th>{{ _('Display Name') }}</th>
+                        <th>{{ _('Role') }}</th>
+                        <th>{{ _('Status') }}</th>
+                        <th>{{ _('Theme') }}</th>
+                        <th class="text-end">{{ _('Actions') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -75,22 +75,22 @@
                         <td>{{ u.display_name }}</td>
                         <td>
                             {% if u.is_admin %}
-                                <span class="badge bg-primary"><i class="bi bi-shield-fill-check me-1"></i>Admin</span>
+                            <span class="badge bg-primary"><i class="bi bi-shield-fill-check me-1"></i>{{ _('Admin') }}</span>
                             {% else %}
-                                <span class="badge bg-secondary">Standard User</span>
+                            <span class="badge bg-secondary">{{ _('Standard User') }}</span>
                             {% endif %}
                         </td>
                         <td>
                             {% if u.is_active %}
-                                <span class="badge bg-success-subtle text-success border border-success-subtle">Active</span>
+                            <span class="badge bg-success-subtle text-success border border-success-subtle">{{ _('Active') }}</span>
                             {% else %}
-                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Deactivated</span>
+                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle">{{ _('Deactivated') }}</span>
                             {% endif %}
                         </td>
                         <td class="small opacity-75">{{ u.desktop_theme }}</td>
                         <td class="text-end">
                             <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#editUserModal-{{ u.id }}">
-                                <i class="bi bi-pencil-square me-1"></i> Edit / Password
+                                <i class="bi bi-pencil-square me-1"></i> {{ _('Edit / Password') }}
                             </button>
                         </td>
                     </tr>
@@ -105,10 +105,10 @@
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
             <div>
                 <h2 class="h5 fw-bold mb-1">
-                    <i class="bi bi-shield-lock-fill text-warning me-2"></i>Role-Based Access Control (Permission Matrix)
+                    <i class="bi bi-shield-lock-fill text-warning me-2"></i>{{ _('Role-Based Access Control (Permission Matrix)') }}
                 </h2>
                 <p class="small opacity-75 mb-0">
-                    Assign <strong>NONE</strong> (hidden/blocked), <strong>READ</strong> (view-only), or <strong>WRITE</strong> (full access) per user and application. Global Admins automatically have WRITE access.
+                    {{ _('Assign NONE (hidden/blocked), READ (view-only), or WRITE (full access) per user and application. Global Admins automatically have WRITE access.') }}
                 </p>
             </div>
         </div>
@@ -119,11 +119,11 @@
                 <table class="table table-bordered align-middle mb-3">
                     <thead>
                         <tr class="small text-uppercase opacity-75">
-                            <th>User \ Application</th>
+                            <th>{{ _('User \\ Application') }}</th>
                             {% for app_item in applications %}
                             <th class="text-center">
                                 <i class="bi {{ app_item.icon_class }} me-1" style="color: {{ app_item.icon_color }};"></i>
-                                {{ app_item.name }}
+                                {{ _(app_item.name) }}
                                 <div class="fw-normal opacity-50" style="font-size: 0.7rem;"><code>{{ app_item.slug }}</code></div>
                             </th>
                             {% endfor %}
@@ -139,16 +139,16 @@
                             {% for app_item in applications %}
                             <td class="text-center">
                                 {% if u.is_admin %}
-                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle">
-                                        <i class="bi bi-check2-all me-1"></i>Admin (WRITE)
-                                    </span>
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle">
+                                    <i class="bi bi-check2-all me-1"></i>{{ _('Admin (WRITE)') }}
+                                </span>
                                 {% else %}
-                                    {% set current_level = perm_matrix.get((u.id, app_item.id), 0) %}
-                                    <select class="form-select form-select-sm mx-auto" style="max-width: 135px;" name="perm_{{ u.id }}_{{ app_item.id }}">
-                                        <option value="0" {% if current_level == 0 %}selected{% endif %}>0 — NONE</option>
-                                        <option value="1" {% if current_level == 1 %}selected{% endif %}>1 — READ</option>
-                                        <option value="2" {% if current_level == 2 %}selected{% endif %}>2 — WRITE</option>
-                                    </select>
+                                {% set current_level = perm_matrix.get((u.id, app_item.id), 0) %}
+                                <select class="form-select form-select-sm mx-auto" style="max-width: 135px;" name="perm_{{ u.id }}_{{ app_item.id }}">
+                                    <option value="0" {% if current_level == 0 %}selected{% endif %}>{{ _('0 — NONE') }}</option>
+                                    <option value="1" {% if current_level == 1 %}selected{% endif %}>{{ _('1 — READ') }}</option>
+                                    <option value="2" {% if current_level == 2 %}selected{% endif %}>{{ _('2 — WRITE') }}</option>
+                                </select>
                                 {% endif %}
                             </td>
                             {% endfor %}
@@ -159,7 +159,7 @@
             </div>
             <div class="text-end">
                 <button type="submit" class="btn btn-warning fw-semibold px-4">
-                    <i class="bi bi-save2 me-1"></i> Save Permission Matrix
+                    <i class="bi bi-save2 me-1"></i> {{ _('Save Permission Matrix') }}
                 </button>
             </div>
         </form>
@@ -169,7 +169,7 @@
     <section class="glass-panel rounded-4 p-4 mb-4">
         <div class="d-flex align-items-center justify-content-between mb-3">
             <h2 class="h5 fw-bold mb-0">
-                <i class="bi bi-grid-3x3-gap-fill text-success me-2"></i>Application &amp; Shared Link Registry ({{ applications|length }})
+                <i class="bi bi-grid-3x3-gap-fill text-success me-2"></i>{{ _('Application & Shared Link Registry')|forceescape }} ({{ applications|length }})
             </h2>
         </div>
 
@@ -177,13 +177,13 @@
             <table class="table table-hover align-middle mb-0">
                 <thead>
                     <tr class="small text-uppercase opacity-75">
-                        <th>Order</th>
-                        <th>Icon &amp; Name</th>
-                        <th>Slug</th>
-                        <th>Type</th>
-                        <th>Target URL / Route</th>
-                        <th>Status</th>
-                        <th class="text-end">Actions</th>
+                        <th>{{ _('Order') }}</th>
+                        <th>{{ _('Icon & Name')|forceescape }}</th>
+                        <th>{{ _('Slug') }}</th>
+                        <th>{{ _('Type') }}</th>
+                        <th>{{ _('Target URL / Route') }}</th>
+                        <th>{{ _('Status') }}</th>
+                        <th class="text-end">{{ _('Actions') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -196,9 +196,9 @@
                                     <i class="bi {{ app_item.icon_class }}"></i>
                                 </span>
                                 <div>
-                                    <div class="fw-semibold">{{ app_item.name }}</div>
+                                    <div class="fw-semibold">{{ _(app_item.name) }}</div>
                                     {% if app_item.description %}
-                                        <div class="small opacity-75">{{ app_item.description }}</div>
+                                    <div class="small opacity-75">{{ app_item.description }}</div>
                                     {% endif %}
                                 </div>
                             </div>
@@ -206,28 +206,28 @@
                         <td><code>{{ app_item.slug }}</code></td>
                         <td>
                             {% if app_item.app_type == 'internal' %}
-                                <span class="badge bg-info-subtle text-info border border-info-subtle">Internal Module</span>
+                            <span class="badge bg-info-subtle text-info border border-info-subtle">{{ _('Internal Module') }}</span>
                             {% else %}
-                                <span class="badge bg-secondary-subtle text-light border border-secondary">External Link</span>
+                            <span class="badge bg-secondary-subtle text-light border border-secondary">{{ _('External Link') }}</span>
                             {% endif %}
                         </td>
                         <td class="small"><code>{{ app_item.target_url }}</code></td>
                         <td>
                             {% if app_item.is_active %}
-                                <span class="badge bg-success-subtle text-success border border-success-subtle">Active</span>
+                            <span class="badge bg-success-subtle text-success border border-success-subtle">{{ _('Active') }}</span>
                             {% else %}
-                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Inactive</span>
+                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle">{{ _('Inactive') }}</span>
                             {% endif %}
                         </td>
                         <td class="text-end">
                             <div class="d-inline-flex gap-1">
-                                <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#editAppModal-{{ app_item.id }}">
+                                <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#editAppModal-{{ app_item.id }}" title="{{ _('Edit') }}">
                                     <i class="bi bi-pencil"></i>
                                 </button>
                                 {% if app_item.slug not in protected_slugs %}
                                 <form method="POST" action="{{ url_for('admin.delete_app_entry', app_id=app_item.id) }}" class="m-0">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="{{ _('Delete') }}">
                                         <i class="bi bi-trash"></i>
                                     </button>
                                 </form>
@@ -253,7 +253,7 @@
         <div class="modal-content glass-panel border-secondary">
             <div class="modal-header border-secondary">
                 <h5 class="modal-title">
-                    <i class="bi bi-person-gear me-2 text-info"></i>Edit User: <code>{{ u.username }}</code>
+                    <i class="bi bi-person-gear me-2 text-info"></i>{{ _('Edit User') }}: <code>{{ u.username }}</code>
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
@@ -261,31 +261,31 @@
                 <div class="modal-body">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="mb-3">
-                        <label class="form-label small">Display Name</label>
+                        <label class="form-label small">{{ _('Display Name') }}</label>
                         <input type="text" class="form-control" name="display_name" value="{{ u.display_name }}" required maxlength="120">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">Reset Password <span class="opacity-50">(leave blank to keep current)</span></label>
-                        <input type="password" class="form-control" name="new_password" minlength="6" placeholder="Enter new password (min. 6 chars)">
+                        <label class="form-label small">{{ _('Reset Password') }} <span class="opacity-50">({{ _('leave blank to keep current') }})</span></label>
+                        <input type="password" class="form-control" name="new_password" minlength="6" placeholder="{{ _('Enter new password (min. 6 chars)') }}">
                     </div>
                     <div class="form-check form-switch mb-2">
                         <input class="form-check-input" type="checkbox" id="isAdmin-{{ u.id }}" name="is_admin" value="1" {% if u.is_admin %}checked{% endif %} {% if u.id == current_user.id %}disabled{% endif %}>
                         {% if u.id == current_user.id %}
-                            <input type="hidden" name="is_admin" value="1">
+                        <input type="hidden" name="is_admin" value="1">
                         {% endif %}
-                        <label class="form-check-label small" for="isAdmin-{{ u.id }}">Global Administrator (full access to all apps)</label>
+                        <label class="form-check-label small" for="isAdmin-{{ u.id }}">{{ _('Global Administrator (full access to all apps)') }}</label>
                     </div>
                     <div class="form-check form-switch">
                         <input class="form-check-input" type="checkbox" id="isActive-{{ u.id }}" name="is_active" value="1" {% if u.is_active %}checked{% endif %} {% if u.id == current_user.id %}disabled{% endif %}>
                         {% if u.id == current_user.id %}
-                            <input type="hidden" name="is_active" value="1">
+                        <input type="hidden" name="is_active" value="1">
                         {% endif %}
-                        <label class="form-check-label small" for="isActive-{{ u.id }}">Account Active (can log in)</label>
+                        <label class="form-check-label small" for="isActive-{{ u.id }}">{{ _('Account Active (can log in)') }}</label>
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-primary">Save User</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-primary">{{ _('Save User') }}</button>
                 </div>
             </form>
         </div>
@@ -300,7 +300,7 @@
         <div class="modal-content glass-panel border-secondary">
             <div class="modal-header border-secondary">
                 <h5 class="modal-title">
-                    <i class="bi bi-pencil-square me-2 text-info"></i>Edit Application: <code>{{ app_item.slug }}</code>
+                    <i class="bi bi-pencil-square me-2 text-info"></i>{{ _('Edit Application') }}: <code>{{ app_item.slug }}</code>
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
@@ -308,51 +308,51 @@
                 <div class="modal-body">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="mb-3">
-                        <label class="form-label small">Display Name</label>
+                        <label class="form-label small">{{ _('Display Name') }}</label>
                         <input type="text" class="form-control" name="name" value="{{ app_item.name }}" required maxlength="120">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">Description</label>
+                        <label class="form-label small">{{ _('Description') }}</label>
                         <input type="text" class="form-control" name="description" value="{{ app_item.description or '' }}" maxlength="255">
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-6">
-                            <label class="form-label small">Type</label>
+                            <label class="form-label small">{{ _('Type') }}</label>
                             <select class="form-select" name="app_type">
-                                <option value="internal" {% if app_item.app_type == 'internal' %}selected{% endif %}>Internal Flask App</option>
-                                <option value="external" {% if app_item.app_type == 'external' %}selected{% endif %}>Shared External URL</option>
+                                <option value="internal" {% if app_item.app_type == 'internal' %}selected{% endif %}>{{ _('Internal Flask App') }}</option>
+                                <option value="external" {% if app_item.app_type == 'external' %}selected{% endif %}>{{ _('Shared External URL') }}</option>
                             </select>
                         </div>
                         <div class="col-6">
-                            <label class="form-label small">Sort Order</label>
+                            <label class="form-label small">{{ _('Sort Order') }}</label>
                             <input type="number" class="form-control" name="default_sort_order" value="{{ app_item.default_sort_order }}">
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">Target URL or Internal Route</label>
+                        <label class="form-label small">{{ _('Target URL or Internal Route') }}</label>
                         <input type="text" class="form-control" name="target_url" value="{{ app_item.target_url }}" required>
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-8">
-                            <label class="form-label small">Bootstrap Icon</label>
+                            <label class="form-label small">{{ _('Bootstrap Icon') }}</label>
                             <input type="text" class="form-control" name="icon_class" value="{{ app_item.icon_class }}" required>
                         </div>
                         <div class="col-4">
-                            <label class="form-label small">Icon Color</label>
+                            <label class="form-label small">{{ _('Icon Color') }}</label>
                             <input type="color" class="form-control form-control-color w-100" name="icon_color" value="{{ app_item.icon_color }}">
                         </div>
                     </div>
                     <div class="form-check form-switch">
                         <input class="form-check-input" type="checkbox" id="appActive-{{ app_item.id }}" name="is_active" value="1" {% if app_item.is_active %}checked{% endif %} {% if app_item.slug == 'admin' %}disabled{% endif %}>
                         {% if app_item.slug == 'admin' %}
-                            <input type="hidden" name="is_active" value="1">
+                        <input type="hidden" name="is_active" value="1">
                         {% endif %}
-                        <label class="form-check-label small" for="appActive-{{ app_item.id }}">Active (visible on desktops)</label>
+                        <label class="form-check-label small" for="appActive-{{ app_item.id }}">{{ _('Active (visible on desktops)') }}</label>
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-primary">Save Changes</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-primary">{{ _('Save Changes') }}</button>
                 </div>
             </form>
         </div>
@@ -365,36 +365,36 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
             <div class="modal-header border-secondary">
-                <h5 class="modal-title"><i class="bi bi-person-plus-fill me-2 text-primary"></i>Create New User</h5>
+                <h5 class="modal-title"><i class="bi bi-person-plus-fill me-2 text-primary"></i>{{ _('Create New User') }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form method="POST" action="{{ url_for('admin.create_user') }}">
                 <div class="modal-body">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="mb-3">
-                        <label class="form-label small">Username</label>
-                        <input type="text" class="form-control" name="username" required maxlength="64" placeholder="e.g. anna">
+                        <label class="form-label small">{{ _('Username') }}</label>
+                        <input type="text" class="form-control" name="username" required maxlength="64" placeholder="{{ _('e.g. anna') }}">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">Display Name</label>
-                        <input type="text" class="form-control" name="display_name" required maxlength="120" placeholder="e.g. Anna">
+                        <label class="form-label small">{{ _('Display Name') }}</label>
+                        <input type="text" class="form-control" name="display_name" required maxlength="120" placeholder="{{ _('e.g. Anna') }}">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">Initial Password (min. 6 chars)</label>
+                        <label class="form-label small">{{ _('Initial Password (min. 6 chars)') }}</label>
                         <input type="password" class="form-control" name="password" required minlength="6">
                     </div>
                     <div class="form-check form-switch mb-2">
                         <input class="form-check-input" type="checkbox" id="newIsAdmin" name="is_admin" value="1">
-                        <label class="form-check-label small" for="newIsAdmin">Grant Global Administrator privileges</label>
+                        <label class="form-check-label small" for="newIsAdmin">{{ _('Grant Global Administrator privileges') }}</label>
                     </div>
                     <div class="form-check form-switch">
                         <input class="form-check-input" type="checkbox" id="newIsActive" name="is_active" value="1" checked>
-                        <label class="form-check-label small" for="newIsActive">Account Active</label>
+                        <label class="form-check-label small" for="newIsActive">{{ _('Account Active') }}</label>
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-primary">Create User</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-primary">{{ _('Create User') }}</button>
                 </div>
             </form>
         </div>
@@ -406,7 +406,7 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
             <div class="modal-header border-secondary">
-                <h5 class="modal-title"><i class="bi bi-plus-square-fill me-2 text-success"></i>Register Application or Shared Link</h5>
+                <h5 class="modal-title"><i class="bi bi-plus-square-fill me-2 text-success"></i>{{ _('Register Application or Shared Link') }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form method="POST" action="{{ url_for('admin.create_app_entry') }}">
@@ -414,57 +414,57 @@
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="row g-2 mb-3">
                         <div class="col-7">
-                            <label class="form-label small">Application Name</label>
-                            <input type="text" class="form-control" name="name" required maxlength="120" placeholder="e.g. Home Server Dashboard">
+                            <label class="form-label small">{{ _('Application Name') }}</label>
+                            <input type="text" class="form-control" name="name" required maxlength="120" placeholder="{{ _('e.g. Home Server Dashboard') }}">
                         </div>
                         <div class="col-5">
-                            <label class="form-label small">Unique Slug</label>
-                            <input type="text" class="form-control" name="slug" required maxlength="64" placeholder="e.g. homelab">
+                            <label class="form-label small">{{ _('Unique Slug') }}</label>
+                            <input type="text" class="form-control" name="slug" required maxlength="64" placeholder="{{ _('e.g. homelab') }}">
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">Description</label>
-                        <input type="text" class="form-control" name="description" maxlength="255" placeholder="Optional short tooltip description">
+                        <label class="form-label small">{{ _('Description') }}</label>
+                        <input type="text" class="form-control" name="description" maxlength="255" placeholder="{{ _('Optional short tooltip description') }}">
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-7">
-                            <label class="form-label small">Application Type</label>
+                            <label class="form-label small">{{ _('Application Type') }}</label>
                             <select class="form-select" name="app_type">
-                                <option value="external" selected>Shared External Link (URL)</option>
-                                <option value="internal">Internal Flask Module (/route)</option>
+                                <option value="external" selected>{{ _('Shared External Link (URL)') }}</option>
+                                <option value="internal">{{ _('Internal Flask Module (/route)') }}</option>
                             </select>
                         </div>
                         <div class="col-5">
-                            <label class="form-label small">Sort Order</label>
+                            <label class="form-label small">{{ _('Sort Order') }}</label>
                             <input type="number" class="form-control" name="default_sort_order" value="100">
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">Target URL or Internal Route</label>
+                        <label class="form-label small">{{ _('Target URL or Internal Route') }}</label>
                         <input type="text" class="form-control" name="target_url" required placeholder="https://sv-pop-os.local or /inventory">
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-8">
-                            <label class="form-label small">Bootstrap Icon</label>
+                            <label class="form-label small">{{ _('Bootstrap Icon') }}</label>
                             <select class="form-select" name="icon_class">
                                 {% for icon_val, icon_label in popular_icons %}
-                                    <option value="{{ icon_val }}">{{ icon_label }} ({{ icon_val }})</option>
+                                <option value="{{ icon_val }}">{{ icon_label }} ({{ icon_val }})</option>
                                 {% endfor %}
                             </select>
                         </div>
                         <div class="col-4">
-                            <label class="form-label small">Icon Color</label>
+                            <label class="form-label small">{{ _('Icon Color') }}</label>
                             <input type="color" class="form-control form-control-color w-100" name="icon_color" value="#0d6efd">
                         </div>
                     </div>
                     <div class="form-check form-switch">
                         <input class="form-check-input" type="checkbox" id="newAppActive" name="is_active" value="1" checked>
-                        <label class="form-check-label small" for="newAppActive">Active</label>
+                        <label class="form-check-label small" for="newAppActive">{{ _('Active') }}</label>
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-success">Register Application</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-success">{{ _('Register Application') }}</button>
                 </div>
             </form>
         </div>

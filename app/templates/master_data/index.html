@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Master Data Hub — family-app{% endblock %}
+{% block title %}{{ _('Master Data Hub') }} — family-app{% endblock %}
 
 {% block content %}
 <div class="container py-4">
@@ -10,31 +10,31 @@
                 <i class="bi bi-database-fill-gear fs-3 text-info"></i>
             </div>
             <div>
-                <h1 class="h4 fw-bold mb-1">Master Data Hub</h1>
-                <p class="small opacity-75 mb-0">Centralized governance, multi-parameter filtering, creation, and safe deactivation for all platform master data</p>
+                <h1 class="h4 fw-bold mb-1">{{ _('Master Data Hub') }}</h1>
+                <p class="small opacity-75 mb-0">{{ _('Centralized governance, multi-parameter filtering, creation, and safe deactivation for all platform master data') }}</p>
             </div>
         </div>
     </div>
 
     <!-- SECTION 1: Finance Master Data -->
-    <h2 class="h6 text-uppercase fw-bold text-success mb-3"><i class="bi bi-wallet2 me-2"></i>1. Finance Master Data</h2>
+    <h2 class="h6 text-uppercase fw-bold text-success mb-3"><i class="bi bi-wallet2 me-2"></i>{{ _('1. Finance Master Data') }}</h2>
     <div class="row g-3 mb-4">
         <!-- Payees Card -->
         <div class="col-md-4">
             <div class="glass-panel rounded-4 p-4 h-100 d-flex flex-column justify-content-between border border-secondary">
                 <div>
                     <div class="d-flex align-items-center justify-content-between mb-2">
-                        <h3 class="h6 fw-bold mb-0"><i class="bi bi-person-badge text-info me-2"></i>Payees / Partners</h3>
-                        <span class="badge bg-success bg-opacity-25 text-success border border-success">{{ counts.payees.active }} / {{ counts.payees.total }} active</span>
+                        <h3 class="h6 fw-bold mb-0"><i class="bi bi-person-badge text-info me-2"></i>{{ _('Payees / Partners') }}</h3>
+                        <span class="badge bg-success bg-opacity-25 text-success border border-success">{{ counts.payees.active }} / {{ counts.payees.total }} {{ _('active') }}</span>
                     </div>
-                    <p class="small opacity-75 mb-3">Merchants, employers, utilities, and financial institutions with default categories and store links.</p>
+                    <p class="small opacity-75 mb-3">{{ _('Merchants, employers, utilities, and financial institutions with default categories and store links.') }}</p>
                 </div>
                 <div class="d-flex align-items-center justify-content-between gap-2">
                     <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#quickAddPayeeModal">
-                        <i class="bi bi-plus-lg me-1"></i> Quick Add
+                        <i class="bi bi-plus-lg me-1"></i> {{ _('Quick Add') }}
                     </button>
                     <a href="{{ url_for('master_data.payees_list') }}" class="btn btn-sm btn-info text-dark fw-bold">
-                        Manage List &rarr;
+                        {{ _('Manage List') }} &rarr;
                     </a>
                 </div>
             </div>
@@ -45,17 +45,17 @@
             <div class="glass-panel rounded-4 p-4 h-100 d-flex flex-column justify-content-between border border-secondary">
                 <div>
                     <div class="d-flex align-items-center justify-content-between mb-2">
-                        <h3 class="h6 fw-bold mb-0"><i class="bi bi-wallet2 text-success me-2"></i>Wallets / Pockets</h3>
-                        <span class="badge bg-success bg-opacity-25 text-success border border-success">{{ counts.wallets.active }} / {{ counts.wallets.total }} active</span>
+                        <h3 class="h6 fw-bold mb-0"><i class="bi bi-wallet2 text-success me-2"></i>{{ _('Wallets / Pockets') }}</h3>
+                        <span class="badge bg-success bg-opacity-25 text-success border border-success">{{ counts.wallets.active }} / {{ counts.wallets.total }} {{ _('active') }}</span>
                     </div>
-                    <p class="small opacity-75 mb-3">Bank accounts, cash pockets, and SZÉP cards with multi-currency and budget inclusion flags.</p>
+                    <p class="small opacity-75 mb-3">{{ _('Bank accounts, cash pockets, and SZÉP cards with multi-currency and budget inclusion flags.') }}</p>
                 </div>
                 <div class="d-flex align-items-center justify-content-between gap-2">
                     <button type="button" class="btn btn-sm btn-outline-success" data-bs-toggle="modal" data-bs-target="#quickAddWalletModal">
-                        <i class="bi bi-plus-lg me-1"></i> Quick Add
+                        <i class="bi bi-plus-lg me-1"></i> {{ _('Quick Add') }}
                     </button>
                     <a href="{{ url_for('master_data.wallets_list') }}" class="btn btn-sm btn-success text-dark fw-bold">
-                        Manage List &rarr;
+                        {{ _('Manage List') }} &rarr;
                     </a>
                 </div>
             </div>
@@ -66,38 +66,38 @@
             <div class="glass-panel rounded-4 p-4 h-100 d-flex flex-column justify-content-between border border-secondary">
                 <div>
                     <div class="d-flex align-items-center justify-content-between mb-2">
-                        <h3 class="h6 fw-bold mb-0"><i class="bi bi-tags-fill text-warning me-2"></i>Finance Categories</h3>
-                        <span class="badge bg-success bg-opacity-25 text-success border border-success">{{ counts.finance_categories.active }} / {{ counts.finance_categories.total }} active</span>
+                        <h3 class="h6 fw-bold mb-0"><i class="bi bi-tags-fill text-warning me-2"></i>{{ _('Finance Categories') }}</h3>
+                        <span class="badge bg-success bg-opacity-25 text-success border border-success">{{ counts.finance_categories.active }} / {{ counts.finance_categories.total }} {{ _('active') }}</span>
                     </div>
-                    <p class="small opacity-75 mb-3">Expense, income, and saving categories for monthly budgets and transaction splits.</p>
+                    <p class="small opacity-75 mb-3">{{ _('Expense, income, and saving categories for monthly budgets and transaction splits.') }}</p>
                 </div>
                 <div class="d-flex align-items-center justify-content-between gap-2">
                     <button type="button" class="btn btn-sm btn-outline-warning" data-bs-toggle="modal" data-bs-target="#quickAddFinCatModal">
-                        <i class="bi bi-plus-lg me-1"></i> Quick Add
+                        <i class="bi bi-plus-lg me-1"></i> {{ _('Quick Add') }}
                     </button>
                     <a href="{{ url_for('master_data.finance_categories_list') }}" class="btn btn-sm btn-warning text-dark fw-bold">
-                        Manage List &rarr;
+                        {{ _('Manage List') }} &rarr;
                     </a>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- SECTION 2: Inventory & Catalog Master Data (v7.2.0) -->
-    <h2 class="h6 text-uppercase fw-bold text-warning mb-3"><i class="bi bi-box-seam me-2"></i>2. Inventory &amp; Catalog Master Data</h2>
+    <!-- SECTION 2: Inventory & Catalog Master Data -->
+    <h2 class="h6 text-uppercase fw-bold text-warning mb-3"><i class="bi bi-box-seam me-2"></i>{{ _('2. Inventory & Catalog Master Data')|forceescape }}</h2>
     <div class="row g-3 mb-4">
         <!-- Catalog Items -->
         <div class="col-md-4">
             <div class="glass-panel rounded-4 p-4 h-100 d-flex flex-column justify-content-between border border-secondary">
                 <div>
                     <div class="d-flex align-items-center justify-content-between mb-2">
-                        <h3 class="h6 fw-bold mb-0"><i class="bi bi-box-seam text-warning me-2"></i>Catalog Items</h3>
-                        <span class="badge bg-success bg-opacity-25 text-success border border-success">{{ counts.items.active }} / {{ counts.items.total }} active</span>
+                        <h3 class="h6 fw-bold mb-0"><i class="bi bi-box-seam text-warning me-2"></i>{{ _('Catalog Items') }}</h3>
+                        <span class="badge bg-success bg-opacity-25 text-success border border-success">{{ counts.items.active }} / {{ counts.items.total }} {{ _('active') }}</span>
                     </div>
-                    <p class="small opacity-75 mb-3">Master product catalog with SKUs, categories, units, default storage bins, and stocked vs. shopping-only flags.</p>
+                    <p class="small opacity-75 mb-3">{{ _('Master product catalog with SKUs, categories, units, default storage bins, and stocked vs. shopping-only flags.') }}</p>
                 </div>
                 <div class="d-flex align-items-center justify-content-end">
-                    <a href="{{ url_for('master_data.items_list') }}" class="btn btn-sm btn-warning text-dark fw-bold">Manage List &rarr;</a>
+                    <a href="{{ url_for('master_data.items_list') }}" class="btn btn-sm btn-warning text-dark fw-bold">{{ _('Manage List') }} &rarr;</a>
                 </div>
             </div>
         </div>
@@ -107,13 +107,13 @@
             <div class="glass-panel rounded-4 p-4 h-100 d-flex flex-column justify-content-between border border-secondary">
                 <div>
                     <div class="d-flex align-items-center justify-content-between mb-2">
-                        <h3 class="h6 fw-bold mb-0"><i class="bi bi-collection text-info me-2"></i>Inventory Categories</h3>
-                        <span class="badge bg-success bg-opacity-25 text-success border border-success">{{ counts.inventory_categories.active }} / {{ counts.inventory_categories.total }} active</span>
+                        <h3 class="h6 fw-bold mb-0"><i class="bi bi-collection text-info me-2"></i>{{ _('Inventory Categories') }}</h3>
+                        <span class="badge bg-success bg-opacity-25 text-success border border-success">{{ counts.inventory_categories.active }} / {{ counts.inventory_categories.total }} {{ _('active') }}</span>
                     </div>
-                    <p class="small opacity-75 mb-3">Product groups (Dairy, Tools, Pantry) with color badges, sort order, and optional Finance Category sync.</p>
+                    <p class="small opacity-75 mb-3">{{ _('Product groups (Dairy, Tools, Pantry) with color badges, sort order, and optional Finance Category sync.') }}</p>
                 </div>
                 <div class="d-flex align-items-center justify-content-end">
-                    <a href="{{ url_for('master_data.inventory_categories_list') }}" class="btn btn-sm btn-info text-dark fw-bold">Manage List &rarr;</a>
+                    <a href="{{ url_for('master_data.inventory_categories_list') }}" class="btn btn-sm btn-info text-dark fw-bold">{{ _('Manage List') }} &rarr;</a>
                 </div>
             </div>
         </div>
@@ -123,13 +123,13 @@
             <div class="glass-panel rounded-4 p-4 h-100 d-flex flex-column justify-content-between border border-secondary">
                 <div>
                     <div class="d-flex align-items-center justify-content-between mb-2">
-                        <h3 class="h6 fw-bold mb-0"><i class="bi bi-house-door text-success me-2"></i>Storage Locations</h3>
-                        <span class="badge bg-success bg-opacity-25 text-success border border-success">{{ counts.locations.active }} / {{ counts.locations.total }} active</span>
+                        <h3 class="h6 fw-bold mb-0"><i class="bi bi-house-door text-success me-2"></i>{{ _('Storage Locations') }}</h3>
+                        <span class="badge bg-success bg-opacity-25 text-success border border-success">{{ counts.locations.active }} / {{ counts.locations.total }} {{ _('active') }}</span>
                     </div>
-                    <p class="small opacity-75 mb-3">Rooms and major storage areas (Pantry, Garage, Cellar) with unique codes and icons.</p>
+                    <p class="small opacity-75 mb-3">{{ _('Rooms and major storage areas (Pantry, Garage, Cellar) with unique codes and icons.') }}</p>
                 </div>
                 <div class="d-flex align-items-center justify-content-end">
-                    <a href="{{ url_for('master_data.locations_list') }}" class="btn btn-sm btn-success text-dark fw-bold">Manage List &rarr;</a>
+                    <a href="{{ url_for('master_data.locations_list') }}" class="btn btn-sm btn-success text-dark fw-bold">{{ _('Manage List') }} &rarr;</a>
                 </div>
             </div>
         </div>
@@ -138,10 +138,10 @@
         <div class="col-md-6">
             <div class="glass-panel rounded-4 p-3 border border-secondary d-flex justify-content-between align-items-center">
                 <div>
-                    <div class="fw-bold"><i class="bi bi-inboxes text-info me-2"></i>Storage Bins / Shelves</div>
-                    <div class="small opacity-75">{{ counts.bins.active }} / {{ counts.bins.total }} active bins across locations</div>
+                    <div class="fw-bold"><i class="bi bi-inboxes text-info me-2"></i>{{ _('Storage Bins / Shelves') }}</div>
+                    <div class="small opacity-75">{{ counts.bins.active }} / {{ counts.bins.total }} {{ _('active bins across locations') }}</div>
                 </div>
-                <a href="{{ url_for('master_data.bins_list') }}" class="btn btn-sm btn-outline-info fw-bold">Manage List &rarr;</a>
+                <a href="{{ url_for('master_data.bins_list') }}" class="btn btn-sm btn-outline-info fw-bold">{{ _('Manage List') }} &rarr;</a>
             </div>
         </div>
 
@@ -149,29 +149,28 @@
         <div class="col-md-6">
             <div class="glass-panel rounded-4 p-3 border border-secondary d-flex justify-content-between align-items-center">
                 <div>
-                    <div class="fw-bold"><i class="bi bi-rulers text-warning me-2"></i>Units of Measure</div>
-                    <div class="small opacity-75">{{ counts.units.active }} / {{ counts.units.total }} active units (pcs, kg, l, pack)</div>
+                    <div class="fw-bold"><i class="bi bi-rulers text-warning me-2"></i>{{ _('Units of Measure') }}</div>
+                    <div class="small opacity-75">{{ counts.units.active }} / {{ counts.units.total }} {{ _('active units (pcs, kg, l, pack)') }}</div>
                 </div>
-                <a href="{{ url_for('master_data.units_list') }}" class="btn btn-sm btn-outline-warning fw-bold">Manage List &rarr;</a>
+                <a href="{{ url_for('master_data.units_list') }}" class="btn btn-sm btn-outline-warning fw-bold">{{ _('Manage List') }} &rarr;</a>
             </div>
         </div>
     </div>
 
-
-<!-- SECTION 3: Shopping & Geo Master Data (v7.3.0) -->
-    <h2 class="h6 text-uppercase fw-bold text-info mb-3"><i class="bi bi-globe2 me-2"></i>3. Shopping &amp; Geo Master Data</h2>
+    <!-- SECTION 3: Shopping & Geo Master Data -->
+    <h2 class="h6 text-uppercase fw-bold text-info mb-3"><i class="bi bi-globe2 me-2"></i>{{ _('3. Shopping & Geo Master Data')|forceescape }}</h2>
     <div class="row g-3 mb-4">
         <div class="col-md-4">
             <div class="glass-panel rounded-4 p-4 h-100 d-flex flex-column justify-content-between border border-secondary">
                 <div>
                     <div class="d-flex align-items-center justify-content-between mb-2">
-                        <h3 class="h6 fw-bold mb-0"><i class="bi bi-shop text-info me-2"></i>Stores</h3>
-                        <span class="badge bg-success bg-opacity-25 text-success border border-success">{{ counts.stores.active }} / {{ counts.stores.total }} active</span>
+                        <h3 class="h6 fw-bold mb-0"><i class="bi bi-shop text-info me-2"></i>{{ _('Stores') }}</h3>
+                        <span class="badge bg-success bg-opacity-25 text-success border border-success">{{ counts.stores.active }} / {{ counts.stores.total }} {{ _('active') }}</span>
                     </div>
-                    <p class="small opacity-75 mb-3">Physical &amp; online stores with country, currency, tags, and automatic Finance Payee synchronization.</p>
+                    <p class="small opacity-75 mb-3">{{ _('Physical & online stores with country, currency, tags, and automatic Finance Payee synchronization.')|forceescape }}</p>
                 </div>
                 <div class="d-flex align-items-center justify-content-end">
-                    <a href="{{ url_for('master_data.stores_list') }}" class="btn btn-sm btn-info text-dark fw-bold">Manage List &rarr;</a>
+                    <a href="{{ url_for('master_data.stores_list') }}" class="btn btn-sm btn-info text-dark fw-bold">{{ _('Manage List') }} &rarr;</a>
                 </div>
             </div>
         </div>
@@ -180,13 +179,13 @@
             <div class="glass-panel rounded-4 p-4 h-100 d-flex flex-column justify-content-between border border-secondary">
                 <div>
                     <div class="d-flex align-items-center justify-content-between mb-2">
-                        <h3 class="h6 fw-bold mb-0"><i class="bi bi-flag text-warning me-2"></i>Countries</h3>
-                        <span class="badge bg-success bg-opacity-25 text-success border border-success">{{ counts.countries.active }} / {{ counts.countries.total }} active</span>
+                        <h3 class="h6 fw-bold mb-0"><i class="bi bi-flag text-warning me-2"></i>{{ _('Countries') }}</h3>
+                        <span class="badge bg-success bg-opacity-25 text-success border border-success">{{ counts.countries.active }} / {{ counts.countries.total }} {{ _('active') }}</span>
                     </div>
-                    <p class="small opacity-75 mb-3">ISO 3166-1 alpha-2 country codes, flag emojis, and default currency mappings.</p>
+                    <p class="small opacity-75 mb-3">{{ _('ISO 3166-1 alpha-2 country codes, flag emojis, and default currency mappings.') }}</p>
                 </div>
                 <div class="d-flex align-items-center justify-content-end">
-                    <a href="{{ url_for('master_data.countries_list') }}" class="btn btn-sm btn-warning text-dark fw-bold">Manage List &rarr;</a>
+                    <a href="{{ url_for('master_data.countries_list') }}" class="btn btn-sm btn-warning text-dark fw-bold">{{ _('Manage List') }} &rarr;</a>
                 </div>
             </div>
         </div>
@@ -195,32 +194,32 @@
             <div class="glass-panel rounded-4 p-4 h-100 d-flex flex-column justify-content-between border border-secondary">
                 <div>
                     <div class="d-flex align-items-center justify-content-between mb-2">
-                        <h3 class="h6 fw-bold mb-0"><i class="bi bi-currency-exchange text-success me-2"></i>Currencies</h3>
-                        <span class="badge bg-success bg-opacity-25 text-success border border-success">{{ counts.currencies.active }} / {{ counts.currencies.total }} active</span>
+                        <h3 class="h6 fw-bold mb-0"><i class="bi bi-currency-exchange text-success me-2"></i>{{ _('Currencies') }}</h3>
+                        <span class="badge bg-success bg-opacity-25 text-success border border-success">{{ counts.currencies.active }} / {{ counts.currencies.total }} {{ _('active') }}</span>
                     </div>
-                    <p class="small opacity-75 mb-3">ISO 4217 currency codes and symbols used across Wallets, Stores, and Price History.</p>
+                    <p class="small opacity-75 mb-3">{{ _('ISO 4217 currency codes and symbols used across Wallets, Stores, and Price History.') }}</p>
                 </div>
                 <div class="d-flex align-items-center justify-content-end">
-                    <a href="{{ url_for('master_data.currencies_list') }}" class="btn btn-sm btn-success text-dark fw-bold">Manage List &rarr;</a>
+                    <a href="{{ url_for('master_data.currencies_list') }}" class="btn btn-sm btn-success text-dark fw-bold">{{ _('Manage List') }} &rarr;</a>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- SECTION 4: Projects & Global Tags Master Data (v7.4.0) -->
-    <h2 class="h6 text-uppercase fw-bold text-light opacity-75 mb-3"><i class="bi bi-kanban me-2"></i>4. Cross-Functional Master Data</h2>
+    <!-- SECTION 4: Cross-Functional Master Data -->
+    <h2 class="h6 text-uppercase fw-bold text-light opacity-75 mb-3"><i class="bi bi-kanban me-2"></i>{{ _('4. Cross-Functional Master Data') }}</h2>
     <div class="row g-3">
         <div class="col-md-6">
             <div class="glass-panel rounded-4 p-4 h-100 d-flex flex-column justify-content-between border border-secondary">
                 <div>
                     <div class="d-flex align-items-center justify-content-between mb-2">
-                        <h3 class="h6 fw-bold mb-0"><i class="bi bi-kanban text-info me-2"></i>Projects</h3>
-                        <span class="badge bg-success bg-opacity-25 text-success border border-success">{{ counts.projects.active }} / {{ counts.projects.total }} active</span>
+                        <h3 class="h6 fw-bold mb-0"><i class="bi bi-kanban text-info me-2"></i>{{ _('Projects') }}</h3>
+                        <span class="badge bg-success bg-opacity-25 text-success border border-success">{{ counts.projects.active }} / {{ counts.projects.total }} {{ _('active') }}</span>
                     </div>
-                    <p class="small opacity-75 mb-3">Cross-module projects shared across Tasks and Notes with status lifecycle, owners, due dates, and tags.</p>
+                    <p class="small opacity-75 mb-3">{{ _('Cross-module projects shared across Tasks and Notes with status lifecycle, owners, due dates, and tags.') }}</p>
                 </div>
                 <div class="d-flex align-items-center justify-content-end">
-                    <a href="{{ url_for('master_data.projects_list') }}" class="btn btn-sm btn-info text-dark fw-bold">Manage List &rarr;</a>
+                    <a href="{{ url_for('master_data.projects_list') }}" class="btn btn-sm btn-info text-dark fw-bold">{{ _('Manage List') }} &rarr;</a>
                 </div>
             </div>
         </div>
@@ -229,13 +228,13 @@
             <div class="glass-panel rounded-4 p-4 h-100 d-flex flex-column justify-content-between border border-secondary">
                 <div>
                     <div class="d-flex align-items-center justify-content-between mb-2">
-                        <h3 class="h6 fw-bold mb-0"><i class="bi bi-tags-fill text-warning me-2"></i>Global Tags</h3>
-                        <span class="badge bg-success bg-opacity-25 text-success border border-success">{{ counts.tags.active }} / {{ counts.tags.total }} active</span>
+                        <h3 class="h6 fw-bold mb-0"><i class="bi bi-tags-fill text-warning me-2"></i>{{ _('Global Tags') }}</h3>
+                        <span class="badge bg-success bg-opacity-25 text-success border border-success">{{ counts.tags.active }} / {{ counts.tags.total }} {{ _('active') }}</span>
                     </div>
-                    <p class="small opacity-75 mb-3">Platform-wide accented tags (<code>#ajándék</code>, <code>#autó</code>) shared across Tasks, Projects, Notes, Stores, and Shopping Lists.</p>
+                    <p class="small opacity-75 mb-3">{{ _('Platform-wide accented tags shared across Tasks, Projects, Notes, Stores, and Shopping Lists.') }}</p>
                 </div>
                 <div class="d-flex align-items-center justify-content-end">
-                    <a href="{{ url_for('master_data.tags_list') }}" class="btn btn-sm btn-warning text-dark fw-bold">Manage List &rarr;</a>
+                    <a href="{{ url_for('master_data.tags_list') }}" class="btn btn-sm btn-warning text-dark fw-bold">{{ _('Manage List') }} &rarr;</a>
                 </div>
             </div>
         </div>
@@ -248,34 +247,37 @@
                             <i class="bi bi-file-earmark-lock2-fill fs-5"></i>
                         </span>
                         <div>
-                            <h2 class="h6 fw-bold text-light mb-0">Document Types</h2>
-                            <small class="text-secondary">IDs, contracts, warranties, alert days</small>
+                            <h2 class="h6 fw-bold text-light mb-0">{{ _('Document Types') }}</h2>
+                            <small class="text-secondary">{{ _('IDs, contracts, warranties, alert days') }}</small>
                         </div>
                     </div>
                     <span class="badge bg-info text-dark fs-6">{{ counts.document_types.active }} / {{ counts.document_types.total }}</span>
                 </div>
             </a>
         </div>
-        
-         <div class="col-md-6 col-lg-4">
-             <a href="{{ url_for('master_data.calendar_categories_list') }}" class="text-decoration-none">
-                 <div class="glass-panel rounded-4 p-4 h-100 border border-secondary d-flex align-items-center justify-content-between">
-                     <div class="d-flex align-items-center gap-3">
-                         <span class="rounded-3 d-inline-flex align-items-center justify-content-center text-white" style="width: 44px; height: 44px; background-color: #0ea5e9;">
-                             <i class="bi bi-calendar3 fs-5"></i>
-                         </span>
-                         <div>
-                             <h2 class="h6 fw-bold text-light mb-0">Calendar Categories</h2>
-                             <small class="text-secondary">Event types, icons &amp; colors</small>
-                         </div>
-                     </div>
-                     <span class="badge bg-info text-dark fs-6">{{ counts.calendar_categories.active }} / {{ counts.calendar_categories.total }}</span>
-                 </div>
-             </a>
-         </div>
 
+        <div class="col-md-6 col-lg-4">
+            <a href="{{ url_for('master_data.calendar_categories_list') }}" class="text-decoration-none">
+                <div class="glass-panel rounded-4 p-4 h-100 border border-secondary d-flex align-items-center justify-content-between">
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="rounded-3 d-inline-flex align-items-center justify-content-center text-white" style="width: 44px; height: 44px; background-color: #0ea5e9;">
+                            <i class="bi bi-calendar3 fs-5"></i>
+                        </span>
+                        <div>
+                            <h2 class="h6 fw-bold text-light mb-0">{{ _('Calendar Categories') }}</h2>
+                            <small class="text-secondary">{{ _('Event types, icons & colors')|forceescape }}</small>
+                        </div>
+                    </div>
+                    <span class="badge bg-info text-dark fs-6">{{ counts.calendar_categories.active }} / {{ counts.calendar_categories.total }}</span>
+                </div>
+            </a>
+        </div>
     </div>
+</div>
 
+<!-- ===================================================================== -->
+<!-- TOP-LEVEL MODALS                                                      -->
+<!-- ===================================================================== -->
 
 <!-- Quick Add Payee Modal -->
 <div class="modal fade" id="quickAddPayeeModal" tabindex="-1" aria-hidden="true">
@@ -285,44 +287,44 @@
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="next" value="{{ request.full_path }}">
                 <div class="modal-header border-secondary">
-                    <h5 class="modal-title"><i class="bi bi-person-badge text-info me-2"></i>Add New Payee</h5>
+                    <h5 class="modal-title"><i class="bi bi-person-badge text-info me-2"></i>{{ _('Add New Payee') }}</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label class="form-label small">Payee Name</label>
-                        <input type="text" class="form-control" name="name" required maxlength="120" placeholder="e.g. Lidl, MVM Next, Employer">
+                        <label class="form-label small">{{ _('Payee Name') }}</label>
+                        <input type="text" class="form-control" name="name" required maxlength="120" placeholder="{{ _('e.g. Lidl, MVM Next, Employer') }}">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">Partner Type</label>
+                        <label class="form-label small">{{ _('Partner Type') }}</label>
                         <select class="form-select" name="category_type">
                             {% for pt in payee_types %}
-                            <option value="{{ pt }}">{{ pt }}</option>
+                            <option value="{{ pt }}">{{ _(pt) }}</option>
                             {% endfor %}
                         </select>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">Linked Store (Optional)</label>
+                        <label class="form-label small">{{ _('Linked Store (Optional)') }}</label>
                         <select class="form-select" name="store_id">
-                            <option value="">— None —</option>
+                            <option value="">{{ _('— None —') }}</option>
                             {% for st in stores %}
                             <option value="{{ st.id }}">{{ st.name }} ({{ st.code }})</option>
                             {% endfor %}
                         </select>
                     </div>
                     <div class="mb-2">
-                        <label class="form-label small">Default Finance Category (Optional)</label>
+                        <label class="form-label small">{{ _('Default Finance Category (Optional)') }}</label>
                         <select class="form-select" name="default_category_id">
-                            <option value="">— None —</option>
+                            <option value="">{{ _('— None —') }}</option>
                             {% for fc in fin_categories %}
-                            <option value="{{ fc.id }}">{{ fc.name }} ({{ fc.type }})</option>
+                            <option value="{{ fc.id }}">{{ fc.name }} ({{ _(fc.type) }})</option>
                             {% endfor %}
                         </select>
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-info text-dark fw-bold">Create Payee</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-info text-dark fw-bold">{{ _('Create Payee') }}</button>
                 </div>
             </form>
         </div>
@@ -337,26 +339,26 @@
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="next" value="{{ request.full_path }}">
                 <div class="modal-header border-secondary">
-                    <h5 class="modal-title"><i class="bi bi-wallet2 text-success me-2"></i>Add New Wallet</h5>
+                    <h5 class="modal-title"><i class="bi bi-wallet2 text-success me-2"></i>{{ _('Add New Wallet') }}</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label class="form-label small">Wallet Name</label>
-                        <input type="text" class="form-control" name="name" required maxlength="100" placeholder="e.g. Csabi Card, Family Cash">
+                        <label class="form-label small">{{ _('Wallet Name') }}</label>
+                        <input type="text" class="form-control" name="name" required maxlength="100" placeholder="{{ _('e.g. Csabi Card, Family Cash') }}">
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-6">
-                            <label class="form-label small">Owner</label>
+                            <label class="form-label small">{{ _('Owner') }}</label>
                             <select class="form-select" name="owner_id">
-                                <option value="">— Shared / Family —</option>
+                                <option value="">{{ _('— Shared / Family —') }}</option>
                                 {% for u in users %}
                                 <option value="{{ u.id }}">{{ u.display_name }}</option>
                                 {% endfor %}
                             </select>
                         </div>
                         <div class="col-6">
-                            <label class="form-label small">Currency</label>
+                            <label class="form-label small">{{ _('Currency') }}</label>
                             <select class="form-select" name="currency_code">
                                 {% for c in currencies %}
                                 <option value="{{ c.code }}">{{ c.code }} ({{ c.symbol }})</option>
@@ -365,17 +367,17 @@
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">Initial Balance</label>
+                        <label class="form-label small">{{ _('Initial Balance') }}</label>
                         <input type="number" step="0.01" class="form-control" name="initial_balance" value="0.00">
                     </div>
                     <div class="form-check form-switch">
                         <input class="form-check-input" type="checkbox" name="is_budget_included" value="1" id="hubWalletBudgetSwitch" checked>
-                        <label class="form-check-label small" for="hubWalletBudgetSwitch">Include in Monthly Budget</label>
+                        <label class="form-check-label small" for="hubWalletBudgetSwitch">{{ _('Include in Monthly Budget') }}</label>
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-success text-dark fw-bold">Create Wallet</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-success text-dark fw-bold">{{ _('Create Wallet') }}</button>
                 </div>
             </form>
         </div>
@@ -390,27 +392,27 @@
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="next" value="{{ request.full_path }}">
                 <div class="modal-header border-secondary">
-                    <h5 class="modal-title"><i class="bi bi-tags-fill text-warning me-2"></i>Add Finance Category</h5>
+                    <h5 class="modal-title"><i class="bi bi-tags-fill text-warning me-2"></i>{{ _('Add Finance Category') }}</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label class="form-label small">Category Name</label>
-                        <input type="text" class="form-control" name="name" required maxlength="100" placeholder="e.g. Groceries, Utilities">
+                        <label class="form-label small">{{ _('Category Name') }}</label>
+                        <input type="text" class="form-control" name="name" required maxlength="100" placeholder="{{ _('e.g. Groceries, Utilities') }}">
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-6">
-                            <label class="form-label small">Type</label>
+                            <label class="form-label small">{{ _('Type') }}</label>
                             <select class="form-select" name="type">
                                 {% for ft in fin_category_types %}
-                                <option value="{{ ft }}">{{ ft }}</option>
+                                <option value="{{ ft }}">{{ _(ft) }}</option>
                                 {% endfor %}
                             </select>
                         </div>
                         <div class="col-6">
-                            <label class="form-label small">Linked Inventory Category</label>
+                            <label class="form-label small">{{ _('Linked Inventory Category') }}</label>
                             <select class="form-select" name="inv_category_id">
-                                <option value="">— None —</option>
+                                <option value="">{{ _('— None —') }}</option>
                                 {% for ic in inv_categories %}
                                 <option value="{{ ic.id }}">{{ ic.name }}</option>
                                 {% endfor %}
@@ -419,8 +421,8 @@
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold">Create Category</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold">{{ _('Create Category') }}</button>
                 </div>
             </form>
         </div>

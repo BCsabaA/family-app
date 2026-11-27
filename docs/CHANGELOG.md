@@ -6,6 +6,12 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [9.8.7] - 2026-11-27
+### Added & Fixed
+- Localized Admin & Settings (`admin/index.html`, `app/blueprints/admin/routes.py`), Documentation Hub (`docs/index.html`, `app/blueprints/docs/routes.py`), and the Master Data Hub overview (`master_data/index.html`) for English (`en`) and Hungarian (`hu`).
+- Fixed `docs/index.html` sidebar variable lookup (`available_docs or documents`) and closed the `.container` wrapper before top-level modals in `master_data/index.html`.
+- Added bilingual Admin, Docs & Master Data Hub integration test suite (`tests/test_v987_i18n_admin_docs_master_hub.py`).
+
 ## [9.8.6] - 2026-11-27
 ### Added & Fixed
 - Localized Documents Vault (`documents/index.html`, `documents/detail.html`, `app/blueprints/documents/routes.py`) and Family Calendar (`calendar/index.html`, `app/blueprints/calendar/routes.py`, `app/services/calendar_service.py`) for English (`en`) and Hungarian (`hu`).
