@@ -4,6 +4,7 @@ from __future__ import annotations
 import markdown
 from flask import Response, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user
+from flask_babel import gettext as _
 from app.blueprints.notes import notes_bp
 from app.decorators import require_permission
 from app.extensions import db
@@ -97,7 +98,7 @@ def save_note():
                 tag_ids=tag_ids,
                 inline_tags=inline_tags,
             )
-            msg = f"Note '{note.title}' updated."
+            msg = str(_("Note '%(title)s' updated.", title=note.title))
         else:
             note = create_note(
                 title=title,
@@ -108,7 +109,7 @@ def save_note():
                 tag_ids=tag_ids,
                 inline_tags=inline_tags,
             )
-            msg = f"Note '{note.title}' created."
+            msg = str(_("Note '%(title)s' created.", title=note.title))
 
         if is_ajax:
             return jsonify(
@@ -125,7 +126,7 @@ def save_note():
     except (NoteServiceError, ValueError) as exc:
         if is_ajax:
             return jsonify({"status": "error", "error": str(exc)}), 400
-        flash(f"Could not save note: {exc}", "danger")
+        flash(_("Could not save note: %(error)s", error=exc), "danger")
 
     return _redirect_back("notes.index")
 
@@ -137,10 +138,12 @@ def pin_note(note_id: int):
     """Toggle the pinned status of a note."""
     try:
         note = toggle_note_pin(note_id)
-        state = "pinned" if note.is_pinned else "unpinned"
-        flash(f"Note '{note.title}' {state}.", "info")
+        if note.is_pinned:
+            flash(_("Note '%(title)s' pinned.", title=note.title), "info")
+        else:
+            flash(_("Note '%(title)s' unpinned.", title=note.title), "info")
     except NoteServiceError as exc:
-        flash(f"Could not toggle pin: {exc}", "danger")
+        flash(_("Could not toggle pin: %(error)s", error=exc), "danger")
 
     return _redirect_back("notes.index")
 
@@ -151,9 +154,9 @@ def remove_note(note_id: int):
     """Delete a note and its underlying .md file."""
     try:
         delete_note(note_id)
-        flash("Note deleted.", "info")
+        flash(_("Note deleted."), "info")
     except NoteServiceError as exc:
-        flash(f"Could not delete note: {exc}", "danger")
+        flash(_("Could not delete note: %(error)s", error=exc), "danger")
 
     return _redirect_back("notes.index")
 
@@ -164,7 +167,7 @@ def download_note(note_id: int):
     """Download the raw .md file (with YAML frontmatter) for a note."""
     note = db.session.get(Note, note_id)
     if not note:
-        flash("Note not found.", "danger")
+        flash(_("Note not found."), "danger")
         return redirect(url_for("notes.index"))
 
     raw_md = read_note_raw_file(note)

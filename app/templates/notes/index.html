@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Family Notes — family-app{% endblock %}
+{% block title %}{{ _('Family Notes') }} — family-app{% endblock %}
 
 {% block content %}
 <div class="container py-4">
@@ -10,13 +10,13 @@
                 <i class="bi bi-journal-richtext fs-3 text-warning"></i>
             </div>
             <div>
-                <h1 class="h4 fw-bold mb-1">Family Notes</h1>
-                <p class="small opacity-75 mb-0">Markdown knowledge base &amp; quick notes stored as <code>.md</code> files</p>
+                <h1 class="h4 fw-bold mb-1">{{ _('Family Notes') }}</h1>
+                <p class="small opacity-75 mb-0">{{ _('Markdown knowledge base & quick notes stored as')|forceescape }} <code>.md</code> {{ _('files') }}</p>
             </div>
         </div>
         <div class="d-flex align-items-center gap-2">
             <button type="button" class="btn btn-warning text-dark fw-bold px-3" onclick="openNewNoteModal()">
-                <i class="bi bi-plus-lg me-1"></i> New Note
+                <i class="bi bi-plus-lg me-1"></i> {{ _('New Note') }}
             </button>
         </div>
     </div>
@@ -27,12 +27,12 @@
             <div class="col-md-4">
                 <div class="input-group input-group-sm">
                     <span class="input-group-text bg-dark text-light border-secondary"><i class="bi bi-search"></i></span>
-                    <input type="text" class="form-control bg-dark text-light border-secondary" name="q" value="{{ search_query }}" placeholder="Search notes by title or content...">
+                    <input type="text" class="form-control bg-dark text-light border-secondary" name="q" value="{{ search_query }}" placeholder="{{ _('Search notes by title or content...') }}">
                 </div>
             </div>
             <div class="col-md-3">
                 <select class="form-select form-select-sm bg-dark text-light border-secondary" name="project_id">
-                    <option value="">— All Projects —</option>
+                    <option value="">{{ _('— All Projects —') }}</option>
                     {% for p in projects %}
                     <option value="{{ p.id }}" {% if selected_project_id == p.id %}selected{% endif %}>{{ p.code }} — {{ p.name }}</option>
                     {% endfor %}
@@ -40,7 +40,7 @@
             </div>
             <div class="col-md-3">
                 <select class="form-select form-select-sm bg-dark text-light border-secondary" name="tag">
-                    <option value="">— All Tags —</option>
+                    <option value="">{{ _('— All Tags —') }}</option>
                     {% for t in all_tags %}
                     <option value="{{ t.slug }}" {% if selected_tag == t.slug %}selected{% endif %}>#{{ t.name }}</option>
                     {% endfor %}
@@ -49,11 +49,11 @@
             <div class="col-md-2 d-flex align-items-center justify-content-between gap-2">
                 <div class="form-check form-switch m-0">
                     <input class="form-check-input" type="checkbox" role="switch" id="pinnedFilterSwitch" name="pinned" value="1" {% if pinned_only %}checked{% endif %} onchange="this.form.submit()">
-                    <label class="form-check-label small" for="pinnedFilterSwitch"><i class="bi bi-pin-angle-fill text-warning"></i> Pinned</label>
+                    <label class="form-check-label small" for="pinnedFilterSwitch"><i class="bi bi-pin-angle-fill text-warning"></i> {{ _('Pinned') }}</label>
                 </div>
-                <button type="submit" class="btn btn-sm btn-outline-info">Filter</button>
+                <button type="submit" class="btn btn-sm btn-outline-info">{{ _('Filter') }}</button>
                 {% if selected_project_id or selected_tag or pinned_only or search_query %}
-                <a href="{{ url_for('notes.index') }}" class="btn btn-sm btn-outline-secondary" title="Clear filters"><i class="bi bi-x-lg"></i></a>
+                <a href="{{ url_for('notes.index') }}" class="btn btn-sm btn-outline-secondary" title="{{ _('Clear filters') }}"><i class="bi bi-x-lg"></i></a>
                 {% endif %}
             </div>
         </form>
@@ -70,7 +70,7 @@
                     <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
                         <h2 class="h6 fw-bold mb-0">
                             <a href="#" class="text-light text-decoration-none" onclick="openEditNoteModal({{ note.id }}); return false;">
-                                {% if note.is_pinned %}<i class="bi bi-pin-angle-fill text-warning me-1" title="Pinned"></i>{% endif %}
+                                {% if note.is_pinned %}<i class="bi bi-pin-angle-fill text-warning me-1" title="{{ _('Pinned') }}"></i>{% endif %}
                                 {{ note.title }}
                             </a>
                         </h2>
@@ -79,23 +79,27 @@
                             <form method="POST" action="{{ url_for('notes.pin_note', note_id=note.id) }}" class="m-0">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <input type="hidden" name="next" value="{{ request.full_path }}">
-                                <button type="submit" class="btn btn-sm btn-link p-1 {% if note.is_pinned %}text-warning{% else %}text-secondary{% endif %}" title="Toggle Pin">
+                                <button type="submit" class="btn btn-sm btn-link p-1 {% if note.is_pinned %}text-warning{% else %}text-secondary{% endif %}" title="{{ _('Toggle Pin') }}">
                                     <i class="bi bi-pin-angle{% if note.is_pinned %}-fill{% endif %}"></i>
                                 </button>
                             </form>
                             <!-- Download .md -->
-                            <a href="{{ url_for('notes.download_note', note_id=note.id) }}" class="btn btn-sm btn-link text-info p-1" title="Download {{ note.filename }}">
+                            <a href="{{ url_for('notes.download_note', note_id=note.id) }}" class="btn btn-sm btn-link text-info p-1" title="{{ _('Download %(filename)s', filename=note.filename) }}">
                                 <i class="bi bi-download"></i>
                             </a>
                             <!-- Edit in Fullscreen Modal -->
-                            <button type="button" class="btn btn-sm btn-link text-light p-1" onclick="openEditNoteModal({{ note.id }})" title="Open in Editor">
+                            <button type="button" class="btn btn-sm btn-link text-light p-1" onclick="openEditNoteModal({{ note.id }})" title="{{ _('Open in Editor') }}">
                                 <i class="bi bi-arrows-fullscreen"></i>
                             </button>
                             <!-- Delete -->
-                            <form method="POST" action="{{ url_for('notes.remove_note', note_id=note.id) }}" class="m-0" onsubmit="return confirm('Delete note {{ note.title }}?');">
+                            <form method="POST"
+                                  action="{{ url_for('notes.remove_note', note_id=note.id) }}"
+                                  class="m-0"
+                                  data-confirm="{{ _('Delete note %(title)s?', title=note.title) }}"
+                                  onsubmit="return confirm(this.dataset.confirm);">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <input type="hidden" name="next" value="{{ request.full_path }}">
-                                <button type="submit" class="btn btn-sm btn-link text-danger p-1" title="Delete Note">
+                                <button type="submit" class="btn btn-sm btn-link text-danger p-1" title="{{ _('Delete Note') }}">
                                     <i class="bi bi-trash"></i>
                                 </button>
                             </form>
@@ -118,7 +122,7 @@
 
                     <!-- Excerpt Preview -->
                     <div class="small opacity-75 mb-3" style="cursor: pointer;" onclick="openEditNoteModal({{ note.id }})">
-                        {{ note.excerpt or "Empty note — click to edit..." }}
+                        {{ note.excerpt or _("Empty note — click to edit...") }}
                     </div>
                 </div>
 
@@ -134,10 +138,10 @@
     {% else %}
     <div class="glass-panel rounded-4 p-5 text-center">
         <i class="bi bi-journal-plus display-5 text-warning opacity-50 mb-3 d-block"></i>
-        <h3 class="h6 fw-bold">No notes found</h3>
-        <p class="small opacity-75 mb-3">Create your first Markdown note or adjust your search filters.</p>
+        <h3 class="h6 fw-bold">{{ _('No notes found') }}</h3>
+        <p class="small opacity-75 mb-3">{{ _('Create your first Markdown note or adjust your search filters.') }}</p>
         <button type="button" class="btn btn-sm btn-warning text-dark fw-bold px-3" onclick="openNewNoteModal()">
-            <i class="bi bi-plus-lg me-1"></i> Create First Note
+            <i class="bi bi-plus-lg me-1"></i> {{ _('Create First Note') }}
         </button>
     </div>
     {% endif %}

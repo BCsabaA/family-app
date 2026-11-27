@@ -2947,3 +2947,649 @@ msgstr "Csatolmány átnevezve erre: '%(name)s'."
 
 msgid "Attachment deleted."
 msgstr "Csatolmány törölve."
+
+# --- v9.8.5: Projects & Global Tags (tasks/index.html) ---
+msgid "Task Manager — Projects & Global Tags"
+msgstr "Feladatkezelő — Projektek és globális címkék"
+
+msgid "Organize family projects, track completion progress, and manage shared global tags"
+msgstr "Családi projektek rendszerezése, előrehaladás követése és megosztott globális címkék kezelése"
+
+msgid "New Project"
+msgstr "Új projekt"
+
+msgid "New Global Tag"
+msgstr "Új globális címke"
+
+msgid "Total Projects"
+msgstr "Összes projekt"
+
+#, python-format
+msgid "%(count)d Projects"
+msgstr "%(count)d projekt"
+
+#, python-format
+msgid "%(count)d Shared Tags"
+msgstr "%(count)d közös címke"
+
+msgid "Unassigned / Inbox Tasks"
+msgstr "Projekt nélküli / Beérkező feladatok"
+
+#, python-format
+msgid "%(count)d Tasks"
+msgstr "%(count)d feladat"
+
+msgid "Create Project"
+msgstr "Projekt létrehozása"
+
+msgid "No owner assigned"
+msgstr "Nincs felelős"
+
+msgid "Edit Project"
+msgstr "Projekt szerkesztése"
+
+msgid "tasks"
+msgstr "feladat"
+
+msgid "Est. Remaining"
+msgstr "Becsült hátralévő"
+
+#, python-format
+msgid "%(count)d open"
+msgstr "%(count)d nyitott"
+
+msgid "No projects created yet. Click \"New Project\" to start organizing tasks."
+msgstr "Még nincsenek projektek. Kattints az \"Új projekt\" gombra a feladatok rendszerezéséhez."
+
+msgid "Global Tags Registry"
+msgstr "Globális címketár"
+
+msgid "Shared across Projects, Tasks, and family-app modules"
+msgstr "Megosztva a projektek, feladatok és a family-app moduljai között"
+
+msgid "Edit Tag"
+msgstr "Címke szerkesztése"
+
+msgid "No global tags registered yet. You can create tags here or inline while creating a project/task."
+msgstr "Még nincsenek globális címkék. Létrehozhatsz itt, vagy gyorsan egy projekt/feladat felvitelekor."
+
+msgid "Create New Project"
+msgstr "Új projekt létrehozása"
+
+msgid "Project Name"
+msgstr "Projekt neve"
+
+msgid "e.g. Terrace Renovation"
+msgstr "Pl. Terasz felújítás"
+
+msgid "e.g. RENO"
+msgstr "Pl. FELUJ"
+
+msgid "Description"
+msgstr "Leírás"
+
+msgid "Optional project summary"
+msgstr "Opcionális összefoglaló"
+
+msgid "Project Owner"
+msgstr "Projekt felelős"
+
+msgid "Target Due Date"
+msgstr "Cél határidő"
+
+msgid "Generate Random Color"
+msgstr "Véletlen szín generálása"
+
+msgid "Select Existing Global Tags"
+msgstr "Meglévő globális címkék kiválasztása"
+
+msgid "Create & Attach New Tags Inline"
+msgstr "Új címkék létrehozása és csatolása"
+
+msgid "e.g. Outdoor, Summer 2027"
+msgstr "Pl. Kert, Nyár 2027"
+
+msgid "e.g. Urgent, DIY"
+msgstr "Pl. Sürgős, Barkács"
+
+msgid "Create Global Tag"
+msgstr "Globális címke létrehozása"
+
+msgid "Tag Name"
+msgstr "Címke neve"
+
+msgid "e.g. Home Renovation"
+msgstr "Pl. Lakásfelújítás"
+
+msgid "Optional description"
+msgstr "Opcionális leírás"
+
+msgid "Save Tag"
+msgstr "Címke mentése"
+
+msgid "Tag Active"
+msgstr "Címke aktív"
+
+# --- v9.8.5: Task Statuses, Priorities & Recurrence ---
+msgid "PLANNED"
+msgstr "TERVEZETT"
+
+msgid "ON_HOLD"
+msgstr "SZÜNETELTETVE"
+
+msgid "TODO"
+msgstr "TEENDŐ"
+
+msgid "IN_PROGRESS"
+msgstr "FOLYAMATBAN"
+
+msgid "BLOCKED"
+msgstr "BLOKKOLVA"
+
+msgid "DONE"
+msgstr "KÉSZ"
+
+msgid "CANCELLED"
+msgstr "TÖRÖLVE"
+
+msgid "LOW"
+msgstr "ALACSONY"
+
+msgid "MEDIUM"
+msgstr "KÖZEPES"
+
+msgid "HIGH"
+msgstr "MAGAS"
+
+msgid "CRITICAL"
+msgstr "KRITIKUS"
+
+msgid "NONE"
+msgstr "NINCS"
+
+msgid "DAILY"
+msgstr "NAPI"
+
+# --- v9.8.5: Task Workspace & Kanban Board (tasks/list.html, tasks/board.html) ---
+msgid "Manage tasks, checklists, estimated durations, and recurring schedules"
+msgstr "Feladatok, ellenőrzőlisták, becsült idők és ismétlődő teendők kezelése"
+
+msgid "New Task"
+msgstr "Új feladat"
+
+msgid "All Projects & Inbox"
+msgstr "Összes projekt és beérkező"
+
+msgid "Inbox (No Project)"
+msgstr "Beérkező (Projekt nélkül)"
+
+msgid "All Statuses"
+msgstr "Összes állapot"
+
+msgid "Task & Tags"
+msgstr "Feladat és címkék"
+
+msgid "Priority"
+msgstr "Prioritás"
+
+msgid "Assignee"
+msgstr "Felelős"
+
+msgid "Due & Recurrence"
+msgstr "Határidő és ismétlődés"
+
+msgid "Est. Time"
+msgstr "Becsült idő"
+
+msgid "Checklist"
+msgstr "Ellenőrzőlista"
+
+msgid "Inbox"
+msgstr "Beérkező"
+
+msgid "Unassigned"
+msgstr "Nincs felelős"
+
+msgid "Overdue — click to edit"
+msgstr "Lejárt — kattints a szerkesztéshez"
+
+msgid "Overdue"
+msgstr "Lejárt"
+
+msgid "Due Today — click to edit"
+msgstr "Ma esedékes — kattints a szerkesztéshez"
+
+msgid "Today"
+msgstr "Ma"
+
+#, python-format
+msgid "Every %(n)s %(rule)s"
+msgstr "Minden %(n)s. %(rule)s"
+
+msgid "Mark DONE"
+msgstr "Készre jelölés"
+
+msgid "Edit Task"
+msgstr "Feladat szerkesztése"
+
+msgid "No tasks found. Click \"New Task\" to create your first task."
+msgstr "Nincs találat. Kattints az \"Új feladat\" gombra az első feladat létrehozásához."
+
+msgid "Create New Task"
+msgstr "Új feladat létrehozása"
+
+msgid "Task Title"
+msgstr "Feladat címe"
+
+msgid "e.g. Clean furnace filter"
+msgstr "Pl. Kazánszűrő tisztítása"
+
+msgid "Description / Notes"
+msgstr "Leírás / Megjegyzések"
+
+msgid "Optional details..."
+msgstr "Opcionális részletek..."
+
+msgid "Due Date"
+msgstr "Határidő"
+
+msgid "Planned Time Frame"
+msgstr "Tervezett időigény"
+
+msgid "e.g. 45"
+msgstr "Pl. 45"
+
+msgid "Minutes"
+msgstr "Perc"
+
+msgid "Hours"
+msgstr "Óra"
+
+msgid "Days"
+msgstr "Nap"
+
+msgid "Recurrence Pattern"
+msgstr "Ismétlődés"
+
+msgid "Every N (Interval)"
+msgstr "Gyakoriság (N)"
+
+msgid "Attach Existing Global Tags"
+msgstr "Meglévő globális címkék csatolása"
+
+msgid "e.g. Urgent, Heating, Winter"
+msgstr "Pl. Sürgős, Fűtés, Tél"
+
+msgid "Initial Checklist Items"
+msgstr "Kezdő ellenőrzőlista lépések"
+
+msgid "one item per line, optional"
+msgstr "soronként egy lépés, opcionális"
+
+msgid "Turn off main switch&#10;Remove filter cover&#10;Vacuum dust"
+msgstr "Főkapcsoló lekapcsolása&#10;Szűrőfedél levétele&#10;Portalanítás"
+
+msgid "Create Task"
+msgstr "Feladat létrehozása"
+
+msgid "Add new checklist step..."
+msgstr "Új ellenőrzőlista lépés..."
+
+msgid "Add"
+msgstr "Hozzáadás"
+
+msgid "No checklist items yet."
+msgstr "Még nincsenek ellenőrzőlista lépések."
+
+msgid "Done / Close"
+msgstr "Kész / Bezárás"
+
+msgid "Save Task"
+msgstr "Feladat mentése"
+
+msgid "Visual workflow across TODO, IN PROGRESS, BLOCKED, and DONE columns"
+msgstr "Vizuális munkafolyamat TEENDŐ, FOLYAMATBAN, BLOKKOLVA és KÉSZ oszlopokban"
+
+msgid "My Tasks"
+msgstr "Saját feladataim"
+
+msgid "Quick task title (Press Enter to capture)..."
+msgstr "Gyors feladat címe (Enter a rögzítéshez)..."
+
+msgid "Quick Add"
+msgstr "Gyors hozzáadás"
+
+msgid "Overdue Tasks"
+msgstr "Lejárt feladatok"
+
+msgid "Click to edit overdue task"
+msgstr "Kattints a lejárt feladat szerkesztéséhez"
+
+msgid "Due Today"
+msgstr "Ma esedékes"
+
+msgid "Click to edit task due today"
+msgstr "Kattints a ma esedékes feladat szerkesztéséhez"
+
+msgid "All Assignees"
+msgstr "Összes felelős"
+
+msgid "All Priorities"
+msgstr "Összes prioritás"
+
+msgid "To Do"
+msgstr "Teendő"
+
+msgid "In Progress"
+msgstr "Folyamatban"
+
+msgid "Blocked"
+msgstr "Blokkolva"
+
+msgid "Done"
+msgstr "Kész"
+
+msgid "Total Estimated Time in Column"
+msgstr "Oszlop összes becsült ideje"
+
+msgid "Move to To Do"
+msgstr "Vissza Teendőbe"
+
+msgid "Start Progress"
+msgstr "Indítás (Folyamatban)"
+
+msgid "Mark Blocked"
+msgstr "Blokkoltra állítás"
+
+msgid "Complete Task"
+msgstr "Feladat lezárása"
+
+#, python-format
+msgid "No tasks in %(column)s"
+msgstr "Nincs feladat itt: %(column)s"
+
+msgid "e.g. Service lawnmower"
+msgstr "Pl. Fűnyíró szervizelése"
+
+msgid "Inbox (or type / + add)..."
+msgstr "Beérkező (vagy gépelj / + új)..."
+
+msgid "e.g. 30"
+msgstr "Pl. 30"
+
+msgid "Every N"
+msgstr "Minden N."
+
+msgid "e.g. Garden, Spring"
+msgstr "Pl. Kert, Tavasz"
+
+msgid "Checklist Items"
+msgstr "Ellenőrzőlista lépések"
+
+msgid "one per line"
+msgstr "soronként egy"
+
+msgid "Task"
+msgstr "Feladat"
+
+# --- v9.8.5: Family Notes & Editor Modal (notes/index.html, notes/_editor_modal.html) ---
+msgid "Markdown knowledge base & quick notes stored as"
+msgstr "Markdown tudásbázis és gyors jegyzetek tárolása"
+
+msgid "files"
+msgstr "fájlokban"
+
+msgid "New Note"
+msgstr "Új jegyzet"
+
+msgid "Search notes by title or content..."
+msgstr "Jegyzetek keresése cím vagy tartalom alapján..."
+
+msgid "— All Projects —"
+msgstr "— Összes projekt —"
+
+msgid "— All Tags —"
+msgstr "— Összes címke —"
+
+msgid "Pinned"
+msgstr "Kitűzve"
+
+msgid "Clear filters"
+msgstr "Szűrők törlése"
+
+msgid "Toggle Pin"
+msgstr "Kitűzés be/ki"
+
+#, python-format
+msgid "Download %(filename)s"
+msgstr "%(filename)s letöltése"
+
+msgid "Open in Editor"
+msgstr "Megnyitás szerkesztőben"
+
+#, python-format
+msgid "Delete note %(title)s?"
+msgstr "Törlöd a(z) %(title)s jegyzetet?"
+
+msgid "Delete Note"
+msgstr "Jegyzet törlése"
+
+msgid "Empty note — click to edit..."
+msgstr "Üres jegyzet — kattints a szerkesztéshez..."
+
+msgid "No notes found"
+msgstr "Nincs találat"
+
+msgid "Create your first Markdown note or adjust your search filters."
+msgstr "Hozd létre az első Markdown jegyzetedet, vagy módosítsd a szűrőket."
+
+msgid "Create First Note"
+msgstr "Első jegyzet létrehozása"
+
+msgid "Note title..."
+msgstr "Jegyzet címe..."
+
+msgid "Pin"
+msgstr "Kitűzés"
+
+msgid "Download .md file"
+msgstr ".md fájl letöltése"
+
+msgid "Save Note (Ctrl+S)"
+msgstr "Jegyzet mentése (Ctrl+S)"
+
+msgid "Save Note"
+msgstr "Jegyzet mentése"
+
+msgid "Tags"
+msgstr "Címkék"
+
+msgid "+ new tags (comma separated)"
+msgstr "+ új címkék (vesszővel elválasztva)"
+
+msgid "Bold (Ctrl+B)"
+msgstr "Félkövér (Ctrl+B)"
+
+msgid "Italic (Ctrl+I)"
+msgstr "Dőlt (Ctrl+I)"
+
+msgid "Strikethrough"
+msgstr "Áthúzott"
+
+msgid "Heading 1"
+msgstr "Címsor 1"
+
+msgid "Heading 2"
+msgstr "Címsor 2"
+
+msgid "Heading 3"
+msgstr "Címsor 3"
+
+msgid "Bullet List"
+msgstr "Felsorolás"
+
+msgid "Numbered List"
+msgstr "Számozott lista"
+
+msgid "Checklist Item"
+msgstr "Jelölőnégyzet"
+
+msgid "Inline Code"
+msgstr "Kódrészlet"
+
+msgid "Code Block"
+msgstr "Kódblokk"
+
+msgid "Blockquote"
+msgstr "Idézet"
+
+msgid "Insert Markdown Table"
+msgstr "Markdown táblázat beszúrása"
+
+msgid "Insert Link"
+msgstr "Hivatkozás beszúrása"
+
+msgid "Horizontal Rule"
+msgstr "Elválasztó vonal"
+
+msgid "Write"
+msgstr "Szerkesztés"
+
+msgid "Split View"
+msgstr "Osztott nézet"
+
+msgid "Preview"
+msgstr "Előnézet"
+
+msgid "Write your note in Markdown..."
+msgstr "Írd ide a jegyzetet Markdown formátumban..."
+
+msgid "Markdown preview will appear here..."
+msgstr "Itt jelenik meg a Markdown előnézet..."
+
+msgid "Empty note..."
+msgstr "Üres jegyzet..."
+
+msgid "Saved!"
+msgstr "Mentve!"
+
+# --- v9.8.5: Tasks & Notes Route Flashes ---
+#, python-format
+msgid "Project '%(name)s' (%(code)s) created successfully."
+msgstr "A(z) '%(name)s' (%(code)s) projekt sikeresen létrehozva."
+
+#, python-format
+msgid "Could not create project: %(error)s"
+msgstr "Nem sikerült létrehozni a projektet: %(error)s"
+
+#, python-format
+msgid "Updated project '%(name)s'."
+msgstr "A(z) '%(name)s' projekt frissítve."
+
+#, python-format
+msgid "Could not update project: %(error)s"
+msgstr "Nem sikerült frissíteni a projektet: %(error)s"
+
+#, python-format
+msgid "Global tag '#%(slug)s' is ready."
+msgstr "A(z) '#%(slug)s' globális címke elkészült."
+
+#, python-format
+msgid "Could not create tag: %(error)s"
+msgstr "Nem sikerült létrehozni a címkét: %(error)s"
+
+msgid "Valid tag name is required."
+msgstr "Érvényes címkenév megadása kötelező."
+
+#, python-format
+msgid "Updated global tag '#%(slug)s'."
+msgstr "A(z) '#%(slug)s' globális címke frissítve."
+
+#, python-format
+msgid "Task '%(title)s' created successfully."
+msgstr "A(z) '%(title)s' feladat sikeresen létrehozva."
+
+#, python-format
+msgid "Could not create task: %(error)s"
+msgstr "Nem sikerült létrehozni a feladatot: %(error)s"
+
+#, python-format
+msgid "Task '%(title)s' updated."
+msgstr "A(z) '%(title)s' feladat frissítve."
+
+#, python-format
+msgid "Could not update task: %(error)s"
+msgstr "Nem sikerült frissíteni a feladatot: %(error)s"
+
+#, python-format
+msgid "Task '%(title)s' marked DONE. Next recurring instance scheduled for %(due_date)s."
+msgstr "A(z) '%(title)s' feladat készre jelölve. Következő ismétlődés dátuma: %(due_date)s."
+
+#, python-format
+msgid "Task '%(title)s' status changed to %(status)s."
+msgstr "A(z) '%(title)s' feladat új állapota: %(status)s."
+
+#, python-format
+msgid "Could not change status: %(error)s"
+msgstr "Nem sikerült módosítani az állapotot: %(error)s"
+
+#, python-format
+msgid "Added checklist item '%(title)s'."
+msgstr "Ellenőrzőlista lépés hozzáadva: '%(title)s'."
+
+#, python-format
+msgid "Could not add checklist item: %(error)s"
+msgstr "Nem sikerült hozzáadni a lépést: %(error)s"
+
+#, python-format
+msgid "Could not update checklist item: %(error)s"
+msgstr "Nem sikerült frissíteni a lépést: %(error)s"
+
+msgid "Checklist item removed."
+msgstr "Ellenőrzőlista lépés eltávolítva."
+
+#, python-format
+msgid "Could not delete checklist item: %(error)s"
+msgstr "Nem sikerült törölni a lépést: %(error)s"
+
+#, python-format
+msgid "Quick task '%(title)s' captured successfully."
+msgstr "A(z) '%(title)s' gyors feladat sikeresen rögzítve."
+
+#, python-format
+msgid "Could not capture quick task: %(error)s"
+msgstr "Nem sikerült rögzíteni a gyors feladatot: %(error)s"
+
+#, python-format
+msgid "Note '%(title)s' updated."
+msgstr "A(z) '%(title)s' jegyzet frissítve."
+
+#, python-format
+msgid "Note '%(title)s' created."
+msgstr "A(z) '%(title)s' jegyzet létrehozva."
+
+#, python-format
+msgid "Could not save note: %(error)s"
+msgstr "Nem sikerült menteni a jegyzetet: %(error)s"
+
+#, python-format
+msgid "Note '%(title)s' pinned."
+msgstr "A(z) '%(title)s' jegyzet kitűzve."
+
+#, python-format
+msgid "Note '%(title)s' unpinned."
+msgstr "A(z) '%(title)s' jegyzet kitűzése feloldva."
+
+#, python-format
+msgid "Could not toggle pin: %(error)s"
+msgstr "Nem sikerült módosítani a kitűzést: %(error)s"
+
+msgid "Note deleted."
+msgstr "Jegyzet törölve."
+
+#, python-format
+msgid "Could not delete note: %(error)s"
+msgstr "Nem sikerült törölni a jegyzetet: %(error)s"
+
+msgid "Note not found."
+msgstr "A jegyzet nem található."

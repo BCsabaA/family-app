@@ -6,6 +6,12 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [9.8.5] - 2026-11-27
+### Added & Fixed
+- Localized the Projects & Tasks module (`tasks/index.html`, `tasks/list.html`, `tasks/board.html`, `app/blueprints/tasks/routes.py`) and Family Notes module (`notes/index.html`, `notes/_editor_modal.html`, `app/blueprints/notes/routes.py`) for English (`en`) and Hungarian (`hu`).
+- Fixed the checklist auto-reopen modal ID lookup in `tasks/list.html`, fixed Searchable Select project syncing on note open/edit in `notes/_editor_modal.html`, cleaned up garbled emoji characters in Task dropdowns, and made note delete confirmations quote-safe via `data-confirm`.
+- Added bilingual Tasks & Notes integration test suite (`tests/test_v985_i18n_tasks_notes.py`).
+
 ## [9.8.4] - 2026-11-26
 ### Added & Fixed
 - Localized the Family Finance module (`finance/index.html`, `finance/transactions.html`, `app/blueprints/finance/routes.py`) and attachment route flashes (`app/blueprints/attachments/routes.py`) for English (`en`) and Hungarian (`hu`).

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Task Manager — family-app{% endblock %}
+{% block title %}{{ _('Task Manager') }} — family-app{% endblock %}
 
 {% block content %}
 <div class="container-fluid py-4 px-3 px-lg-5">
@@ -13,16 +13,16 @@
                 <i class="bi bi-check2-square fs-3"></i>
             </div>
             <div>
-                <h1 class="h4 fw-bold mb-1">Task Manager — Projects &amp; Global Tags</h1>
-                <p class="small opacity-75 mb-0">Organize family projects, track completion progress, and manage shared global tags</p>
+                <h1 class="h4 fw-bold mb-1">{{ _('Task Manager — Projects & Global Tags')|forceescape }}</h1>
+                <p class="small opacity-75 mb-0">{{ _('Organize family projects, track completion progress, and manage shared global tags') }}</p>
             </div>
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
             <button type="button" class="btn btn-sm btn-primary px-3 py-2 fw-semibold" data-bs-toggle="modal" data-bs-target="#addProjectModal">
-                <i class="bi bi-folder-plus me-1"></i> New Project
+                <i class="bi bi-folder-plus me-1"></i> {{ _('New Project') }}
             </button>
             <button type="button" class="btn btn-sm btn-info text-dark px-3 py-2 fw-semibold" data-bs-toggle="modal" data-bs-target="#addTagModal">
-                <i class="bi bi-tag-fill me-1"></i> New Global Tag
+                <i class="bi bi-tag-fill me-1"></i> {{ _('New Global Tag') }}
             </button>
         </div>
     </div>
@@ -35,8 +35,8 @@
                     <i class="bi bi-kanban-fill"></i>
                 </div>
                 <div>
-                    <span class="small opacity-75 d-block">Total Projects</span>
-                    <strong class="fs-5">{{ project_cards|length }} Projects</strong>
+                    <span class="small opacity-75 d-block">{{ _('Total Projects') }}</span>
+                    <strong class="fs-5">{{ _('%(count)d Projects', count=project_cards|length) }}</strong>
                 </div>
             </div>
         </div>
@@ -46,8 +46,8 @@
                     <i class="bi bi-tags-fill"></i>
                 </div>
                 <div>
-                    <span class="small opacity-75 d-block">Global Tags (core_tags)</span>
-                    <strong class="fs-5">{{ tags|length }} Shared Tags</strong>
+                    <span class="small opacity-75 d-block">{{ _('Global Tags') }} (core_tags)</span>
+                    <strong class="fs-5">{{ _('%(count)d Shared Tags', count=tags|length) }}</strong>
                 </div>
             </div>
         </div>
@@ -57,8 +57,8 @@
                     <i class="bi bi-inbox-fill"></i>
                 </div>
                 <div>
-                    <span class="small opacity-75 d-block">Unassigned / Inbox Tasks</span>
-                    <strong class="fs-5">{{ inbox_count }} Tasks</strong>
+                    <span class="small opacity-75 d-block">{{ _('Unassigned / Inbox Tasks') }}</span>
+                    <strong class="fs-5">{{ _('%(count)d Tasks', count=inbox_count) }}</strong>
                 </div>
             </div>
         </div>
@@ -68,10 +68,10 @@
     <section class="glass-panel rounded-4 p-4 mb-4">
         <div class="d-flex align-items-center justify-content-between mb-3">
             <h2 class="h5 fw-bold mb-0">
-                <i class="bi bi-kanban text-primary me-2"></i>Projects ({{ project_cards|length }})
+                <i class="bi bi-kanban text-primary me-2"></i>{{ _('Projects') }} ({{ project_cards|length }})
             </h2>
             <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#addProjectModal">
-                <i class="bi bi-plus-lg me-1"></i> Create Project
+                <i class="bi bi-plus-lg me-1"></i> {{ _('Create Project') }}
             </button>
         </div>
 
@@ -93,37 +93,37 @@
                                     </div>
                                     <div class="small opacity-75">
                                         {% if proj.owner %}
-                                            <i class="bi bi-person me-1"></i>{{ proj.owner.display_name }}
+                                        <i class="bi bi-person me-1"></i>{{ proj.owner.display_name }}
                                         {% else %}
-                                            <span class="opacity-50">No owner assigned</span>
+                                        <span class="opacity-50">{{ _('No owner assigned') }}</span>
                                         {% endif %}
                                         {% if proj.due_date %}
-                                            <span class="ms-2"><i class="bi bi-calendar-event me-1"></i>{{ proj.due_date }}</span>
+                                        <span class="ms-2"><i class="bi bi-calendar-event me-1"></i>{{ proj.due_date }}</span>
                                         {% endif %}
                                     </div>
                                 </div>
                             </div>
                             <div class="d-flex align-items-center gap-1">
                                 <span class="badge {% if proj.status == 'ACTIVE' %}bg-success{% elif proj.status == 'COMPLETED' %}bg-primary{% elif proj.status == 'ON_HOLD' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">
-                                    {{ proj.status }}
+                                    {{ _(proj.status) }}
                                 </span>
-                                <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" data-bs-toggle="modal" data-bs-target="#editProjectModal-{{ proj.id }}" title="Edit Project">
+                                <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" data-bs-toggle="modal" data-bs-target="#editProjectModal-{{ proj.id }}" title="{{ _('Edit Project') }}">
                                     <i class="bi bi-pencil"></i>
                                 </button>
                             </div>
                         </div>
 
                         {% if proj.description %}
-                            <p class="small opacity-75 mb-2">{{ proj.description }}</p>
+                        <p class="small opacity-75 mb-2">{{ proj.description }}</p>
                         {% endif %}
 
                         <!-- Global Tags on Project -->
                         {% if proj.tags %}
                         <div class="d-flex flex-wrap gap-1 mb-3">
                             {% for t in proj.tags %}
-                                <span class="badge rounded-pill" style="background-color: {{ t.color_code }}; font-size: 0.7rem;">
-                                    <i class="bi {{ t.icon_class }} me-1"></i>#{{ t.name }}
-                                </span>
+                            <span class="badge rounded-pill" style="background-color: {{ t.color_code }}; font-size: 0.7rem;">
+                                <i class="bi {{ t.icon_class }} me-1"></i>#{{ t.name }}
+                            </span>
                             {% endfor %}
                         </div>
                         {% endif %}
@@ -132,7 +132,7 @@
                     <!-- Progress & Estimated Time Footer -->
                     <div class="mt-2 pt-2 border-top border-secondary">
                         <div class="d-flex justify-content-between small mb-1">
-                            <span>Progress: <strong>{{ card.done_tasks }} / {{ card.total_tasks }}</strong> tasks</span>
+                            <span>{{ _('Progress') }}: <strong>{{ card.done_tasks }} / {{ card.total_tasks }}</strong> {{ _('tasks') }}</span>
                             <span class="fw-bold">{{ card.percent }}%</span>
                         </div>
                         <div class="progress bg-dark mb-2" style="height: 8px;">
@@ -141,21 +141,21 @@
                         <div class="d-flex justify-content-between align-items-center small opacity-75">
                             <span>
                                 <i class="bi bi-hourglass-split me-1 text-warning"></i>
-                                Est. Remaining:
+                                {{ _('Est. Remaining') }}:
                                 {% if card.remaining_minutes >= 60 %}
-                                    <strong>{{ card.remaining_minutes // 60 }}h {{ card.remaining_minutes % 60 }}m</strong>
+                                <strong>{{ card.remaining_minutes // 60 }}h {{ card.remaining_minutes % 60 }}m</strong>
                                 {% else %}
-                                    <strong>{{ card.remaining_minutes }}m</strong>
+                                <strong>{{ card.remaining_minutes }}m</strong>
                                 {% endif %}
                             </span>
-                            <span>{{ card.open_tasks }} open</span>
+                            <span>{{ _('%(count)d open', count=card.open_tasks) }}</span>
                         </div>
                     </div>
                 </div>
             </div>
             {% else %}
             <div class="col-12 text-center py-4 opacity-75">
-                No projects created yet. Click "New Project" to start organizing tasks.
+                {{ _('No projects created yet. Click "New Project" to start organizing tasks.') }}
             </div>
             {% endfor %}
         </div>
@@ -166,12 +166,12 @@
         <div class="d-flex align-items-center justify-content-between mb-3">
             <div>
                 <h2 class="h5 fw-bold mb-1">
-                    <i class="bi bi-tags-fill text-info me-2"></i>Global Tags Registry ({{ tags|length }})
+                    <i class="bi bi-tags-fill text-info me-2"></i>{{ _('Global Tags Registry') }} ({{ tags|length }})
                 </h2>
-                <p class="small opacity-75 mb-0">Shared across Projects, Tasks, and future family-app modules</p>
+                <p class="small opacity-75 mb-0">{{ _('Shared across Projects, Tasks, and family-app modules') }}</p>
             </div>
             <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#addTagModal">
-                <i class="bi bi-plus-lg me-1"></i> New Global Tag
+                <i class="bi bi-plus-lg me-1"></i> {{ _('New Global Tag') }}
             </button>
         </div>
 
@@ -183,14 +183,14 @@
                 </span>
                 <code class="small opacity-75">#{{ tag.slug }}</code>
                 {% if not tag.is_active %}
-                    <span class="badge bg-secondary">Inactive</span>
+                <span class="badge bg-secondary">{{ _('Inactive') }}</span>
                 {% endif %}
-                <button type="button" class="btn btn-sm btn-link text-info p-0 ms-1" data-bs-toggle="modal" data-bs-target="#editTagModal-{{ tag.id }}" title="Edit Tag">
+                <button type="button" class="btn btn-sm btn-link text-info p-0 ms-1" data-bs-toggle="modal" data-bs-target="#editTagModal-{{ tag.id }}" title="{{ _('Edit Tag') }}">
                     <i class="bi bi-pencil-square"></i>
                 </button>
             </div>
             {% else %}
-            <p class="small opacity-75 mb-0">No global tags registered yet. You can create tags here or inline while creating a project/task.</p>
+            <p class="small opacity-75 mb-0">{{ _('No global tags registered yet. You can create tags here or inline while creating a project/task.') }}</p>
             {% endfor %}
         </div>
     </section>
@@ -205,7 +205,7 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
             <div class="modal-header border-secondary">
-                <h5 class="modal-title"><i class="bi bi-folder-plus me-2 text-primary"></i>Create New Project</h5>
+                <h5 class="modal-title"><i class="bi bi-folder-plus me-2 text-primary"></i>{{ _('Create New Project') }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form method="POST" action="{{ url_for('tasks.add_project') }}">
@@ -213,36 +213,36 @@
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="row g-2 mb-3">
                         <div class="col-8">
-                            <label class="form-label small">Project Name</label>
-                            <input type="text" class="form-control" name="name" required maxlength="120" placeholder="e.g. Terrace Renovation">
+                            <label class="form-label small">{{ _('Project Name') }}</label>
+                            <input type="text" class="form-control" name="name" required maxlength="120" placeholder="{{ _('e.g. Terrace Renovation') }}">
                         </div>
                         <div class="col-4">
-                            <label class="form-label small">Short Code</label>
-                            <input type="text" class="form-control" name="code" required maxlength="16" placeholder="e.g. RENO">
+                            <label class="form-label small">{{ _('Short Code') }}</label>
+                            <input type="text" class="form-control" name="code" required maxlength="16" placeholder="{{ _('e.g. RENO') }}">
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">Description</label>
-                        <input type="text" class="form-control" name="description" maxlength="500" placeholder="Optional project summary">
+                        <label class="form-label small">{{ _('Description') }}</label>
+                        <input type="text" class="form-control" name="description" maxlength="500" placeholder="{{ _('Optional project summary') }}">
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-6">
-                            <label class="form-label small">Project Owner</label>
+                            <label class="form-label small">{{ _('Project Owner') }}</label>
                             <select class="form-select" name="owner_id">
-                                <option value="">— Unassigned —</option>
+                                <option value="">{{ _('— Unassigned —') }}</option>
                                 {% for u in users %}
-                                    <option value="{{ u.id }}" {% if u.id == current_user.id %}selected{% endif %}>{{ u.display_name }}</option>
+                                <option value="{{ u.id }}" {% if u.id == current_user.id %}selected{% endif %}>{{ u.display_name }}</option>
                                 {% endfor %}
                             </select>
                         </div>
                         <div class="col-6">
-                            <label class="form-label small">Target Due Date</label>
+                            <label class="form-label small">{{ _('Target Due Date') }}</label>
                             <input type="date" class="form-control" name="due_date">
                         </div>
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-8">
-                            <label class="form-label small">Bootstrap Icon</label>
+                            <label class="form-label small">{{ _('Bootstrap Icon') }}</label>
                             <input type="hidden" name="icon_class" id="addProjIconInput" value="bi-kanban">
                             <div class="dropdown">
                                 <button class="btn btn-outline-secondary text-light w-100 d-flex align-items-center justify-content-between dropdown-toggle" type="button" data-bs-toggle="dropdown">
@@ -262,10 +262,10 @@
                             </div>
                         </div>
                         <div class="col-4">
-                            <label class="form-label small">Color</label>
+                            <label class="form-label small">{{ _('Color') }}</label>
                             <div class="input-group">
                                 <input type="color" class="form-control form-control-color" id="addProjColorInput" name="color_code" value="#0d6efd">
-                                <button type="button" class="btn btn-outline-secondary" onclick="randomizeColorInput('addProjColorInput')" title="Generate Random Color">
+                                <button type="button" class="btn btn-outline-secondary" onclick="randomizeColorInput('addProjColorInput')" title="{{ _('Generate Random Color') }}">
                                     <i class="bi bi-shuffle"></i>
                                 </button>
                             </div>
@@ -274,7 +274,7 @@
 
                     {% if tags %}
                     <div class="mb-3">
-                        <label class="form-label small d-block">Select Existing Global Tags</label>
+                        <label class="form-label small d-block">{{ _('Select Existing Global Tags') }}</label>
                         <div class="d-flex flex-wrap gap-2">
                             {% for t in tags %}
                             {% if t.is_active %}
@@ -290,13 +290,13 @@
                     </div>
                     {% endif %}
                     <div class="mb-2">
-                        <label class="form-label small">Create &amp; Attach New Tags Inline <span class="opacity-50">(comma-separated)</span></label>
-                        <input type="text" class="form-control" name="inline_tags" placeholder="e.g. Outdoor, Summer 2027">
+                        <label class="form-label small">{{ _('Create & Attach New Tags Inline')|forceescape }} <span class="opacity-50">({{ _('comma-separated') }})</span></label>
+                        <input type="text" class="form-control" name="inline_tags" placeholder="{{ _('e.g. Outdoor, Summer 2027') }}">
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-primary">Create Project</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-primary">{{ _('Create Project') }}</button>
                 </div>
             </form>
         </div>
@@ -311,7 +311,7 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
             <div class="modal-header border-secondary">
-                <h5 class="modal-title"><i class="bi bi-pencil-square me-2 text-info"></i>Edit Project: <code>{{ proj.code }}</code></h5>
+                <h5 class="modal-title"><i class="bi bi-pencil-square me-2 text-info"></i>{{ _('Edit Project') }}: <code>{{ proj.code }}</code></h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form method="POST" action="{{ url_for('tasks.edit_project', project_id=proj.id) }}">
@@ -319,40 +319,40 @@
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="row g-2 mb-3">
                         <div class="col-7">
-                            <label class="form-label small">Project Name</label>
+                            <label class="form-label small">{{ _('Project Name') }}</label>
                             <input type="text" class="form-control" name="name" value="{{ proj.name }}" required maxlength="120">
                         </div>
                         <div class="col-5">
-                            <label class="form-label small">Status</label>
+                            <label class="form-label small">{{ _('Status') }}</label>
                             <select class="form-select" name="status">
                                 {% for st in project_statuses %}
-                                    <option value="{{ st }}" {% if proj.status == st %}selected{% endif %}>{{ st }}</option>
+                                <option value="{{ st }}" {% if proj.status == st %}selected{% endif %}>{{ _(st) }}</option>
                                 {% endfor %}
                             </select>
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">Description</label>
+                        <label class="form-label small">{{ _('Description') }}</label>
                         <input type="text" class="form-control" name="description" value="{{ proj.description or '' }}" maxlength="500">
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-6">
-                            <label class="form-label small">Owner</label>
+                            <label class="form-label small">{{ _('Owner') }}</label>
                             <select class="form-select" name="owner_id">
-                                <option value="">— Unassigned —</option>
+                                <option value="">{{ _('— Unassigned —') }}</option>
                                 {% for u in users %}
-                                    <option value="{{ u.id }}" {% if proj.owner_id == u.id %}selected{% endif %}>{{ u.display_name }}</option>
+                                <option value="{{ u.id }}" {% if proj.owner_id == u.id %}selected{% endif %}>{{ u.display_name }}</option>
                                 {% endfor %}
                             </select>
                         </div>
                         <div class="col-6">
-                            <label class="form-label small">Target Due Date</label>
+                            <label class="form-label small">{{ _('Target Due Date') }}</label>
                             <input type="date" class="form-control" name="due_date" value="{{ proj.due_date.isoformat() if proj.due_date else '' }}">
                         </div>
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-8">
-                            <label class="form-label small">Bootstrap Icon</label>
+                            <label class="form-label small">{{ _('Bootstrap Icon') }}</label>
                             <input type="hidden" name="icon_class" id="editProjIconInput-{{ proj.id }}" value="{{ proj.icon_class }}">
                             <div class="dropdown">
                                 <button class="btn btn-outline-secondary text-light w-100 d-flex align-items-center justify-content-between dropdown-toggle" type="button" data-bs-toggle="dropdown">
@@ -372,10 +372,10 @@
                             </div>
                         </div>
                         <div class="col-4">
-                            <label class="form-label small">Color</label>
+                            <label class="form-label small">{{ _('Color') }}</label>
                             <div class="input-group">
                                 <input type="color" class="form-control form-control-color" id="editProjColorInput-{{ proj.id }}" name="color_code" value="{{ proj.color_code }}">
-                                <button type="button" class="btn btn-outline-secondary" onclick="randomizeColorInput('editProjColorInput-{{ proj.id }}')" title="Generate Random Color">
+                                <button type="button" class="btn btn-outline-secondary" onclick="randomizeColorInput('editProjColorInput-{{ proj.id }}')" title="{{ _('Generate Random Color') }}">
                                     <i class="bi bi-shuffle"></i>
                                 </button>
                             </div>
@@ -384,7 +384,7 @@
 
                     {% if tags %}
                     <div class="mb-3">
-                        <label class="form-label small d-block">Attached Global Tags</label>
+                        <label class="form-label small d-block">{{ _('Attached Global Tags') }}</label>
                         <div class="d-flex flex-wrap gap-2">
                             {% for t in tags %}
                             <div class="form-check form-check-inline m-0">
@@ -398,13 +398,13 @@
                     </div>
                     {% endif %}
                     <div class="mb-2">
-                        <label class="form-label small">Add New Inline Tags <span class="opacity-50">(comma-separated)</span></label>
-                        <input type="text" class="form-control" name="inline_tags" placeholder="e.g. Urgent, DIY">
+                        <label class="form-label small">{{ _('Add New Inline Tags') }} <span class="opacity-50">({{ _('comma-separated') }})</span></label>
+                        <input type="text" class="form-control" name="inline_tags" placeholder="{{ _('e.g. Urgent, DIY') }}">
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-primary">Save Changes</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-primary">{{ _('Save Changes') }}</button>
                 </div>
             </form>
         </div>
@@ -417,23 +417,23 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
             <div class="modal-header border-secondary">
-                <h5 class="modal-title"><i class="bi bi-tag-fill me-2 text-info"></i>Create Global Tag</h5>
+                <h5 class="modal-title"><i class="bi bi-tag-fill me-2 text-info"></i>{{ _('Create Global Tag') }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form method="POST" action="{{ url_for('tasks.add_global_tag') }}">
                 <div class="modal-body">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="mb-3">
-                        <label class="form-label small">Tag Name</label>
-                        <input type="text" class="form-control" name="name" required maxlength="64" placeholder="e.g. Home Renovation">
+                        <label class="form-label small">{{ _('Tag Name') }}</label>
+                        <input type="text" class="form-control" name="name" required maxlength="64" placeholder="{{ _('e.g. Home Renovation') }}">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">Description</label>
-                        <input type="text" class="form-control" name="description" maxlength="255" placeholder="Optional description">
+                        <label class="form-label small">{{ _('Description') }}</label>
+                        <input type="text" class="form-control" name="description" maxlength="255" placeholder="{{ _('Optional description') }}">
                     </div>
                     <div class="row g-2">
                         <div class="col-8">
-                            <label class="form-label small">Bootstrap Icon</label>
+                            <label class="form-label small">{{ _('Bootstrap Icon') }}</label>
                             <input type="hidden" name="icon_class" id="addTagIconInput" value="bi-tag-fill">
                             <div class="dropdown">
                                 <button class="btn btn-outline-secondary text-light w-100 d-flex align-items-center justify-content-between dropdown-toggle" type="button" data-bs-toggle="dropdown">
@@ -453,20 +453,19 @@
                             </div>
                         </div>
                         <div class="col-4">
-                            <label class="form-label small">Badge Color</label>
+                            <label class="form-label small">{{ _('Badge Color') }}</label>
                             <div class="input-group">
                                 <input type="color" class="form-control form-control-color" id="addTagColorInput" name="color_code" value="#0dcaf0">
-                                <button type="button" class="btn btn-outline-secondary" onclick="randomizeColorInput('addTagColorInput')" title="Generate Random Color">
+                                <button type="button" class="btn btn-outline-secondary" onclick="randomizeColorInput('addTagColorInput')" title="{{ _('Generate Random Color') }}">
                                     <i class="bi bi-shuffle"></i>
                                 </button>
                             </div>
                         </div>
                     </div>
-
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-info text-dark fw-semibold">Save Tag</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-info text-dark fw-semibold">{{ _('Save Tag') }}</button>
                 </div>
             </form>
         </div>
@@ -479,23 +478,23 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
             <div class="modal-header border-secondary">
-                <h5 class="modal-title"><i class="bi bi-pencil-square me-2 text-info"></i>Edit Tag: <code>#{{ tag.slug }}</code></h5>
+                <h5 class="modal-title"><i class="bi bi-pencil-square me-2 text-info"></i>{{ _('Edit Tag') }}: <code>#{{ tag.slug }}</code></h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form method="POST" action="{{ url_for('tasks.edit_global_tag', tag_id=tag.id) }}">
                 <div class="modal-body">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="mb-3">
-                        <label class="form-label small">Tag Name</label>
+                        <label class="form-label small">{{ _('Tag Name') }}</label>
                         <input type="text" class="form-control" name="name" value="{{ tag.name }}" required maxlength="64">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">Description</label>
+                        <label class="form-label small">{{ _('Description') }}</label>
                         <input type="text" class="form-control" name="description" value="{{ tag.description or '' }}" maxlength="255">
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-8">
-                            <label class="form-label small">Bootstrap Icon</label>
+                            <label class="form-label small">{{ _('Bootstrap Icon') }}</label>
                             <input type="hidden" name="icon_class" id="editTagIconInput-{{ tag.id }}" value="{{ tag.icon_class }}">
                             <div class="dropdown">
                                 <button class="btn btn-outline-secondary text-light w-100 d-flex align-items-center justify-content-between dropdown-toggle" type="button" data-bs-toggle="dropdown">
@@ -515,10 +514,10 @@
                             </div>
                         </div>
                         <div class="col-4">
-                            <label class="form-label small">Badge Color</label>
+                            <label class="form-label small">{{ _('Badge Color') }}</label>
                             <div class="input-group">
                                 <input type="color" class="form-control form-control-color" id="editTagColorInput-{{ tag.id }}" name="color_code" value="{{ tag.color_code }}">
-                                <button type="button" class="btn btn-outline-secondary" onclick="randomizeColorInput('editTagColorInput-{{ tag.id }}')" title="Generate Random Color">
+                                <button type="button" class="btn btn-outline-secondary" onclick="randomizeColorInput('editTagColorInput-{{ tag.id }}')" title="{{ _('Generate Random Color') }}">
                                     <i class="bi bi-shuffle"></i>
                                 </button>
                             </div>
@@ -527,12 +526,12 @@
 
                     <div class="form-check form-switch">
                         <input class="form-check-input" type="checkbox" name="is_active" value="1" id="tagActive-{{ tag.id }}" {% if tag.is_active %}checked{% endif %}>
-                        <label class="form-check-label small" for="tagActive-{{ tag.id }}">Tag Active</label>
+                        <label class="form-check-label small" for="tagActive-{{ tag.id }}">{{ _('Tag Active') }}</label>
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-primary">Save Changes</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-primary">{{ _('Save Changes') }}</button>
                 </div>
             </form>
         </div>
@@ -555,7 +554,5 @@ function randomizeColorInput(inputId) {
     const randomInt = Math.floor(Math.random() * 16777216);
     inputEl.value = '#' + randomInt.toString(16).padStart(6, '0');
 }
-
 </script>
-
 {% endblock %}

@@ -2,6 +2,7 @@
 from datetime import date, datetime
 from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user
+from flask_babel import gettext as _
 from app.blueprints.desktop.routes import POPULAR_ICONS
 from app.blueprints.tasks import tasks_bp
 from app.decorators import require_permission
@@ -129,9 +130,9 @@ def add_project():
             tag_ids=tag_ids,
             inline_tag_names=inline_tags,
         )
-        flash(f"Project '{proj.name}' ({proj.code}) created successfully.", "success")
+        flash(_("Project '%(name)s' (%(code)s) created successfully.", name=proj.name, code=proj.code), "success")
     except (TaskServiceError, ValueError) as exc:
-        flash(f"Could not create project: {exc}", "danger")
+        flash(_("Could not create project: %(error)s", error=exc), "danger")
 
     return redirect(url_for("tasks.index"))
 
@@ -174,10 +175,10 @@ def edit_project(project_id: int):
         project.tags = resolve_tags(tag_ids=tag_ids, inline_tag_names=inline_tags)
 
         db.session.commit()
-        flash(f"Updated project '{project.name}'.", "success")
+        flash(_("Updated project '%(name)s'.", name=project.name), "success")
     except (TaskServiceError, ValueError) as exc:
         db.session.rollback()
-        flash(f"Could not update project: {exc}", "danger")
+        flash(_("Could not update project: %(error)s", error=exc), "danger")
 
     return redirect(url_for("tasks.index"))
 
@@ -199,9 +200,9 @@ def add_global_tag():
             description=description,
             commit=True,
         )
-        flash(f"Global tag '#{tag.slug}' is ready.", "success")
+        flash(_("Global tag '#%(slug)s' is ready.", slug=tag.slug), "success")
     except TaskServiceError as exc:
-        flash(f"Could not create tag: {exc}", "danger")
+        flash(_("Could not create tag: %(error)s", error=exc), "danger")
 
     return _redirect_back("tasks.index")
 
@@ -221,7 +222,7 @@ def edit_global_tag(tag_id: int):
     is_active = str(request.form.get("is_active", "")).lower() in ("1", "true", "on", "yes")
 
     if not name or not slugify_tag(name):
-        flash("Valid tag name is required.", "warning")
+        flash(_("Valid tag name is required."), "warning")
         return redirect(url_for("tasks.index"))
 
     tag.name = name[:64]
@@ -232,7 +233,7 @@ def edit_global_tag(tag_id: int):
     tag.is_active = is_active
 
     db.session.commit()
-    flash(f"Updated global tag '#{tag.slug}'.", "success")
+    flash(_("Updated global tag '#%(slug)s'.", slug=tag.slug), "success")
     return redirect(url_for("tasks.index"))
 
 
@@ -399,9 +400,9 @@ def add_task_item():
             inline_tag_names=inline_tags,
             subtask_titles=subtask_titles,
         )
-        flash(f"Task '{task.title}' created successfully.", "success")
+        flash(_("Task '%(title)s' created successfully.", title=task.title), "success")
     except (TaskServiceError, ValueError) as exc:
-        flash(f"Could not create task: {exc}", "danger")
+        flash(_("Could not create task: %(error)s", error=exc), "danger")
 
     return _redirect_back("tasks.task_list")
 
@@ -447,9 +448,9 @@ def edit_task_item(task_id: int):
             tag_ids=tag_ids,
             inline_tag_names=inline_tags,
         )
-        flash(f"Task '{task.title}' updated.", "success")
+        flash(_("Task '%(title)s' updated.", title=task.title), "success")
     except (TaskServiceError, ValueError) as exc:
-        flash(f"Could not update task: {exc}", "danger")
+        flash(_("Could not update task: %(error)s", error=exc), "danger")
 
     return _redirect_back("tasks.task_list")
 
@@ -462,14 +463,11 @@ def change_task_status(task_id: int):
     try:
         task, spawned = set_task_status(task_id, new_status)
         if spawned:
-            flash(
-                f"Task '{task.title}' marked DONE. Next recurring instance scheduled for {spawned.due_date}.",
-                "success",
-            )
+            flash(_("Task '%(title)s' marked DONE. Next recurring instance scheduled for %(due_date)s.", title=task.title, due_date=spawned.due_date), "success")
         else:
-            flash(f"Task '{task.title}' status changed to {task.status}.", "info")
+            flash(_("Task '%(title)s' status changed to %(status)s.", title=task.title, status=task.status), "info")
     except TaskServiceError as exc:
-        flash(f"Could not change status: {exc}", "danger")
+        flash(_("Could not change status: %(error)s", error=exc), "danger")
 
     return _redirect_back("tasks.task_list")
 
@@ -480,9 +478,9 @@ def add_task_subtask(task_id: int):
     title = request.form.get("title", "")
     try:
         sub = add_subtask(task_id, title)
-        flash(f"Added checklist item '{sub.title}'.", "success")
+        flash(_("Added checklist item '%(title)s'.", title=sub.title), "success")
     except TaskServiceError as exc:
-        flash(f"Could not add checklist item: {exc}", "danger")
+        flash(_("Could not add checklist item: %(error)s", error=exc), "danger")
 
     return _redirect_back("tasks.task_list", open_checklist_id=task_id, focus_checklist_input=True)
 
@@ -497,7 +495,7 @@ def toggle_task_subtask(subtask_id: int):
         sub = toggle_subtask(subtask_id)
         task_id = sub.task_id
     except TaskServiceError as exc:
-        flash(f"Could not update checklist item: {exc}", "danger")
+        flash(_("Could not update checklist item: %(error)s", error=exc), "danger")
 
     return _redirect_back("tasks.task_list", open_checklist_id=task_id, focus_checklist_input=False)
 
@@ -512,9 +510,9 @@ def delete_task_subtask(subtask_id: int):
     task_id = existing_sub.task_id if existing_sub else None
     try:
         delete_subtask(subtask_id)
-        flash("Checklist item removed.", "info")
+        flash(_("Checklist item removed."), "info")
     except TaskServiceError as exc:
-        flash(f"Could not delete checklist item: {exc}", "danger")
+        flash(_("Could not delete checklist item: %(error)s", error=exc), "danger")
 
     return _redirect_back("tasks.task_list", open_checklist_id=task_id, focus_checklist_input=False)
 
@@ -552,9 +550,9 @@ def quick_add_task():
                 task.tags.append(pending_tag)
                 db.session.commit()
 
-        flash(f"Quick task '{task.title}' captured successfully.", "success")
+        flash(_("Quick task '%(title)s' captured successfully.", title=task.title), "success")
     except (TaskServiceError, ValueError) as exc:
-        flash(f"Could not capture quick task: {exc}", "danger")
+        flash(_("Could not capture quick task: %(error)s", error=exc), "danger")
 
     # Support redirect back to desktop ('next' parameter) or tasks workspace
     next_url = request.form.get("next") or url_for("tasks.kanban_board")

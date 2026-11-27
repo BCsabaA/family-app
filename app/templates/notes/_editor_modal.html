@@ -1,5 +1,11 @@
-<!-- Shared Fullscreen Markdown Note Editor Modal (v6.3.0) -->
+<!-- Shared Fullscreen Markdown Note Editor Modal (v9.8.5 i18n) -->
 {% from "components/_searchable_select.html" import render_searchable_select, render_searchable_select_scripts %}
+{% set note_proj_opts = [] %}
+{% for p in projects %}
+    {% set _ = note_proj_opts.append({'id': p.id, 'label': '[' ~ p.code ~ '] ' ~ p.name}) %}
+{% endfor %}
+{% set def_note_proj_label = ('[' ~ current_user.default_project.code ~ '] ' ~ current_user.default_project.name) if current_user.default_project else '' %}
+
 <div class="modal fade" id="noteEditorModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-fullscreen">
         <div class="modal-content glass-panel border-0">
@@ -12,52 +18,45 @@
                 <div class="modal-header border-secondary py-2 px-4 d-flex flex-wrap align-items-center justify-content-between gap-2">
                     <div class="d-flex align-items-center gap-2 flex-grow-1">
                         <i class="bi bi-journal-richtext fs-4 text-warning"></i>
-                        <input type="text" class="form-control form-control-lg bg-dark text-light border-secondary fw-bold" name="title" id="noteEditorTitle" placeholder="Note title..." required maxlength="200">
+                        <input type="text" class="form-control form-control-lg bg-dark text-light border-secondary fw-bold" name="title" id="noteEditorTitle" placeholder="{{ _('Note title...') }}" required maxlength="200">
                     </div>
                     <div class="d-flex align-items-center gap-2">
                         <div class="form-check form-switch me-2">
                             <input class="form-check-input" type="checkbox" role="switch" name="is_pinned" id="noteEditorPinned" value="1">
-                            <label class="form-check-label small" for="noteEditorPinned"><i class="bi bi-pin-angle-fill text-warning"></i> Pin</label>
+                            <label class="form-check-label small" for="noteEditorPinned"><i class="bi bi-pin-angle-fill text-warning"></i> {{ _('Pin') }}</label>
                         </div>
-                        <a href="#" id="noteEditorDownloadBtn" class="btn btn-sm btn-outline-info d-none" title="Download .md file">
+                        <a href="#" id="noteEditorDownloadBtn" class="btn btn-sm btn-outline-info d-none" title="{{ _('Download .md file') }}">
                             <i class="bi bi-download me-1"></i> .md
                         </a>
-                        <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold px-3" title="Save Note (Ctrl+S)">
-                            <i class="bi bi-floppy-fill me-1"></i> Save Note
+                        <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold px-3" title="{{ _('Save Note (Ctrl+S)') }}">
+                            <i class="bi bi-floppy-fill me-1"></i> {{ _('Save Note') }}
                         </button>
                         <button type="button" class="btn btn-sm btn-outline-light" data-bs-dismiss="modal">
-                            <i class="bi bi-x-lg"></i> Close
+                            <i class="bi bi-x-lg"></i> {{ _('Close') }}
                         </button>
                     </div>
                 </div>
 
                 <!-- 2. Metadata Bar (Project & Tags) -->
                 <div class="px-4 py-2 bg-dark bg-opacity-50 border-bottom border-secondary d-flex flex-wrap align-items-center gap-3">
-                    <div class="d-flex align-items-center gap-2">
-                        <label class="small opacity-75 mb-0" for="noteEditorProject"><i class="bi bi-kanban text-info me-1"></i>Project:</label>
-                     <div class="col-md-4">
-                         <label class="form-label small fw-semibold mb-1">Project (Search or + Create)</label>
-                         {% set note_proj_opts = [] %}
-                         {% for p in projects %}
-                             {% set _ = note_proj_opts.append({'id': p.id, 'label': '[' ~ p.code ~ '] ' ~ p.name}) %}
-                         {% endfor %}
-                         {% set def_note_proj_label = ('[' ~ current_user.default_project.code ~ '] ' ~ current_user.default_project.name) if current_user.default_project else '' %}
-                         {{ render_searchable_select(
-                             'note_modal_project',
-                             'project_id',
-                             note_proj_opts,
-                             selected_id=current_user.default_project_id,
-                             selected_label=def_note_proj_label,
-                             placeholder='Project (type or + add)...',
-                             entity_type='project',
-                             allow_empty=True
-                         ) }}
-                     </div>
-
+                    <div class="d-flex align-items-center gap-2" style="min-width: 260px;">
+                        <label class="small opacity-75 mb-0 flex-shrink-0"><i class="bi bi-kanban text-info me-1"></i>{{ _('Project') }}:</label>
+                        <div class="flex-grow-1">
+                            {{ render_searchable_select(
+                                'note_modal_project',
+                                'project_id',
+                                note_proj_opts,
+                                selected_id=current_user.default_project_id,
+                                selected_label=def_note_proj_label,
+                                placeholder=_('Project (type or + add)...'),
+                                entity_type='project',
+                                allow_empty=True
+                            ) }}
+                        </div>
                     </div>
 
                     <div class="d-flex align-items-center gap-2 flex-wrap">
-                        <span class="small opacity-75"><i class="bi bi-tags text-info me-1"></i>Tags:</span>
+                        <span class="small opacity-75"><i class="bi bi-tags text-info me-1"></i>{{ _('Tags') }}:</span>
                         {% for t in all_tags %}
                         <div class="form-check form-check-inline m-0">
                             <input class="form-check-input note-tag-checkbox" type="checkbox" name="tag_ids" value="{{ t.id }}" id="noteTagCheck-{{ t.id }}">
@@ -66,7 +65,7 @@
                             </label>
                         </div>
                         {% endfor %}
-                        <input type="text" class="form-control form-control-sm bg-dark text-light border-secondary" name="inline_tags" id="noteEditorInlineTags" placeholder="+ new tags (comma separated)" style="width: 210px;">
+                        <input type="text" class="form-control form-control-sm bg-dark text-light border-secondary" name="inline_tags" id="noteEditorInlineTags" placeholder="{{ _('+ new tags (comma separated)') }}" style="width: 210px;">
                     </div>
                 </div>
 
@@ -75,70 +74,70 @@
                     <div class="d-flex flex-wrap align-items-center gap-1">
                         <!-- Text Style -->
                         <div class="btn-group btn-group-sm me-1" role="group" aria-label="Text Formatting">
-                            <button type="button" class="btn btn-outline-secondary text-light" onclick="insertMdWrap('**', '**', 'bold text')" title="Bold (Ctrl+B)">
+                            <button type="button" class="btn btn-outline-secondary text-light" onclick="insertMdWrap('**', '**')" title="{{ _('Bold (Ctrl+B)') }}">
                                 <i class="bi bi-type-bold"></i>
                             </button>
-                            <button type="button" class="btn btn-outline-secondary text-light" onclick="insertMdWrap('*', '*', 'italic text')" title="Italic (Ctrl+I)">
+                            <button type="button" class="btn btn-outline-secondary text-light" onclick="insertMdWrap('*', '*')" title="{{ _('Italic (Ctrl+I)') }}">
                                 <i class="bi bi-type-italic"></i>
                             </button>
-                            <button type="button" class="btn btn-outline-secondary text-light" onclick="insertMdWrap('~~', '~~', 'strikethrough')" title="Strikethrough">
+                            <button type="button" class="btn btn-outline-secondary text-light" onclick="insertMdWrap('~~', '~~')" title="{{ _('Strikethrough') }}">
                                 <i class="bi bi-type-strikethrough"></i>
                             </button>
                         </div>
 
                         <!-- Headings -->
                         <div class="btn-group btn-group-sm me-1" role="group" aria-label="Headings">
-                            <button type="button" class="btn btn-outline-secondary text-light fw-bold" onclick="insertMdLinePrefix('# ', 'Heading 1')" title="Heading 1">H1</button>
-                            <button type="button" class="btn btn-outline-secondary text-light fw-bold" onclick="insertMdLinePrefix('## ', 'Heading 2')" title="Heading 2">H2</button>
-                            <button type="button" class="btn btn-outline-secondary text-light fw-bold" onclick="insertMdLinePrefix('### ', 'Heading 3')" title="Heading 3">H3</button>
+                            <button type="button" class="btn btn-outline-secondary text-light fw-bold" onclick="insertMdLinePrefix('# ')" title="{{ _('Heading 1') }}">H1</button>
+                            <button type="button" class="btn btn-outline-secondary text-light fw-bold" onclick="insertMdLinePrefix('## ')" title="{{ _('Heading 2') }}">H2</button>
+                            <button type="button" class="btn btn-outline-secondary text-light fw-bold" onclick="insertMdLinePrefix('### ')" title="{{ _('Heading 3') }}">H3</button>
                         </div>
 
                         <!-- Lists & Checklists -->
                         <div class="btn-group btn-group-sm me-1" role="group" aria-label="Lists">
-                            <button type="button" class="btn btn-outline-secondary text-light" onclick="insertMdLinePrefix('- ', 'List item')" title="Bullet List">
+                            <button type="button" class="btn btn-outline-secondary text-light" onclick="insertMdLinePrefix('- ')" title="{{ _('Bullet List') }}">
                                 <i class="bi bi-list-ul"></i>
                             </button>
-                            <button type="button" class="btn btn-outline-secondary text-light" onclick="insertMdLinePrefix('1. ', 'Numbered item')" title="Numbered List">
+                            <button type="button" class="btn btn-outline-secondary text-light" onclick="insertMdLinePrefix('1. ')" title="{{ _('Numbered List') }}">
                                 <i class="bi bi-list-ol"></i>
                             </button>
-                            <button type="button" class="btn btn-outline-secondary text-light" onclick="insertMdLinePrefix('- [ ] ', 'Task step')" title="Checklist Item">
+                            <button type="button" class="btn btn-outline-secondary text-light" onclick="insertMdLinePrefix('- [ ] ')" title="{{ _('Checklist Item') }}">
                                 <i class="bi bi-check2-square"></i>
                             </button>
                         </div>
 
                         <!-- Code, Quote, Table, Link, Divider -->
                         <div class="btn-group btn-group-sm" role="group" aria-label="Blocks">
-                            <button type="button" class="btn btn-outline-secondary text-light" onclick="insertMdWrap('`', '`', 'code')" title="Inline Code">
+                            <button type="button" class="btn btn-outline-secondary text-light" onclick="insertMdWrap('`', '`')" title="{{ _('Inline Code') }}">
                                 <i class="bi bi-code"></i>
                             </button>
-                            <button type="button" class="btn btn-outline-secondary text-light" onclick="insertMdWrap('\n```\n', '\n```\n', 'code block')" title="Code Block">
+                            <button type="button" class="btn btn-outline-secondary text-light" onclick="insertMdWrap('\n```\n', '\n```\n')" title="{{ _('Code Block') }}">
                                 <i class="bi bi-code-square"></i>
                             </button>
-                            <button type="button" class="btn btn-outline-secondary text-light" onclick="insertMdLinePrefix('> ', 'Quote')" title="Blockquote">
+                            <button type="button" class="btn btn-outline-secondary text-light" onclick="insertMdLinePrefix('> ')" title="{{ _('Blockquote') }}">
                                 <i class="bi bi-quote"></i>
                             </button>
-                            <button type="button" class="btn btn-outline-secondary text-light" onclick="insertMdTable()" title="Insert Markdown Table">
+                            <button type="button" class="btn btn-outline-secondary text-light" onclick="insertMdTable()" title="{{ _('Insert Markdown Table') }}">
                                 <i class="bi bi-table"></i>
                             </button>
-                            <button type="button" class="btn btn-outline-secondary text-light" onclick="insertMdWrap('[', '](https://)', 'link title')" title="Insert Link">
+                            <button type="button" class="btn btn-outline-secondary text-light" onclick="insertMdWrap('[', '](https://)')" title="{{ _('Insert Link') }}">
                                 <i class="bi bi-link-45deg"></i>
                             </button>
-                            <button type="button" class="btn btn-outline-secondary text-light" onclick="insertMdSnippet('\n---\n')" title="Horizontal Rule">
+                            <button type="button" class="btn btn-outline-secondary text-light" onclick="insertMdSnippet('\n---\n')" title="{{ _('Horizontal Rule') }}">
                                 <i class="bi bi-hr"></i>
                             </button>
                         </div>
                     </div>
 
-                    <!-- View Mode Switcher: Write | Split | Preview -->
+                    <!-- View Mode Switcher: Write | Split View | Preview -->
                     <div class="btn-group btn-group-sm" role="group" aria-label="Editor Mode">
                         <button type="button" class="btn btn-outline-info active" id="mdModeWriteBtn" onclick="setNoteEditorMode('write')">
-                            <i class="bi bi-pencil-square me-1"></i> Write
+                            <i class="bi bi-pencil-square me-1"></i> {{ _('Write') }}
                         </button>
                         <button type="button" class="btn btn-outline-info" id="mdModeSplitBtn" onclick="setNoteEditorMode('split')">
-                            <i class="bi bi-layout-split me-1"></i> Split
+                            <i class="bi bi-layout-split me-1"></i> {{ _('Split View') }}
                         </button>
                         <button type="button" class="btn btn-outline-info" id="mdModePreviewBtn" onclick="setNoteEditorMode('preview')">
-                            <i class="bi bi-eye me-1"></i> Preview
+                            <i class="bi bi-eye me-1"></i> {{ _('Preview') }}
                         </button>
                     </div>
                 </div>
@@ -148,13 +147,13 @@
                     <div class="row g-3 flex-grow-1 h-100 overflow-hidden">
                         <!-- Raw Markdown Textarea Pane -->
                         <div class="col-12 d-flex flex-column h-100" id="noteWritePane">
-                            <textarea class="form-control bg-dark text-light border-secondary flex-grow-1 font-monospace p-3" name="content" id="noteEditorContent" placeholder="Write your note in Markdown..." style="resize: none; min-height: 400px; line-height: 1.6;" oninput="scheduleNoteLivePreview()"></textarea>
+                            <textarea class="form-control bg-dark text-light border-secondary flex-grow-1 font-monospace p-3" name="content" id="noteEditorContent" placeholder="{{ _('Write your note in Markdown...') }}" style="resize: none; min-height: 400px; line-height: 1.6;" oninput="scheduleNoteLivePreview()"></textarea>
                         </div>
 
                         <!-- Rendered HTML Preview Pane -->
                         <div class="col-md-6 d-none flex-column h-100" id="notePreviewPane">
                             <div class="p-3 rounded-3 bg-dark bg-opacity-75 border border-secondary text-light flex-grow-1 overflow-auto" id="notePreviewContainer" style="min-height: 400px; line-height: 1.6;">
-                                <span class="small opacity-50">Markdown preview will appear here...</span>
+                                <span class="small opacity-50">{{ _('Markdown preview will appear here...') }}</span>
                             </div>
                         </div>
                     </div>
@@ -167,6 +166,28 @@
 <script>
 let notePreviewTimer = null;
 let currentEditorMode = 'write';
+const NOTE_I18N = {
+    emptyNote: {{ _('Empty note...')|tojson }},
+    saved: {{ _('Saved!')|tojson }},
+};
+const NOTE_PROJECT_LABELS = {
+    {% for p in projects %}
+    '{{ p.id }}': {{ ('[' ~ p.code ~ '] ' ~ p.name)|tojson }},
+    {% endfor %}
+};
+
+function _setNoteModalProject(projectId) {
+    const pid = projectId ? String(projectId) : '';
+    const label = pid ? (NOTE_PROJECT_LABELS[pid] || '') : '';
+    if (window.chooseSearchableOption) {
+        window.chooseSearchableOption('note_modal_project', pid, label);
+    } else {
+        const h = document.getElementById('note_modal_project_hidden');
+        const i = document.getElementById('note_modal_project_input');
+        if (h) h.value = pid;
+        if (i) i.value = label;
+    }
+}
 
 function setNoteEditorMode(mode) {
     currentEditorMode = mode;
@@ -219,7 +240,7 @@ function refreshNoteLivePreview() {
     })
     .then(r => r.json())
     .then(data => {
-        container.innerHTML = data.html || '<span class="small opacity-50">Empty note...</span>';
+        container.innerHTML = data.html || ('<span class="small opacity-50">' + NOTE_I18N.emptyNote + '</span>');
     })
     .catch(() => {});
 }
@@ -251,7 +272,6 @@ function insertMdLinePrefix(prefix) {
     scheduleNoteLivePreview();
 }
 
-
 function insertMdSnippet(snippet) {
     const ta = document.getElementById('noteEditorContent');
     if (!ta) return;
@@ -273,9 +293,7 @@ function openNewNoteModal() {
     document.getElementById('noteEditorContent').value = '';
     document.getElementById('noteEditorPinned').checked = false;
     document.getElementById('noteEditorInlineTags').value = '';
-    const defaultProjId = '{{ current_user.default_project_id or "0" }}';
-    const projSelect = document.getElementById('noteEditorProject');
-    if (projSelect) projSelect.value = defaultProjId;
+    _setNoteModalProject('{{ current_user.default_project_id or "" }}');
     document.querySelectorAll('.note-tag-checkbox').forEach(cb => cb.checked = false);
     const dlBtn = document.getElementById('noteEditorDownloadBtn');
     if (dlBtn) dlBtn.classList.add('d-none');
@@ -296,8 +314,7 @@ function openEditNoteModal(noteId) {
             document.getElementById('noteEditorContent').value = data.content || '';
             document.getElementById('noteEditorPinned').checked = !!data.is_pinned;
             document.getElementById('noteEditorInlineTags').value = '';
-            const projSelect = document.getElementById('noteEditorProject');
-            if (projSelect) projSelect.value = data.project_id ? String(data.project_id) : '0';
+            _setNoteModalProject(data.project_id ? String(data.project_id) : '');
 
             const tagSet = new Set(data.tag_ids || []);
             document.querySelectorAll('.note-tag-checkbox').forEach(cb => {
@@ -350,7 +367,7 @@ function saveNoteInBackground() {
             const saveBtn = form.querySelector('button[type="submit"]');
             if (saveBtn) {
                 const originalHTML = saveBtn.innerHTML;
-                saveBtn.innerHTML = '<i class="bi bi-check-lg me-1"></i> Saved!';
+                saveBtn.innerHTML = '<i class="bi bi-check-lg me-1"></i> ' + NOTE_I18N.saved;
                 saveBtn.classList.remove('btn-warning');
                 saveBtn.classList.add('btn-success');
                 setTimeout(() => {
@@ -379,16 +396,14 @@ document.addEventListener('keydown', function (e) {
     } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
         if (document.activeElement && document.activeElement.id === 'noteEditorContent') {
             e.preventDefault();
-            insertMdWrap('**', '**', 'bold text');
+            insertMdWrap('**', '**');
         }
     } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'i') {
         if (document.activeElement && document.activeElement.id === 'noteEditorContent') {
             e.preventDefault();
-            insertMdWrap('*', '*', 'italic text');
+            insertMdWrap('*', '*');
         }
     }
 });
-
-
 </script>
 {{ render_searchable_select_scripts() }}

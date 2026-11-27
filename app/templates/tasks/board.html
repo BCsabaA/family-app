@@ -3,7 +3,7 @@
 {% from "components/_searchable_select.html" import render_searchable_select, render_searchable_select_scripts %}
 {% from "components/_attachment_modal.html" import render_attachment_button, render_attachment_modal %}
 
-{% block title %}Task Manager — Kanban Board — family-app{% endblock %}
+{% block title %}{{ _('Task Manager') }} — {{ _('Kanban Board') }} — family-app{% endblock %}
 
 {% block content %}
 <div class="container-fluid py-4 px-3 px-lg-5">
@@ -16,61 +16,61 @@
                 <i class="bi bi-kanban-fill fs-3"></i>
             </div>
             <div>
-                <h1 class="h4 fw-bold mb-1">Kanban Board</h1>
-                <p class="small opacity-75 mb-0">Visual workflow across TODO, IN PROGRESS, BLOCKED, and DONE columns</p>
+                <h1 class="h4 fw-bold mb-1">{{ _('Kanban Board') }}</h1>
+                <p class="small opacity-75 mb-0">{{ _('Visual workflow across TODO, IN PROGRESS, BLOCKED, and DONE columns') }}</p>
             </div>
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
             <a href="{{ url_for('tasks.kanban_board', assignee_id=current_user.id) }}" class="btn btn-sm {% if selected_assignee_id == current_user.id %}btn-info text-dark fw-semibold{% else %}btn-outline-info{% endif %} px-3 py-2">
-                <i class="bi bi-person-check-fill me-1"></i> My Tasks
+                <i class="bi bi-person-check-fill me-1"></i> {{ _('My Tasks') }}
             </a>
             <button type="button" class="btn btn-sm btn-success px-3 py-2 fw-semibold" data-bs-toggle="modal" data-bs-target="#addBoardTaskModal">
-                <i class="bi bi-plus-circle-fill me-1"></i> New Task
+                <i class="bi bi-plus-circle-fill me-1"></i> {{ _('New Task') }}
             </button>
         </div>
     </div>
-    
+
     <!-- Quick Task Capture Bar -->
     <div class="glass-panel rounded-4 p-3 mb-4 shadow-sm">
         <form method="POST" action="{{ url_for('tasks.quick_add_task') }}" class="row g-2 align-items-center">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="next" value="{{ request.full_path }}">
             <div class="col-md-7">
-                <input type="text" class="form-control form-control-sm" name="title" placeholder="⚡ Quick task title (Press Enter to capture)..." required maxlength="200">
+                <input type="text" class="form-control form-control-sm" name="title" placeholder="⚡ {{ _('Quick task title (Press Enter to capture)...') }}" required maxlength="200">
             </div>
             <div class="col-md-3">
-             {% set board_proj_opts = [] %}
-             {% for p in projects %}
-                 {% set _ = board_proj_opts.append({'id': p.id, 'label': '[' ~ p.code ~ '] ' ~ p.name}) %}
-             {% endfor %}
-             {% set def_board_proj_label = ('[' ~ current_user.default_project.code ~ '] ' ~ current_user.default_project.name) if current_user.default_project else '' %}
-             {{ render_searchable_select(
-                 'board_quick_task_project',
-                 'project_id',
-                 board_proj_opts,
-                 selected_id=current_user.default_project_id,
-                 selected_label=def_board_proj_label,
-                 placeholder='Project (type or + add)...',
-                 entity_type='project',
-                 allow_empty=True
-             ) }}
+                {% set board_proj_opts = [] %}
+                {% for p in projects %}
+                    {% set _ = board_proj_opts.append({'id': p.id, 'label': '[' ~ p.code ~ '] ' ~ p.name}) %}
+                {% endfor %}
+                {% set def_board_proj_label = ('[' ~ current_user.default_project.code ~ '] ' ~ current_user.default_project.name) if current_user.default_project else '' %}
+                {{ render_searchable_select(
+                    'board_quick_task_project',
+                    'project_id',
+                    board_proj_opts,
+                    selected_id=current_user.default_project_id,
+                    selected_label=def_board_proj_label,
+                    placeholder=_('Project (type or + add)...'),
+                    entity_type='project',
+                    allow_empty=True
+                ) }}
             </div>
             <div class="col-md-2 text-end">
                 <button type="submit" class="btn btn-sm btn-info text-dark fw-bold w-100">
-                    <i class="bi bi-plus-lg me-1"></i> Quick Add
+                    <i class="bi bi-plus-lg me-1"></i> {{ _('Quick Add') }}
                 </button>
             </div>
         </form>
     </div>
 
-    <!-- Clickable Deadline Alerts Banner (Overdue & Due Today open Edit Modal on click) -->
+    <!-- Clickable Deadline Alerts Banner -->
     {% if deadline_alerts.overdue or deadline_alerts.due_today %}
     <div class="row g-3 mb-4">
         {% if deadline_alerts.overdue %}
         <div class="col-12 col-lg-6">
             <div class="glass-panel rounded-4 p-3 border border-danger border-opacity-50 h-100">
                 <h2 class="h6 fw-bold text-danger mb-2">
-                    <i class="bi bi-exclamation-octagon-fill me-2"></i>Overdue Tasks ({{ deadline_alerts.overdue|length }})
+                    <i class="bi bi-exclamation-octagon-fill me-2"></i>{{ _('Overdue Tasks') }} ({{ deadline_alerts.overdue|length }})
                 </h2>
                 <div class="d-flex flex-wrap gap-2">
                     {% for ot in deadline_alerts.overdue %}
@@ -79,7 +79,7 @@
                             style="cursor: pointer;"
                             data-bs-toggle="modal"
                             data-bs-target="#editBoardTaskModal-{{ ot.id }}"
-                            title="Click to edit overdue task">
+                            title="{{ _('Click to edit overdue task') }}">
                         <i class="bi bi-pencil-square me-1"></i><strong>{{ ot.title }}</strong> ({{ ot.due_date }})
                     </button>
                     {% endfor %}
@@ -91,7 +91,7 @@
         <div class="col-12 col-lg-6">
             <div class="glass-panel rounded-4 p-3 border border-warning border-opacity-50 h-100">
                 <h2 class="h6 fw-bold text-warning mb-2">
-                    <i class="bi bi-calendar-check-fill me-2"></i>Due Today ({{ deadline_alerts.due_today|length }})
+                    <i class="bi bi-calendar-check-fill me-2"></i>{{ _('Due Today') }} ({{ deadline_alerts.due_today|length }})
                 </h2>
                 <div class="d-flex flex-wrap gap-2">
                     {% for dt in deadline_alerts.due_today %}
@@ -100,8 +100,8 @@
                             style="cursor: pointer;"
                             data-bs-toggle="modal"
                             data-bs-target="#editBoardTaskModal-{{ dt.id }}"
-                            title="Click to edit task due today">
-                        <i class="bi bi-pencil-square me-1"></i><strong>{{ dt.title }}</strong> ({{ dt.priority }})
+                            title="{{ _('Click to edit task due today') }}">
+                        <i class="bi bi-pencil-square me-1"></i><strong>{{ dt.title }}</strong> ({{ _(dt.priority) }})
                     </button>
                     {% endfor %}
                 </div>
@@ -116,8 +116,8 @@
         <form method="GET" action="{{ url_for('tasks.kanban_board') }}" class="row g-2 align-items-center">
             <div class="col-sm-6 col-md-3">
                 <select name="project_id" class="form-select form-select-sm">
-                    <option value="">All Projects &amp; Inbox</option>
-                    <option value="0" {% if selected_project_id == 0 %}selected{% endif %}>📥 Inbox (No Project)</option>
+                    <option value="">{{ _('All Projects & Inbox')|forceescape }}</option>
+                    <option value="0" {% if selected_project_id == 0 %}selected{% endif %}>📥 {{ _('Inbox (No Project)') }}</option>
                     {% for proj in projects %}
                     <option value="{{ proj.id }}" {% if selected_project_id == proj.id %}selected{% endif %}>
                         [{{ proj.code }}] {{ proj.name }}
@@ -127,19 +127,19 @@
             </div>
             <div class="col-sm-6 col-md-3">
                 <select name="assignee_id" class="form-select form-select-sm">
-                    <option value="">All Assignees</option>
-                    <option value="{{ current_user.id }}" {% if selected_assignee_id == current_user.id %}selected{% endif %}>👤 My Tasks ({{ current_user.display_name }})</option>
-                    <option value="0" {% if selected_assignee_id == 0 %}selected{% endif %}>— Unassigned —</option>
+                    <option value="">{{ _('All Assignees') }}</option>
+                    <option value="{{ current_user.id }}" {% if selected_assignee_id == current_user.id %}selected{% endif %}>👤 {{ _('My Tasks') }} ({{ current_user.display_name }})</option>
+                    <option value="0" {% if selected_assignee_id == 0 %}selected{% endif %}>{{ _('— Unassigned —') }}</option>
                     {% for u in users %}
-                    {% if u.id != current_user.id %}
-                    <option value="{{ u.id }}" {% if selected_assignee_id == u.id %}selected{% endif %}>{{ u.display_name }}</option>
-                    {% endif %}
+                        {% if u.id != current_user.id %}
+                        <option value="{{ u.id }}" {% if selected_assignee_id == u.id %}selected{% endif %}>{{ u.display_name }}</option>
+                        {% endif %}
                     {% endfor %}
                 </select>
             </div>
             <div class="col-sm-6 col-md-2">
                 <select name="tag_id" class="form-select form-select-sm">
-                    <option value="">All Global Tags</option>
+                    <option value="">{{ _('All Global Tags') }}</option>
                     {% for tag in tags %}
                     <option value="{{ tag.id }}" {% if selected_tag_id == tag.id %}selected{% endif %}>#{{ tag.name }}</option>
                     {% endfor %}
@@ -147,18 +147,18 @@
             </div>
             <div class="col-sm-6 col-md-2">
                 <select name="priority" class="form-select form-select-sm">
-                    <option value="">All Priorities</option>
+                    <option value="">{{ _('All Priorities') }}</option>
                     {% for pr in priorities %}
-                    <option value="{{ pr }}" {% if selected_priority == pr %}selected{% endif %}>{{ pr }}</option>
+                    <option value="{{ pr }}" {% if selected_priority == pr %}selected{% endif %}>{{ _(pr) }}</option>
                     {% endfor %}
                 </select>
             </div>
             <div class="col-12 col-md-2 d-flex gap-2">
                 <button type="submit" class="btn btn-sm btn-primary px-3 w-100">
-                    <i class="bi bi-funnel me-1"></i> Filter
+                    <i class="bi bi-funnel me-1"></i> {{ _('Filter') }}
                 </button>
                 {% if selected_project_id is not none or selected_priority or selected_assignee_id is not none or selected_tag_id %}
-                <a href="{{ url_for('tasks.kanban_board') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+                <a href="{{ url_for('tasks.kanban_board') }}" class="btn btn-sm btn-outline-secondary">{{ _('Reset') }}</a>
                 {% endif %}
             </div>
         </form>
@@ -166,10 +166,10 @@
 
     <!-- 4-Column Kanban Grid -->
     {% set col_meta = [
-        ('TODO', 'To Do', 'secondary', 'bi-circle'),
-        ('IN_PROGRESS', 'In Progress', 'primary', 'bi-play-circle-fill'),
-        ('BLOCKED', 'Blocked', 'danger', 'bi-slash-circle-fill'),
-        ('DONE', 'Done', 'success', 'bi-check-circle-fill')
+        ('TODO', _('To Do'), 'secondary', 'bi-circle'),
+        ('IN_PROGRESS', _('In Progress'), 'primary', 'bi-play-circle-fill'),
+        ('BLOCKED', _('Blocked'), 'danger', 'bi-slash-circle-fill'),
+        ('DONE', _('Done'), 'success', 'bi-check-circle-fill')
     ] %}
     <div class="row g-3">
         {% for col_key, col_title, col_color, col_icon in col_meta %}
@@ -184,12 +184,12 @@
                         <h2 class="h6 fw-bold mb-0">{{ col_title }}</h2>
                         <span class="badge bg-{{ col_color }} rounded-pill">{{ col_tasks|length }}</span>
                     </div>
-                    <span class="small opacity-75" title="Total Estimated Time in Column">
+                    <span class="small opacity-75" title="{{ _('Total Estimated Time in Column') }}">
                         <i class="bi bi-clock me-1"></i>
                         {% if col_mins >= 60 %}
-                            {{ col_mins // 60 }}h {{ col_mins % 60 }}m
+                        {{ col_mins // 60 }}h {{ col_mins % 60 }}m
                         {% else %}
-                            {{ col_mins }}m
+                        {{ col_mins }}m
                         {% endif %}
                     </span>
                 </div>
@@ -207,18 +207,18 @@
                                     {{ t.project.code }}
                                 </span>
                                 {% else %}
-                                <span class="badge bg-secondary mb-1" style="font-size: 0.65rem;">Inbox</span>
+                                <span class="badge bg-secondary mb-1" style="font-size: 0.65rem;">{{ _('Inbox') }}</span>
                                 {% endif %}
                             </div>
                             <div class="d-flex align-items-center gap-1">
                                 {% if t.priority == 'CRITICAL' %}
-                                <span class="badge bg-danger" style="font-size: 0.65rem;">CRITICAL</span>
+                                <span class="badge bg-danger" style="font-size: 0.65rem;">{{ _('CRITICAL') }}</span>
                                 {% elif t.priority == 'HIGH' %}
-                                <span class="badge bg-warning text-dark" style="font-size: 0.65rem;">HIGH</span>
+                                <span class="badge bg-warning text-dark" style="font-size: 0.65rem;">{{ _('HIGH') }}</span>
                                 {% elif t.priority == 'MEDIUM' %}
-                                <span class="badge bg-info text-dark" style="font-size: 0.65rem;">MEDIUM</span>
+                                <span class="badge bg-info text-dark" style="font-size: 0.65rem;">{{ _('MEDIUM') }}</span>
                                 {% else %}
-                                <span class="badge bg-secondary" style="font-size: 0.65rem;">LOW</span>
+                                <span class="badge bg-secondary" style="font-size: 0.65rem;">{{ _('LOW') }}</span>
                                 {% endif %}
                             </div>
                         </div>
@@ -242,16 +242,16 @@
                                 {% if t.assignee %}
                                 <i class="bi bi-person-circle me-1 text-info"></i>{{ t.assignee.display_name }}
                                 {% else %}
-                                <i class="bi bi-person-dash me-1"></i>Unassigned
+                                <i class="bi bi-person-dash me-1"></i>{{ _('Unassigned') }}
                                 {% endif %}
                             </span>
                             {% if t.estimated_minutes %}
                             <span>
                                 <i class="bi bi-hourglass-split me-1 text-warning"></i>
                                 {% if t.estimated_minutes >= 60 %}
-                                    {{ t.estimated_minutes // 60 }}h {{ t.estimated_minutes % 60 }}m
+                                {{ t.estimated_minutes // 60 }}h {{ t.estimated_minutes % 60 }}m
                                 {% else %}
-                                    {{ t.estimated_minutes }}m
+                                {{ t.estimated_minutes }}m
                                 {% endif %}
                             </span>
                             {% endif %}
@@ -261,22 +261,22 @@
                         <div class="d-flex align-items-center justify-content-between small mb-2">
                             {% if t.due_date %}
                                 {% if t.status != 'DONE' and t.due_date < today %}
-                                <button type="button" class="badge bg-danger border-0" style="cursor: pointer;" data-bs-toggle="modal" data-bs-target="#editBoardTaskModal-{{ t.id }}" title="Overdue — click to edit">
-                                    <i class="bi bi-exclamation-circle me-1"></i>{{ t.due_date }} (Overdue)
+                                <button type="button" class="badge bg-danger border-0" style="cursor: pointer;" data-bs-toggle="modal" data-bs-target="#editBoardTaskModal-{{ t.id }}" title="{{ _('Overdue — click to edit') }}">
+                                    <i class="bi bi-exclamation-circle me-1"></i>{{ t.due_date }} ({{ _('Overdue') }})
                                 </button>
                                 {% elif t.status != 'DONE' and t.due_date == today %}
-                                <button type="button" class="badge bg-warning text-dark border-0" style="cursor: pointer;" data-bs-toggle="modal" data-bs-target="#editBoardTaskModal-{{ t.id }}" title="Due Today — click to edit">
-                                    Today ({{ t.due_date }})
+                                <button type="button" class="badge bg-warning text-dark border-0" style="cursor: pointer;" data-bs-toggle="modal" data-bs-target="#editBoardTaskModal-{{ t.id }}" title="{{ _('Due Today — click to edit') }}">
+                                    {{ _('Today') }} ({{ t.due_date }})
                                 </button>
                                 {% else %}
                                 <span class="small opacity-75"><i class="bi bi-calendar3 me-1"></i>{{ t.due_date }}</span>
                                 {% endif %}
                             {% else %}
-                                <span></span>
+                            <span></span>
                             {% endif %}
                             {% if t.recurrence_rule %}
                             <span class="badge bg-dark border border-info text-info" style="font-size: 0.65rem;">
-                                <i class="bi bi-arrow-repeat me-1"></i>{{ t.recurrence_interval }}x {{ t.recurrence_rule }}
+                                <i class="bi bi-arrow-repeat me-1"></i>{{ t.recurrence_interval }}x {{ _(t.recurrence_rule) }}
                             </span>
                             {% endif %}
                         </div>
@@ -285,15 +285,13 @@
                         <!-- Card Footer: Checklist button, Edit button & Quick Status Move -->
                         <div class="d-flex align-items-center justify-content-between pt-2 border-top border-secondary mt-auto">
                             <div class="d-inline-flex gap-1">
-                                <div class="d-inline-flex gap-1">
-                                    <button type="button" class="btn btn-sm {% if total_subs > 0 and done_subs == total_subs %}btn-outline-success{% else %}btn-outline-light{% endif %} py-0 px-2" data-bs-toggle="modal" data-bs-target="#boardChecklistModal-{{ t.id }}" title="Checklist">
-                                        <i class="bi bi-card-checklist me-1"></i>{{ done_subs }}/{{ total_subs }}
-                                    </button>
-                                    <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" data-bs-toggle="modal" data-bs-target="#editBoardTaskModal-{{ t.id }}" title="Edit Task">
-                                        <i class="bi bi-pencil"></i>
-                                    </button>
-                                    {{ render_attachment_button('task', t.id) }}
-                                </div>
+                                <button type="button" class="btn btn-sm {% if total_subs > 0 and done_subs == total_subs %}btn-outline-success{% else %}btn-outline-light{% endif %} py-0 px-2" data-bs-toggle="modal" data-bs-target="#boardChecklistModal-{{ t.id }}" title="{{ _('Checklist') }}">
+                                    <i class="bi bi-card-checklist me-1"></i>{{ done_subs }}/{{ total_subs }}
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" data-bs-toggle="modal" data-bs-target="#editBoardTaskModal-{{ t.id }}" title="{{ _('Edit Task') }}">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                {{ render_attachment_button('task', t.id) }}
                             </div>
 
                             <div class="d-inline-flex gap-1">
@@ -302,7 +300,7 @@
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <input type="hidden" name="next" value="{{ request.full_path }}">
                                     <input type="hidden" name="status" value="TODO">
-                                    <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-2" title="Move to To Do">
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-2" title="{{ _('Move to To Do') }}">
                                         <i class="bi bi-arrow-counterclockwise"></i>
                                     </button>
                                 </form>
@@ -312,7 +310,7 @@
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <input type="hidden" name="next" value="{{ request.full_path }}">
                                     <input type="hidden" name="status" value="IN_PROGRESS">
-                                    <button type="submit" class="btn btn-sm btn-outline-primary py-0 px-2" title="Start Progress">
+                                    <button type="submit" class="btn btn-sm btn-outline-primary py-0 px-2" title="{{ _('Start Progress') }}">
                                         <i class="bi bi-play-fill"></i>
                                     </button>
                                 </form>
@@ -322,7 +320,7 @@
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <input type="hidden" name="next" value="{{ request.full_path }}">
                                     <input type="hidden" name="status" value="BLOCKED">
-                                    <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" title="Mark Blocked">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" title="{{ _('Mark Blocked') }}">
                                         <i class="bi bi-pause-fill"></i>
                                     </button>
                                 </form>
@@ -332,7 +330,7 @@
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <input type="hidden" name="next" value="{{ request.full_path }}">
                                     <input type="hidden" name="status" value="DONE">
-                                    <button type="submit" class="btn btn-sm btn-outline-success py-0 px-2" title="Complete Task">
+                                    <button type="submit" class="btn btn-sm btn-outline-success py-0 px-2" title="{{ _('Complete Task') }}">
                                         <i class="bi bi-check2-lg"></i>
                                     </button>
                                 </form>
@@ -342,7 +340,7 @@
                     </div>
                     {% else %}
                     <div class="text-center py-4 small opacity-50 my-auto">
-                        No tasks in {{ col_title }}
+                        {{ _('No tasks in %(column)s', column=col_title) }}
                     </div>
                     {% endfor %}
                 </div>
@@ -353,7 +351,7 @@
 </div>
 
 <!-- ===================================================================== -->
-<!-- TOP-LEVEL MODALS -->
+<!-- TOP-LEVEL MODALS                                                      -->
 <!-- ===================================================================== -->
 
 <!-- Add Task Modal (from Kanban Board) -->
@@ -361,7 +359,7 @@
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
             <div class="modal-header border-secondary">
-                <h5 class="modal-title"><i class="bi bi-plus-circle-fill me-2 text-success"></i>Create New Task</h5>
+                <h5 class="modal-title"><i class="bi bi-plus-circle-fill me-2 text-success"></i>{{ _('Create New Task') }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form method="POST" action="{{ url_for('tasks.add_task_item') }}">
@@ -370,84 +368,83 @@
                     <input type="hidden" name="next" value="{{ request.full_path }}">
                     <div class="row g-3 mb-3">
                         <div class="col-md-8">
-                            <label class="form-label small">Task Title</label>
-                            <input type="text" class="form-control" name="title" required maxlength="200" placeholder="e.g. Service lawnmower">
+                            <label class="form-label small">{{ _('Task Title') }}</label>
+                            <input type="text" class="form-control" name="title" required maxlength="200" placeholder="{{ _('e.g. Service lawnmower') }}">
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label small">Project</label>
+                            <label class="form-label small">{{ _('Project') }}</label>
                             {{ render_searchable_select(
                                 'board_add_task_proj',
                                 'project_id',
                                 board_proj_opts,
                                 selected_id=selected_project_id if selected_project_id else current_user.default_project_id,
                                 selected_label=def_board_proj_label,
-                                placeholder='Inbox (or type / + add)...',
+                                placeholder=_('Inbox (or type / + add)...'),
                                 entity_type='project',
                                 allow_empty=True
                             ) }}
                         </div>
-
                     </div>
                     <div class="row g-3 mb-3">
                         <div class="col-md-4">
-                            <label class="form-label small">Priority</label>
+                            <label class="form-label small">{{ _('Priority') }}</label>
                             <select class="form-select" name="priority">
                                 {% for pr in priorities %}
-                                <option value="{{ pr }}" {% if pr == 'MEDIUM' %}selected{% endif %}>{{ pr }}</option>
+                                <option value="{{ pr }}" {% if pr == 'MEDIUM' %}selected{% endif %}>{{ _(pr) }}</option>
                                 {% endfor %}
                             </select>
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label small">Assignee</label>
+                            <label class="form-label small">{{ _('Assignee') }}</label>
                             <select class="form-select" name="assignee_id">
-                                <option value="">— Unassigned —</option>
+                                <option value="">{{ _('— Unassigned —') }}</option>
                                 {% for u in users %}
                                 <option value="{{ u.id }}" {% if u.id == current_user.id %}selected{% endif %}>{{ u.display_name }}</option>
                                 {% endfor %}
                             </select>
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label small">Due Date</label>
+                            <label class="form-label small">{{ _('Due Date') }}</label>
                             <input type="date" class="form-control" name="due_date">
                         </div>
                     </div>
                     <div class="row g-3 mb-3">
                         <div class="col-md-5">
-                            <label class="form-label small">Planned Time Frame</label>
+                            <label class="form-label small">{{ _('Planned Time Frame') }}</label>
                             <div class="input-group">
-                                <input type="number" step="0.5" min="1" class="form-control" name="estimated_value" placeholder="e.g. 30">
+                                <input type="number" step="0.5" min="1" class="form-control" name="estimated_value" placeholder="{{ _('e.g. 30') }}">
                                 <select class="form-select" name="estimated_unit" style="max-width: 120px;">
-                                    <option value="minutes" selected>Minutes</option>
-                                    <option value="hours">Hours</option>
-                                    <option value="days">Days</option>
+                                    <option value="minutes" selected>{{ _('Minutes') }}</option>
+                                    <option value="hours">{{ _('Hours') }}</option>
+                                    <option value="days">{{ _('Days') }}</option>
                                 </select>
                             </div>
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label small">Recurrence Pattern</label>
+                            <label class="form-label small">{{ _('Recurrence Pattern') }}</label>
                             <select class="form-select" name="recurrence_rule">
                                 {% for r in recurrence_rules %}
-                                <option value="{{ r }}">{{ r }}</option>
+                                <option value="{{ r }}">{{ _(r) }}</option>
                                 {% endfor %}
                             </select>
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label small">Every N</label>
+                            <label class="form-label small">{{ _('Every N') }}</label>
                             <input type="number" min="1" class="form-control" name="recurrence_interval" value="1">
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small">Inline Global Tags <span class="opacity-50">(comma-separated)</span></label>
-                        <input type="text" class="form-control" name="inline_tags" placeholder="e.g. Garden, Spring">
+                        <label class="form-label small">{{ _('Inline Global Tags') }} <span class="opacity-50">({{ _('comma-separated') }})</span></label>
+                        <input type="text" class="form-control" name="inline_tags" placeholder="{{ _('e.g. Garden, Spring') }}">
                     </div>
                     <div class="mb-2">
-                        <label class="form-label small">Checklist Items <span class="opacity-50">(one per line)</span></label>
+                        <label class="form-label small">{{ _('Checklist Items') }} <span class="opacity-50">({{ _('one per line') }})</span></label>
                         <textarea class="form-control" name="subtasks_text" rows="2"></textarea>
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-success">Create Task</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-success">{{ _('Create Task') }}</button>
                 </div>
             </form>
         </div>
@@ -474,50 +471,50 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
             <div class="modal-header border-secondary">
-                <h5 class="modal-title"><i class="bi bi-card-checklist me-2 text-info"></i>Checklist: {{ t.title }}</h5>
+                <h5 class="modal-title"><i class="bi bi-card-checklist me-2 text-info"></i>{{ _('Checklist') }}: {{ t.title }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-         <div class="modal-body">
-             <form method="POST" action="{{ url_for('tasks.add_task_subtask', task_id=t.id) }}" class="d-flex gap-2 mb-3 pb-3 border-bottom border-secondary">
-                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                 <input type="hidden" name="next" value="{{ request.full_path }}">
-                 <input type="text" class="form-control form-control-sm checklist-add-input" name="title" required maxlength="255" placeholder="Add new checklist step...">
-                 <button type="submit" class="btn btn-sm btn-primary px-3 fw-semibold">Add</button>
-             </form>
-             {% if t.subtasks %}
-             {% set pending_subs = t.subtasks | rejectattr('is_completed') | sort(attribute='title') %}
-             {% set completed_subs = t.subtasks | selectattr('is_completed') | sort(attribute='title') %}
-             {% set ordered_subs = pending_subs + completed_subs %}
-             <ul class="list-group list-group-flush mb-0">
-                 {% for sub in ordered_subs %}
-                 <li class="list-group-item bg-transparent text-light border-secondary d-flex align-items-center justify-content-between px-1">
-                     <form method="POST" action="{{ url_for('tasks.toggle_task_subtask', subtask_id=sub.id) }}" class="d-flex align-items-center gap-2 m-0">
-                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                         <input type="hidden" name="next" value="{{ request.full_path }}">
-                         <button type="submit" class="btn btn-sm {% if sub.is_completed %}btn-success{% else %}btn-outline-secondary{% endif %} py-0 px-2">
-                             <i class="bi {% if sub.is_completed %}bi-check-lg{% else %}bi-square{% endif %}"></i>
-                         </button>
-                         <span class="{% if sub.is_completed %}text-decoration-line-through opacity-50{% endif %}">
-                             {{ sub.title }}
-                         </span>
-                     </form>
-                     <form method="POST" action="{{ url_for('tasks.delete_task_subtask', subtask_id=sub.id) }}" class="m-0">
-                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                         <input type="hidden" name="next" value="{{ request.full_path }}">
-                         <button type="submit" class="btn btn-sm btn-link text-danger p-0" title="Remove">
-                             <i class="bi bi-x-lg"></i>
-                         </button>
-                     </form>
-                 </li>
-                 {% endfor %}
-             </ul>
-             {% else %}
-             <p class="small opacity-75 mb-0">No checklist items yet.</p>
-             {% endif %}
-         </div>
+            <div class="modal-body">
+                <form method="POST" action="{{ url_for('tasks.add_task_subtask', task_id=t.id) }}" class="d-flex gap-2 mb-3 pb-3 border-bottom border-secondary">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="next" value="{{ request.full_path }}">
+                    <input type="text" class="form-control form-control-sm checklist-add-input" name="title" required maxlength="255" placeholder="{{ _('Add new checklist step...') }}">
+                    <button type="submit" class="btn btn-sm btn-primary px-3 fw-semibold">{{ _('Add') }}</button>
+                </form>
+                {% if t.subtasks %}
+                {% set pending_subs = t.subtasks | rejectattr('is_completed') | sort(attribute='title') %}
+                {% set completed_subs = t.subtasks | selectattr('is_completed') | sort(attribute='title') %}
+                {% set ordered_subs = pending_subs + completed_subs %}
+                <ul class="list-group list-group-flush mb-0">
+                    {% for sub in ordered_subs %}
+                    <li class="list-group-item bg-transparent text-light border-secondary d-flex align-items-center justify-content-between px-1">
+                        <form method="POST" action="{{ url_for('tasks.toggle_task_subtask', subtask_id=sub.id) }}" class="d-flex align-items-center gap-2 m-0">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="next" value="{{ request.full_path }}">
+                            <button type="submit" class="btn btn-sm {% if sub.is_completed %}btn-success{% else %}btn-outline-secondary{% endif %} py-0 px-2">
+                                <i class="bi {% if sub.is_completed %}bi-check-lg{% else %}bi-square{% endif %}"></i>
+                            </button>
+                            <span class="{% if sub.is_completed %}text-decoration-line-through opacity-50{% endif %}">
+                                {{ sub.title }}
+                            </span>
+                        </form>
+                        <form method="POST" action="{{ url_for('tasks.delete_task_subtask', subtask_id=sub.id) }}" class="m-0">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="next" value="{{ request.full_path }}">
+                            <button type="submit" class="btn btn-sm btn-link text-danger p-0" title="{{ _('Remove') }}">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </form>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="small opacity-75 mb-0">{{ _('No checklist items yet.') }}</p>
+                {% endif %}
+            </div>
 
             <div class="modal-footer border-secondary py-2">
-                <button type="button" class="btn btn-sm btn-secondary px-3" data-bs-dismiss="modal">Done / Close</button>
+                <button type="button" class="btn btn-sm btn-secondary px-3" data-bs-dismiss="modal">{{ _('Done / Close') }}</button>
             </div>
         </div>
     </div>
@@ -528,7 +525,7 @@
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
             <div class="modal-header border-secondary">
-                <h5 class="modal-title"><i class="bi bi-pencil-square me-2 text-info"></i>Edit Task #{{ t.id }}</h5>
+                <h5 class="modal-title"><i class="bi bi-pencil-square me-2 text-info"></i>{{ _('Edit Task') }} #{{ t.id }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form method="POST" action="{{ url_for('tasks.edit_task_item', task_id=t.id) }}">
@@ -537,91 +534,90 @@
                     <input type="hidden" name="next" value="{{ request.full_path }}">
                     <div class="row g-3 mb-3">
                         <div class="col-md-8">
-                            <label class="form-label small">Task Title</label>
+                            <label class="form-label small">{{ _('Task Title') }}</label>
                             <input type="text" class="form-control" name="title" value="{{ t.title }}" required maxlength="200">
                         </div>
-                     <div class="col-md-4">
-                         <label class="form-label small">Project</label>
-                         {{ render_searchable_select(
-                             'board_edit_task_proj_' ~ t.id,
-                             'project_id',
-                             board_proj_opts,
-                             selected_id=t.project_id,
-                             selected_label=('[' ~ t.project.code ~ '] ' ~ t.project.name) if t.project else '',
-                             placeholder='Inbox (or type / + add)...',
-                             entity_type='project',
-                             allow_empty=True
-                         ) }}
-                     </div>
-
+                        <div class="col-md-4">
+                            <label class="form-label small">{{ _('Project') }}</label>
+                            {{ render_searchable_select(
+                                'board_edit_task_proj_' ~ t.id,
+                                'project_id',
+                                board_proj_opts,
+                                selected_id=t.project_id,
+                                selected_label=('[' ~ t.project.code ~ '] ' ~ t.project.name) if t.project else '',
+                                placeholder=_('Inbox (or type / + add)...'),
+                                entity_type='project',
+                                allow_empty=True
+                            ) }}
+                        </div>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label small">Description / Notes</label>
+                        <label class="form-label small">{{ _('Description / Notes') }}</label>
                         <textarea class="form-control" name="description" rows="2">{{ t.description or '' }}</textarea>
                     </div>
 
                     <div class="row g-3 mb-3">
                         <div class="col-md-3">
-                            <label class="form-label small">Status</label>
+                            <label class="form-label small">{{ _('Status') }}</label>
                             <select class="form-select" name="status">
                                 {% for st in statuses %}
-                                <option value="{{ st }}" {% if t.status == st %}selected{% endif %}>{{ st }}</option>
+                                <option value="{{ st }}" {% if t.status == st %}selected{% endif %}>{{ _(st) }}</option>
                                 {% endfor %}
                             </select>
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label small">Priority</label>
+                            <label class="form-label small">{{ _('Priority') }}</label>
                             <select class="form-select" name="priority">
                                 {% for pr in priorities %}
-                                <option value="{{ pr }}" {% if t.priority == pr %}selected{% endif %}>{{ pr }}</option>
+                                <option value="{{ pr }}" {% if t.priority == pr %}selected{% endif %}>{{ _(pr) }}</option>
                                 {% endfor %}
                             </select>
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label small">Assignee</label>
+                            <label class="form-label small">{{ _('Assignee') }}</label>
                             <select class="form-select" name="assignee_id">
-                                <option value="">— Unassigned —</option>
+                                <option value="">{{ _('— Unassigned —') }}</option>
                                 {% for u in users %}
                                 <option value="{{ u.id }}" {% if t.assignee_id == u.id %}selected{% endif %}>{{ u.display_name }}</option>
                                 {% endfor %}
                             </select>
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label small">Due Date</label>
+                            <label class="form-label small">{{ _('Due Date') }}</label>
                             <input type="date" class="form-control" name="due_date" value="{{ t.due_date.isoformat() if t.due_date else '' }}">
                         </div>
                     </div>
 
                     <div class="row g-3 mb-3">
                         <div class="col-md-5">
-                            <label class="form-label small">Planned Time Frame</label>
+                            <label class="form-label small">{{ _('Planned Time Frame') }}</label>
                             <div class="input-group">
                                 <input type="number" step="0.5" min="1" class="form-control" name="estimated_value" value="{{ t.estimated_minutes or '' }}">
                                 <select class="form-select" name="estimated_unit" style="max-width: 120px;">
-                                    <option value="minutes" selected>Minutes</option>
-                                    <option value="hours">Hours</option>
-                                    <option value="days">Days</option>
+                                    <option value="minutes" selected>{{ _('Minutes') }}</option>
+                                    <option value="hours">{{ _('Hours') }}</option>
+                                    <option value="days">{{ _('Days') }}</option>
                                 </select>
                             </div>
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label small">Recurrence Pattern</label>
+                            <label class="form-label small">{{ _('Recurrence Pattern') }}</label>
                             <select class="form-select" name="recurrence_rule">
                                 {% for r in recurrence_rules %}
-                                <option value="{{ r }}" {% if (t.recurrence_rule or 'NONE') == r %}selected{% endif %}>{{ r }}</option>
+                                <option value="{{ r }}" {% if (t.recurrence_rule or 'NONE') == r %}selected{% endif %}>{{ _(r) }}</option>
                                 {% endfor %}
                             </select>
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label small">Every N (Interval)</label>
+                            <label class="form-label small">{{ _('Every N (Interval)') }}</label>
                             <input type="number" min="1" class="form-control" name="recurrence_interval" value="{{ t.recurrence_interval }}">
                         </div>
                     </div>
 
                     {% if tags %}
                     <div class="mb-3">
-                        <label class="form-label small d-block">Attached Global Tags</label>
+                        <label class="form-label small d-block">{{ _('Attached Global Tags') }}</label>
                         <div class="d-flex flex-wrap gap-2">
                             {% for tag in tags %}
                             <div class="form-check form-check-inline m-0">
@@ -636,19 +632,19 @@
                     {% endif %}
 
                     <div class="mb-2">
-                        <label class="form-label small">Add New Inline Tags <span class="opacity-50">(comma-separated)</span></label>
-                        <input type="text" class="form-control" name="inline_tags" placeholder="e.g. Urgent, Weekend">
+                        <label class="form-label small">{{ _('Add New Inline Tags') }} <span class="opacity-50">({{ _('comma-separated') }})</span></label>
+                        <input type="text" class="form-control" name="inline_tags" placeholder="{{ _('e.g. Urgent, Weekend') }}">
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
-                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-primary">Save Task</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-primary">{{ _('Save Task') }}</button>
                 </div>
             </form>
         </div>
     </div>
 </div>
-{{ render_attachment_modal('task', t.id, 'Task: ' ~ t.title) }}
+{{ render_attachment_modal('task', t.id, _('Task') ~ ': ' ~ t.title) }}
 {% endfor %}
 
 <script>
@@ -675,7 +671,6 @@ document.addEventListener('DOMContentLoaded', function () {
         window.history.replaceState({}, '', cleanUrl);
     }
 });
-
 </script>
 {{ render_searchable_select_scripts() }}
 {% endblock %}
