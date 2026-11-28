@@ -1,6 +1,6 @@
 [project]
 name = "family-app"
-version = "9.8.8"
+version = "9.9.0"
 description = "Self-hosted, modular multi-user Web OS application suite"
 readme = "README.md"
 requires-python = ">=3.12"

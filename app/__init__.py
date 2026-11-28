@@ -224,6 +224,7 @@ def create_app(config_name: str | None = None) -> Flask:
                 "color": "#0d6efd",
                 "links": [
                     (_("Users & RBAC Matrix"), url_for("admin.index"), "bi-people-fill"),
+                    (_("Backup & Restore"), url_for("admin.backups"), "bi-archive-fill"),
                 ],
             },
             "/docs": {

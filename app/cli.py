@@ -425,3 +425,28 @@ def register_cli(app: Flask) -> None:
         role_label = "Admin" if admin else "Standard"
         click.echo(f"Created {role_label} user '{user.username}'.")
 
+    @admin_cli.command("backup-export")
+    @click.option("--output", required=True, type=click.Path(dir_okay=False), help="Destination .zip file path.")
+    @click.option("--db-only", is_flag=True, default=False, help="Export database CSV tables only (skip files).")
+    @click.option("--master-only", is_flag=True, default=False, help="Export master data CSV tables only.")
+    @click.option("--include-cache", is_flag=True, default=False, help="Include optional cache tables (weather_cache).")
+    def backup_export_command(output: str, db_only: bool, master_only: bool, include_cache: bool):
+        """Export a full or selective family-app backup ZIP from the command line (v9.9.0)."""
+        from app.services.backup_service import FILE_BUNDLES, TABLE_CATALOG, build_backup_zip
+
+        if master_only:
+            tables = [s.name for s in TABLE_CATALOG if s.is_master_data]
+            bundles: list[str] = []
+        else:
+            tables = [s.name for s in TABLE_CATALOG if s.default_selected or include_cache]
+            bundles = [] if db_only else [b["key"] for b in FILE_BUNDLES]
+
+        zip_buf, manifest = build_backup_zip(selected_tables=tables, selected_bundles=bundles)
+        dest = Path(output)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(zip_buf.getvalue())
+        total_rows = sum(t["row_count"] for t in manifest["tables"])
+        total_files = sum(b["file_count"] for b in manifest["file_bundles"].values())
+        click.echo(
+            f"Backup written to '{dest}' ({len(manifest['tables'])} tables, {total_rows} rows, {total_files} files)."
+        )

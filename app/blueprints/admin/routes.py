@@ -1,6 +1,7 @@
 """Admin & Settings routes (User management, Application registry, Permission Matrix)."""
 import re
-from flask import abort, flash, redirect, render_template, request, url_for
+from datetime import datetime, timezone
+from flask import abort, flash, redirect, render_template, request, send_file, url_for
 from flask_login import current_user
 from flask_babel import gettext as _
 from sqlalchemy import func
@@ -306,3 +307,125 @@ def update_inventory_settings():
     saved = set_expiry_alert_days(days)
     flash(_("Global expiration alert lead window updated to %(days)d days.", days=saved), "success")
     return redirect(url_for("admin.index"))
+
+# =========================================================================
+# BACKUP & RESTORE MANAGER (v9.9.0)
+# =========================================================================
+
+
+@admin_bp.route("/backups", methods=["GET"])
+@admin_required
+def backups():
+    """Render the Backup & Restore Manager admin subpage."""
+    from app.services.backup_service import (
+        cleanup_stale_staged_backups,
+        get_backup_overview,
+        get_staged_preview,
+    )
+
+    cleanup_stale_staged_backups()
+    overview = get_backup_overview()
+    stage_token = (request.args.get("stage") or "").strip()
+    staged_preview = get_staged_preview(stage_token) if stage_token else None
+
+    return render_template(
+        "admin/backups.html",
+        overview=overview,
+        staged_preview=staged_preview,
+    )
+
+
+@admin_bp.route("/backups/export", methods=["POST"])
+@admin_required
+def backups_export():
+    """Generate and stream a selective CSV + file-bundle ZIP backup archive."""
+    from app.services.backup_service import BackupServiceError, build_backup_zip
+
+    selected_tables = request.form.getlist("tables")
+    selected_bundles = request.form.getlist("bundles")
+    headers_only = _is_truthy(request.form.get("headers_only"))
+
+    try:
+        zip_buf, _manifest = build_backup_zip(
+            selected_tables=selected_tables,
+            selected_bundles=selected_bundles,
+            headers_only=headers_only,
+        )
+    except BackupServiceError as exc:
+        flash(_("Export failed: %(error)s", error=exc), "danger")
+        return redirect(url_for("admin.backups"))
+
+    ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+    prefix = "family-app_csv_templates" if headers_only else "family-app_backup"
+    return send_file(
+        zip_buf,
+        mimetype="application/zip",
+        as_attachment=True,
+        download_name=f"{prefix}_{ts}.zip",
+    )
+
+
+@admin_bp.route("/backups/import/preview", methods=["POST"])
+@admin_required
+def backups_import_preview():
+    """Stage an uploaded ZIP archive and redirect to its dry-run inspection preview."""
+    from app.services.backup_service import BackupServiceError, stage_uploaded_backup_zip
+
+    file_obj = request.files.get("backup_zip")
+    try:
+        preview = stage_uploaded_backup_zip(file_obj)
+        return redirect(url_for("admin.backups", stage=preview["token"]))
+    except BackupServiceError as exc:
+        flash(_("Backup inspection failed: %(error)s", error=exc), "danger")
+        return redirect(url_for("admin.backups"))
+
+
+@admin_bp.route("/backups/import/execute", methods=["POST"])
+@admin_required
+def backups_import_execute():
+    """Execute a previously staged backup import in Merge or Replace mode."""
+    from app.services.backup_service import BackupServiceError, execute_staged_import
+
+    token = (request.form.get("token") or "").strip()
+    mode = (request.form.get("mode") or "merge").strip().lower()
+    selected_tables = request.form.getlist("tables")
+    selected_bundles = request.form.getlist("bundles")
+    overwrite_files = _is_truthy(request.form.get("overwrite_files"))
+    confirm_replace_users = _is_truthy(request.form.get("confirm_replace_users"))
+
+    try:
+        summary = execute_staged_import(
+            token=token,
+            mode=mode,
+            selected_tables=selected_tables,
+            selected_bundles=selected_bundles,
+            overwrite_files=overwrite_files,
+            confirm_replace_users=confirm_replace_users,
+        )
+        flash(
+            _(
+                "Import complete (%(mode)s): %(tables)d table(s), %(ins)d inserted, %(upd)d updated, %(files)d file(s) restored.",
+                mode=summary["mode"].upper(),
+                tables=summary["tables_processed"],
+                ins=summary["rows_inserted"],
+                upd=summary["rows_updated"],
+                files=summary["files_restored"],
+            ),
+            "success",
+        )
+        return redirect(url_for("admin.backups"))
+    except BackupServiceError as exc:
+        flash(_("Import failed: %(error)s", error=exc), "danger")
+        return redirect(url_for("admin.backups", stage=token))
+
+
+@admin_bp.route("/backups/import/cancel", methods=["POST"])
+@admin_required
+def backups_import_cancel():
+    """Discard a staged backup ZIP archive."""
+    from app.services.backup_service import discard_staged_backup
+
+    token = (request.form.get("token") or "").strip()
+    discard_staged_backup(token)
+    flash(_("Staged backup import cancelled."), "info")
+    return redirect(url_for("admin.backups"))

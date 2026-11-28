@@ -1,0 +1,384 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _('Backup & Restore')|forceescape }} — family-app{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4 px-3 px-lg-5">
+    <!-- Top Header -->
+    <div class="glass-panel rounded-4 p-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="rounded-4 bg-warning d-flex align-items-center justify-content-center text-dark shadow" style="width: 52px; height: 52px;">
+                <i class="bi bi-archive-fill fs-3"></i>
+            </div>
+            <div>
+                <h1 class="h4 fw-bold mb-1">{{ _('Backup & Restore Manager')|forceescape }}</h1>
+                <p class="small opacity-75 mb-0">{{ _('Selective UTF-8 CSV + file bundle ZIP export, dry-run inspection, bulk CSV loading, and full server migration restore') }}</p>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <a href="{{ url_for('admin.index') }}" class="btn btn-sm btn-outline-light px-3 py-2">
+                <i class="bi bi-people-fill me-1"></i> {{ _('Users & RBAC Matrix')|forceescape }}
+            </a>
+            <a href="{{ url_for('desktop.index') }}" class="btn btn-sm btn-outline-light px-3 py-2">
+                <i class="bi bi-window-desktop me-1"></i> {{ _('Desktop') }}
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- ============================================================= -->
+        <!-- LEFT COLUMN: SELECTIVE EXPORT                                 -->
+        <!-- ============================================================= -->
+        <div class="col-12 col-xl-7">
+            <section class="glass-panel rounded-4 p-4 h-100">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                    <div>
+                        <h2 class="h5 fw-bold mb-1">
+                            <i class="bi bi-cloud-download-fill text-info me-2"></i>{{ _('Export Backup Archive (.zip)') }}
+                        </h2>
+                        <p class="small opacity-75 mb-0">{{ _('Exports selected tables as semicolon-delimited UTF-8 (BOM) CSVs in dependency order alongside chosen file bundles.') }}</p>
+                    </div>
+                </div>
+
+                <!-- 1-Click Export Presets -->
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-4 pb-3 border-bottom border-secondary">
+                    <span class="small fw-bold opacity-75 me-1">{{ _('Quick Presets') }}:</span>
+                    <button type="button" class="btn btn-sm btn-outline-info" onclick="applyExportPreset('full')">
+                        <i class="bi bi-check2-all me-1"></i>{{ _('Full Backup') }}
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="applyExportPreset('db_only')">
+                        <i class="bi bi-database me-1"></i>{{ _('Database Only') }}
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-warning" onclick="applyExportPreset('master_only')">
+                        <i class="bi bi-database-fill-gear me-1"></i>{{ _('Master Data Only') }}
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="applyExportPreset('none')">
+                        <i class="bi bi-square me-1"></i>{{ _('Clear All') }}
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-success ms-auto" onclick="includeParentDependencies()" title="{{ _('Automatically tick all parent tables required by your current selection') }}">
+                        <i class="bi bi-diagram-3-fill me-1"></i>{{ _('Add Dependencies') }}
+                    </button>
+                </div>
+
+                <form method="POST" action="{{ url_for('admin.backups_export') }}" id="backupExportForm">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <!-- Section 1: Database Tables grouped by module -->
+                    <div class="mb-4">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <h3 class="h6 fw-bold text-uppercase text-info mb-0">
+                                <i class="bi bi-table me-1"></i>{{ _('1. Database Tables (CSV)') }}
+                            </h3>
+                            <span class="small opacity-75" id="exportTableCounter"></span>
+                        </div>
+
+                        <div class="row g-3">
+                            {% for grp in overview.groups %}
+                            <div class="col-md-6">
+                                <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary h-100">
+                                    <div class="d-flex align-items-center justify-content-between mb-2 pb-1 border-bottom border-secondary">
+                                        <span class="small fw-bold text-light">
+                                            <i class="bi {{ grp.icon }} text-info me-1"></i>{{ _(grp.label) }}
+                                        </span>
+                                        <button type="button" class="btn btn-link btn-sm p-0 small text-info text-decoration-none" onclick="toggleGroupTables('{{ grp.key }}')">
+                                            {{ _('Toggle') }}
+                                        </button>
+                                    </div>
+                                    <div class="d-flex flex-column gap-1">
+                                        {% for tbl in grp.tables %}
+                                        <label class="d-flex align-items-center justify-content-between gap-2 small py-1 px-1 rounded-2" style="cursor: pointer;">
+                                            <span class="d-flex align-items-center gap-2 text-truncate">
+                                                <input class="form-check-input m-0 export-table-cb"
+                                                       type="checkbox"
+                                                       name="tables"
+                                                       value="{{ tbl.name }}"
+                                                       data-group="{{ grp.key }}"
+                                                       data-master="{{ '1' if tbl.is_master_data else '0' }}"
+                                                       data-default="{{ '1' if tbl.default_selected else '0' }}"
+                                                       {% if tbl.default_selected %}checked{% endif %}
+                                                       onchange="updateExportCounters()">
+                                                <span class="text-truncate" title="{{ tbl.name }}">{{ _(tbl.label) }}</span>
+                                            </span>
+                                            <span class="badge bg-dark border border-secondary text-secondary flex-shrink-0" style="font-size: 0.68rem;">
+                                                {{ tbl.row_count }}
+                                            </span>
+                                        </label>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Section 2: Physical File Bundles -->
+                    <div class="mb-4">
+                        <h3 class="h6 fw-bold text-uppercase text-warning mb-2">
+                            <i class="bi bi-folder2-open me-1"></i>{{ _('2. Attachments & File Bundles')|forceescape }}
+                        </h3>
+                        <div class="row g-2">
+                            {% for b in overview.bundles %}
+                            <div class="col-md-4">
+                                <label class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary d-flex flex-column justify-content-between h-100" style="cursor: pointer;">
+                                    <div class="d-flex align-items-start gap-2 mb-2">
+                                        <input class="form-check-input mt-1 export-bundle-cb"
+                                               type="checkbox"
+                                               name="bundles"
+                                               value="{{ b.key }}"
+                                               checked
+                                               onchange="updateExportCounters()">
+                                        <div>
+                                            <div class="fw-semibold small"><i class="bi {{ b.icon }} text-warning me-1"></i>{{ _(b.label) }}</div>
+                                            <div class="opacity-75" style="font-size: 0.72rem;">{{ _(b.description) }}</div>
+                                        </div>
+                                    </div>
+                                    <div class="d-flex justify-content-between small opacity-75 pt-2 border-top border-secondary">
+                                        <span>{{ _('%(count)d files', count=b.file_count) }}</span>
+                                        <code>{{ b.human_size }}</code>
+                                    </div>
+                                </label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Export Options & Download Submit -->
+                    <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary d-flex flex-wrap align-items-center justify-content-between gap-3">
+                        <div class="form-check form-switch m-0">
+                            <input class="form-check-input" type="checkbox" name="headers_only" value="1" id="exportHeadersOnly">
+                            <label class="form-check-label small" for="exportHeadersOnly">
+                                {{ _('Export empty CSV templates (headers only for Excel bulk import)') }}
+                            </label>
+                        </div>
+                        <button type="submit" class="btn btn-info text-dark fw-bold px-4">
+                            <i class="bi bi-download me-1"></i> {{ _('Download Backup ZIP') }}
+                        </button>
+                    </div>
+                </form>
+            </section>
+        </div>
+
+        <!-- ============================================================= -->
+        <!-- RIGHT COLUMN: 2-STEP IMPORT (DRY-RUN PREVIEW -> EXECUTE)      -->
+        <!-- ============================================================= -->
+        <div class="col-12 col-xl-5">
+            <section class="glass-panel rounded-4 p-4 h-100 border {% if staged_preview %}border-warning{% else %}border-secondary{% endif %}">
+                <h2 class="h5 fw-bold mb-1">
+                    <i class="bi bi-cloud-upload-fill text-warning me-2"></i>{{ _('Import / Restore Archive (.zip)') }}
+                </h2>
+                <p class="small opacity-75 mb-3">
+                    {{ _('Upload a backup archive or a custom ZIP of semicolon-delimited CSVs. Every import runs a non-destructive inspection preview first.') }}
+                </p>
+
+                {% if not staged_preview %}
+                <!-- STEP 1: Upload & Inspect -->
+                <form method="POST" action="{{ url_for('admin.backups_import_preview') }}" enctype="multipart/form-data" class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary mb-4">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">{{ _('Step 1: Select Backup or CSV Bundle (.zip)') }}</label>
+                        <input type="file" class="form-control form-control-sm" name="backup_zip" accept=".zip,application/zip" required>
+                    </div>
+                    <button type="submit" class="btn btn-warning text-dark fw-bold w-100">
+                        <i class="bi bi-search me-1"></i> {{ _('Upload & Inspect (Dry-Run Preview)')|forceescape }}
+                    </button>
+                </form>
+
+                <!-- Quick Usage Guide -->
+                <div class="p-3 rounded-3 bg-dark bg-opacity-25 border border-secondary small">
+                    <div class="fw-bold text-info mb-2"><i class="bi bi-info-circle me-1"></i>{{ _('Supported Workflows') }}</div>
+                    <ul class="mb-0 ps-3 d-flex flex-column gap-2 opacity-75">
+                        <li><strong>{{ _('Bulk Loading (Merge / Upsert)') }}:</strong> {{ _('Export empty CSV templates, fill in new categories, items, or payees in Excel/LibreOffice, zip them, and import in Merge mode without deleting existing data.') }}</li>
+                        <li><strong>{{ _('Full Restore / Server Migration (Replace)') }}:</strong> {{ _('Upload a full backup ZIP, review contents, and restore exact table snapshots and files in a single atomic transaction.') }}</li>
+                        <li><strong>{{ _('Safety Built-In') }}:</strong> {{ _('Circular user preferences are restored in 2 phases, PostgreSQL ID sequences auto-sync, and any row error triggers a full rollback.') }}</li>
+                    </ul>
+                </div>
+                {% else %}
+                <!-- STEP 2: Dry-Run Preview & Confirmation -->
+                <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-info mb-3">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                        <span class="badge bg-info text-dark fw-bold">{{ _('STEP 2: DRY-RUN PREVIEW') }}</span>
+                        <code class="small">{{ staged_preview.original_filename }}</code>
+                    </div>
+                    <div class="small opacity-75 d-flex flex-wrap gap-3">
+                        <span>{{ _('Source Version') }}: <strong>{{ staged_preview.source_version or _('Custom ZIP (No manifest)') }}</strong></span>
+                        {% if staged_preview.exported_at %}
+                        <span>{{ _('Exported') }}: <code>{{ staged_preview.exported_at[:19] }}</code></span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                {% if staged_preview.warnings %}
+                <div class="alert alert-warning py-2 px-3 small mb-3">
+                    <div class="fw-bold mb-1"><i class="bi bi-exclamation-triangle-fill me-1"></i>{{ _('Inspection Warnings') }}</div>
+                    <ul class="mb-0 ps-3">
+                        {% for w in staged_preview.warnings %}
+                        <li>{{ w }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+
+                <form method="POST" action="{{ url_for('admin.backups_import_execute') }}" id="backupImportExecuteForm">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="token" value="{{ staged_preview.token }}">
+
+                    <!-- Import Mode Selector -->
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-uppercase opacity-75">{{ _('Import Mode') }}</label>
+                        <div class="d-flex flex-column gap-2">
+                            <label class="p-2 rounded-3 bg-dark bg-opacity-50 border border-success border-opacity-50 d-flex align-items-start gap-2" style="cursor: pointer;">
+                                <input class="form-check-input mt-1" type="radio" name="mode" value="merge" checked onchange="updateReplaceSafetyBox()">
+                                <div class="small">
+                                    <div class="fw-bold text-success">{{ _('Merge / Upsert (Safe Bulk Load)') }}</div>
+                                    <div class="opacity-75">{{ _('Does not delete existing rows. Updates matching records and inserts new ones.') }}</div>
+                                </div>
+                            </label>
+                            <label class="p-2 rounded-3 bg-dark bg-opacity-50 border border-danger border-opacity-50 d-flex align-items-start gap-2" style="cursor: pointer;">
+                                <input class="form-check-input mt-1" type="radio" name="mode" value="replace" onchange="updateReplaceSafetyBox()">
+                                <div class="small">
+                                    <div class="fw-bold text-danger">{{ _('Replace / Restore (Snapshot Overwrite)') }}</div>
+                                    <div class="opacity-75">{{ _('Clears selected tables in reverse dependency order and restores exact CSV rows with original IDs.') }}</div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Discovered Tables in ZIP -->
+                    {% if staged_preview.tables %}
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-uppercase opacity-75">{{ _('Tables Found in Archive') }} ({{ staged_preview.tables|length }})</label>
+                        <div class="list-group list-group-flush rounded-3 border border-secondary overflow-auto" style="max-height: 240px;">
+                            {% for tbl in staged_preview.tables %}
+                            <label class="list-group-item bg-dark bg-opacity-50 text-light border-secondary py-2 px-3 d-flex align-items-center justify-content-between gap-2 small" style="cursor: pointer;">
+                                <span class="d-flex align-items-center gap-2 text-truncate">
+                                    <input class="form-check-input m-0 import-table-cb" type="checkbox" name="tables" value="{{ tbl.name }}" checked onchange="updateReplaceSafetyBox()">
+                                    <span class="fw-semibold">{{ _(tbl.label) }}</span>
+                                    <code class="opacity-50" style="font-size: 0.7rem;">{{ tbl.name }}</code>
+                                </span>
+                                <span class="badge bg-info text-dark flex-shrink-0">{{ _('%(count)d rows', count=tbl.row_count) }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Discovered File Bundles in ZIP -->
+                    {% if staged_preview.file_bundles %}
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-uppercase opacity-75">{{ _('File Bundles Found in Archive') }}</label>
+                        <div class="d-flex flex-column gap-1 mb-2">
+                            {% for b in staged_preview.file_bundles %}
+                            <label class="p-2 rounded-3 bg-dark bg-opacity-50 border border-secondary d-flex align-items-center justify-content-between small" style="cursor: pointer;">
+                                <span class="d-flex align-items-center gap-2">
+                                    <input class="form-check-input m-0" type="checkbox" name="bundles" value="{{ b.key }}" checked>
+                                    <i class="bi {{ b.icon }} text-warning"></i>
+                                    <span class="fw-semibold">{{ _(b.label) }}</span>
+                                </span>
+                                <span class="opacity-75">{{ _('%(count)d files', count=b.file_count) }} ({{ b.human_size }})</span>
+                            </label>
+                            {% endfor %}
+                        </div>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" name="overwrite_files" value="1" id="importOverwriteFiles" checked>
+                            <label class="form-check-label small opacity-75" for="importOverwriteFiles">{{ _('Overwrite existing files with identical names') }}</label>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Admin Lockout Safety Confirmation (shown only when Replace + core_users selected) -->
+                    <div id="replaceUsersSafetyBox" class="alert alert-danger py-2 px-3 small mb-3 d-none">
+                        <div class="form-check m-0">
+                            <input class="form-check-input" type="checkbox" name="confirm_replace_users" value="1" id="confirmReplaceUsersCb">
+                            <label class="form-check-label fw-bold" for="confirmReplaceUsersCb">
+                                {{ _('I confirm replacing the core_users table (archive must include an active Admin account).') }}
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-success fw-bold flex-grow-1">
+                            <i class="bi bi-check2-circle me-1"></i> {{ _('Execute Import') }}
+                        </button>
+                        <button type="submit" formaction="{{ url_for('admin.backups_import_cancel') }}" class="btn btn-outline-secondary" formnovalidate>
+                            {{ _('Cancel') }}
+                        </button>
+                    </div>
+                </form>
+                {% endif %}
+            </section>
+        </div>
+    </div>
+</div>
+
+<script>
+const BACKUP_DEPS = {{ overview.dependencies_map | tojson }};
+const I18N_SELECTED = {{ _('selected')|tojson }};
+
+function updateExportCounters() {
+    const allCbs = document.querySelectorAll('.export-table-cb');
+    const checked = document.querySelectorAll('.export-table-cb:checked').length;
+    const el = document.getElementById('exportTableCounter');
+    if (el) el.textContent = checked + ' / ' + allCbs.length + ' ' + I18N_SELECTED;
+}
+
+function applyExportPreset(preset) {
+    document.querySelectorAll('.export-table-cb').forEach(function (cb) {
+        if (preset === 'full' || preset === 'db_only') {
+            cb.checked = cb.getAttribute('data-default') === '1';
+        } else if (preset === 'master_only') {
+            cb.checked = cb.getAttribute('data-master') === '1';
+        } else {
+            cb.checked = false;
+        }
+    });
+    document.querySelectorAll('.export-bundle-cb').forEach(function (cb) {
+        cb.checked = (preset === 'full');
+    });
+    updateExportCounters();
+}
+
+function toggleGroupTables(groupKey) {
+    const cbs = Array.from(document.querySelectorAll('.export-table-cb[data-group="' + groupKey + '"]'));
+    const allChecked = cbs.every(function (c) { return c.checked; });
+    cbs.forEach(function (c) { c.checked = !allChecked; });
+    updateExportCounters();
+}
+
+function includeParentDependencies() {
+    const cbMap = {};
+    document.querySelectorAll('.export-table-cb').forEach(function (cb) {
+        cbMap[cb.value] = cb;
+    });
+    let changed = true;
+    while (changed) {
+        changed = false;
+        Object.keys(cbMap).forEach(function (name) {
+            if (cbMap[name].checked) {
+                (BACKUP_DEPS[name] || []).forEach(function (parentName) {
+                    if (cbMap[parentName] && !cbMap[parentName].checked) {
+                        cbMap[parentName].checked = true;
+                        changed = true;
+                    }
+                });
+            }
+        });
+    }
+    updateExportCounters();
+}
+
+function updateReplaceSafetyBox() {
+    const box = document.getElementById('replaceUsersSafetyBox');
+    if (!box) return;
+    const modeRadio = document.querySelector('input[name="mode"]:checked');
+    const isReplace = modeRadio && modeRadio.value === 'replace';
+    const usersCb = document.querySelector('.import-table-cb[value="core_users"]');
+    const usersSelected = usersCb && usersCb.checked;
+    box.classList.toggle('d-none', !(isReplace && usersSelected));
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    updateExportCounters();
+    updateReplaceSafetyBox();
+});
+</script>
+{% endblock %}

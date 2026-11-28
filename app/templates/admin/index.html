@@ -22,6 +22,10 @@
             <button type="button" class="btn btn-sm btn-success px-3 py-2 fw-semibold" data-bs-toggle="modal" data-bs-target="#createAppModal">
                 <i class="bi bi-plus-square-fill me-1"></i> {{ _('Register App / Link') }}
             </button>
+            <a href="{{ url_for('admin.backups') }}" class="btn btn-sm btn-warning text-dark px-3 py-2 fw-semibold">
+                <i class="bi bi-archive-fill me-1"></i> {{ _('Backup & Restore')|forceescape }}
+            </a>
+
             <a href="{{ url_for('desktop.index') }}" class="btn btn-sm btn-outline-light px-3 py-2">
                 <i class="bi bi-window-desktop me-1"></i> {{ _('Desktop') }}
             </a>

@@ -5488,3 +5488,289 @@ msgstr "A(z) '%(name)s' naptárkategória aktiválva."
 msgid "Calendar category '%(name)s' deactivated."
 msgstr "A(z) '%(name)s' naptárkategória inaktiválva."
 
+# --- v9.9.0: Backup & Restore Manager ---
+msgid "Backup & Restore"
+msgstr "Biztonsági mentés és visszaállítás"
+
+msgid "Backup & Restore Manager"
+msgstr "Biztonsági mentés és visszaállítás"
+
+msgid "Selective UTF-8 CSV + file bundle ZIP export, dry-run inspection, bulk CSV loading, and full server migration restore"
+msgstr "Szelektív UTF-8 CSV és fájlcsomag ZIP export, száraz próba előnézet, tömeges CSV betöltés és teljes szerverköltözési visszaállítás"
+
+msgid "Export Backup Archive (.zip)"
+msgstr "Mentési csomag exportálása (.zip)"
+
+msgid "Exports selected tables as semicolon-delimited UTF-8 (BOM) CSVs in dependency order alongside chosen file bundles."
+msgstr "A kiválasztott táblákat pontosvesszővel tagolt UTF-8 (BOM) CSV fájlokként, függőségi sorrendben exportálja a választott fájlcsomagokkal együtt."
+
+msgid "Quick Presets"
+msgstr "Gyors profilok"
+
+msgid "Full Backup"
+msgstr "Teljes mentés"
+
+msgid "Database Only"
+msgstr "Csak adatbázis"
+
+msgid "Master Data Only"
+msgstr "Csak törzsadatok"
+
+msgid "Automatically tick all parent tables required by your current selection"
+msgstr "A jelenlegi kijelöléshez szükséges összes szülőtábla automatikus bepipálása"
+
+msgid "Add Dependencies"
+msgstr "Függőségek hozzáadása"
+
+msgid "1. Database Tables (CSV)"
+msgstr "1. Adatbázis táblák (CSV)"
+
+msgid "Toggle"
+msgstr "Kijelölés"
+
+msgid "2. Attachments & File Bundles"
+msgstr "2. Csatolmányok és fájlcsomagok"
+
+#, python-format
+msgid "%(count)d files"
+msgstr "%(count)d fájl"
+
+msgid "Export empty CSV templates (headers only for Excel bulk import)"
+msgstr "Üres CSV sablonok exportálása (csak fejléc, Excel tömeges betöltéshez)"
+
+msgid "Download Backup ZIP"
+msgstr "Mentés ZIP letöltése"
+
+msgid "Import / Restore Archive (.zip)"
+msgstr "Mentés importálása / visszaállítása (.zip)"
+
+msgid "Upload a backup archive or a custom ZIP of semicolon-delimited CSVs. Every import runs a non-destructive inspection preview first."
+msgstr "Tölts fel egy mentési ZIP-et vagy saját, pontosvesszős CSV-kből álló ZIP csomagot. Minden importálás előtt egy biztonságos előnézet fut le."
+
+msgid "Step 1: Select Backup or CSV Bundle (.zip)"
+msgstr "1. lépés: Mentési vagy CSV csomag kiválasztása (.zip)"
+
+msgid "Upload & Inspect (Dry-Run Preview)"
+msgstr "Feltöltés és elemzés (Előnézet)"
+
+msgid "Supported Workflows"
+msgstr "Támogatott munkafolyamatok"
+
+msgid "Bulk Loading (Merge / Upsert)"
+msgstr "Tömeges betöltés (Összefésülés / Upsert)"
+
+msgid "Export empty CSV templates, fill in new categories, items, or payees in Excel/LibreOffice, zip them, and import in Merge mode without deleting existing data."
+msgstr "Exportálj üres CSV sablonokat, töltsd ki Excelben/LibreOffice-ban az új kategóriákat, cikkeket vagy partnereket, tömörítsd ZIP-be, és importáld Összefésülés módban törlés nélkül."
+
+msgid "Full Restore / Server Migration (Replace)"
+msgstr "Teljes visszaállítás / Szerverköltözés (Csere)"
+
+msgid "Upload a full backup ZIP, review contents, and restore exact table snapshots and files in a single atomic transaction."
+msgstr "Tölts fel egy teljes mentés ZIP-et, ellenőrizd a tartalmát, és állítsd vissza a táblákat és fájlokat egyetlen atomi tranzakcióban."
+
+msgid "Safety Built-In"
+msgstr "Beépített biztonság"
+
+msgid "Circular user preferences are restored in 2 phases, PostgreSQL ID sequences auto-sync, and any row error triggers a full rollback."
+msgstr "A körkörös felhasználói hivatkozások 2 lépésben állnak helyre, a PostgreSQL ID szekvenciák automatikusan szinkronizálnak, sorhiba esetén pedig teljes visszagörgetés történik."
+
+msgid "STEP 2: DRY-RUN PREVIEW"
+msgstr "2. LÉPÉS: ELEMZÉS ÉS ELŐNÉZET"
+
+msgid "Source Version"
+msgstr "Forrás verzió"
+
+msgid "Custom ZIP (No manifest)"
+msgstr "Egyedi ZIP (Manifest nélkül)"
+
+msgid "Exported"
+msgstr "Exportálva"
+
+msgid "Inspection Warnings"
+msgstr "Elemzési figyelmeztetések"
+
+msgid "Import Mode"
+msgstr "Importálási mód"
+
+msgid "Merge / Upsert (Safe Bulk Load)"
+msgstr "Összefésülés / Upsert (Biztonságos tömeges betöltés)"
+
+msgid "Does not delete existing rows. Updates matching records and inserts new ones."
+msgstr "Nem töröl meglévő sorokat. A meglévő egyezéseket frissíti, az újakat beszúrja."
+
+msgid "Replace / Restore (Snapshot Overwrite)"
+msgstr "Csere / Visszaállítás (Mentési állapot felülírása)"
+
+msgid "Clears selected tables in reverse dependency order and restores exact CSV rows with original IDs."
+msgstr "Fordított függőségi sorrendben üríti a kiválasztott táblákat, majd az eredeti ID-kkal visszaállítja a CSV sorokat."
+
+msgid "Tables Found in Archive"
+msgstr "A csomagban talált táblák"
+
+#, python-format
+msgid "%(count)d rows"
+msgstr "%(count)d sor"
+
+msgid "File Bundles Found in Archive"
+msgstr "A csomagban talált fájlcsomagok"
+
+msgid "Overwrite existing files with identical names"
+msgstr "Azonos nevű meglévő fájlok felülírása"
+
+msgid "I confirm replacing the core_users table (archive must include an active Admin account)."
+msgstr "Megerősítem a core_users tábla cseréjét (a csomagnak tartalmaznia kell legalább egy aktív Admin fiókot)."
+
+msgid "Execute Import"
+msgstr "Importálás végrehajtása"
+
+msgid "selected"
+msgstr "kijelölve"
+
+# --- Backup Group, Table & File Bundle Labels ---
+msgid "Core, Users & System"
+msgstr "Rendszer, felhasználók és alapadatok"
+
+msgid "Shopping & Stores"
+msgstr "Bevásárlás és boltok"
+
+msgid "Weather"
+msgstr "Időjárás"
+
+msgid "Users & Preferences"
+msgstr "Felhasználók és beállítások"
+
+msgid "System Settings"
+msgstr "Rendszerbeállítások"
+
+msgid "Applications Registry"
+msgstr "Alkalmazás-nyilvántartás"
+
+msgid "User Permissions (RBAC)"
+msgstr "Felhasználói jogosultságok (RBAC)"
+
+msgid "Desktop Bookmarks"
+msgstr "Asztali könyvjelzők"
+
+msgid "Attachments Metadata"
+msgstr "Csatolmányok metaadatai"
+
+msgid "Active Stock Batches"
+msgstr "Aktív készlettételek"
+
+msgid "Stock Transaction Log"
+msgstr "Készletmozgás-napló"
+
+msgid "Bin Stocktake Sessions"
+msgstr "Polcleltár alkalmak"
+
+msgid "Bin Stocktake Lines"
+msgstr "Polcleltár tételek"
+
+msgid "Store Tags (M:N)"
+msgstr "Bolt címkék (M:N)"
+
+msgid "Store Aisle Routing"
+msgstr "Bolti bejárási sorrend"
+
+msgid "Shopping List Tags (M:N)"
+msgstr "Bevásárlólista címkék (M:N)"
+
+msgid "Shopping List Items"
+msgstr "Bevásárlólista tételek"
+
+msgid "Shopping Item Tags (M:N)"
+msgstr "Bevásárló tétel címkék (M:N)"
+
+msgid "Monthly Budgets"
+msgstr "Havi költségvetések"
+
+msgid "Monthly Budget Lines"
+msgstr "Havi költségvetési sorok"
+
+msgid "Finance Transactions"
+msgstr "Pénzügyi tranzakciók"
+
+msgid "Transaction Tags (M:N)"
+msgstr "Tranzakció címkék (M:N)"
+
+msgid "Transaction Splits"
+msgstr "Tranzakció felosztások"
+
+msgid "Recurring Templates"
+msgstr "Ismétlődő sablonok"
+
+msgid "Project Tags (M:N)"
+msgstr "Projekt címkék (M:N)"
+
+msgid "Family Notes Metadata"
+msgstr "Jegyzetek metaadatai"
+
+msgid "Note Tags (M:N)"
+msgstr "Jegyzet címkék (M:N)"
+
+msgid "Documents Vault Records"
+msgstr "Iratok nyilvántartása"
+
+msgid "Document Tags (M:N)"
+msgstr "Irat címkék (M:N)"
+
+msgid "Document Files Metadata"
+msgstr "Irat fájlok metaadatai"
+
+msgid "Task Tags (M:N)"
+msgstr "Feladat címkék (M:N)"
+
+msgid "Task Checklist Subtasks"
+msgstr "Feladat ellenőrzőlisták"
+
+msgid "Calendar Events"
+msgstr "Naptári események"
+
+msgid "Calendar Event Tags (M:N)"
+msgstr "Naptár esemény címkék (M:N)"
+
+msgid "Calendar Participants (M:N)"
+msgstr "Naptár résztvevők (M:N)"
+
+msgid "Weather Search History"
+msgstr "Időjárás keresési előzmények"
+
+msgid "Weather API Cache (Optional)"
+msgstr "Időjárás API gyorsítótár (Opcionális)"
+
+msgid "General Attachments"
+msgstr "Általános csatolmányok"
+
+msgid "Receipts, product photos, and task/project attachments"
+msgstr "Blokkok, termékfotók, feladat- és projekt-csatolmányok"
+
+msgid "Documents Vault Files"
+msgstr "Iratok fájljai"
+
+msgid "Official PDF/image scans and helper document attachments"
+msgstr "Hivatalos PDF/kép szkennek és segédcsatolmányok"
+
+msgid "Family Notes (.md Files)"
+msgstr "Családi jegyzetek (.md fájlok)"
+
+msgid "Physical Markdown note files stored on disk"
+msgstr "A lemezen tárolt Markdown jegyzetfájlok"
+
+#, python-format
+msgid "Export failed: %(error)s"
+msgstr "Exportálás sikertelen: %(error)s"
+
+#, python-format
+msgid "Backup inspection failed: %(error)s"
+msgstr "A mentési csomag elemzése sikertelen: %(error)s"
+
+#, python-format
+msgid "Import complete (%(mode)s): %(tables)d table(s), %(ins)d inserted, %(upd)d updated, %(files)d file(s) restored."
+msgstr "Importálás kész (%(mode)s): %(tables)d tábla, %(ins)d új sor, %(upd)d frissítve, %(files)d fájl visszaállítva."
+
+#, python-format
+msgid "Import failed: %(error)s"
+msgstr "Importálás sikertelen: %(error)s"
+
+msgid "Staged backup import cancelled."
+msgstr "Az előkészített mentés importálása megszakítva."

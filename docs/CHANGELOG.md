@@ -6,6 +6,14 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [9.9.0] - 2026-11-28
+### Added
+- Added **Backup & Restore Manager** admin subpage (`/admin/backups`, linked in the Admin taskbar submenu and Admin dashboard) powered by `app/services/backup_service.py` with full English (`en`) and Hungarian (`hu`) localization.
+- Added selective **ZIP Export** producing semicolon-delimited UTF-8 BOM CSVs in canonical topological dependency order (`tables/01_...csv`), `manifest.json`, quick presets (Full Backup, Database Only, Master Data Only, Add Dependencies), empty CSV templates mode (headers only), and 3 selectable file bundles (`attachments`, `documents`, `notes`).
+- Added 2-step **Dry-Run Inspection & Transactional Import** supporting both **Merge / Upsert** (bulk CSV loading, manual ZIPs without `manifest.json`) and **Replace / Restore** (exact snapshot restore with 2-phase circular `core_users` FK handling, admin lockout protection, Zip-Slip traversal defense, and PostgreSQL sequence synchronization).
+- Added `flask admin backup-export` CLI command for automated server backups (`app/cli.py`).
+- Added comprehensive integration test suite (`tests/test_v990_backup_restore.py`).
+
 ## [9.8.8] - 2026-11-27
 ### Added & Fixed
 - Completed full English (`en`) and Hungarian (`hu`) Flask-Babel localization across all 15 Master Data Hub sub-pages (`app/templates/master_data/*.html`) and every flash message in `app/blueprints/master_data/routes.py`.
