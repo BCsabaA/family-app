@@ -3,7 +3,8 @@ import os
 from flask import Flask, current_app, flash, jsonify, redirect, render_template, request, url_for
 from flask_babel import get_locale, gettext as _, refresh as babel_refresh
 from sqlalchemy.exc import IntegrityError, OperationalError
-from app.config import config_by_name
+from werkzeug.middleware.proxy_fix import ProxyFix
+from app.config import DEFAULT_INSECURE_SECRET_KEY, config_by_name
 from app.extensions import babel, csrf, db, login_manager, migrate
 from app.models.user import User
 
@@ -15,6 +16,16 @@ def create_app(config_name: str | None = None) -> Flask:
 
     app = Flask(__name__)
     app.config.from_object(config_by_name[config_name])
+    if config_name == "production":
+        secret = (app.config.get("SECRET_KEY") or "").strip()
+        if not secret or secret == DEFAULT_INSECURE_SECRET_KEY:
+            raise RuntimeError(
+                "Refusing to start in production with the default insecure SECRET_KEY. "
+                "Generate a strong random key and set SECRET_KEY in your .env file."
+            )
+
+    if app.config.get("TRUST_PROXY"):
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 
     # Initialize Flask extensions
     db.init_app(app)
@@ -119,6 +130,7 @@ def create_app(config_name: str | None = None) -> Flask:
                 "active_app_nav": None,
                 "available_themes": {},
                 "popular_icons": [],
+                "current_locale": str(get_locale()),
             }
 
         if getattr(current_user, "is_admin", False):
@@ -280,7 +292,7 @@ def create_app(config_name: str | None = None) -> Flask:
                 "status": "ok",
                 "app": app.config["APP_NAME"],
                 "version": app.config["APP_VERSION"],
-                "environment": app.config.get("ENV", "testing"),
+                "environment": app.config.get("APP_ENV", config_name),
             }
         ), 200
 

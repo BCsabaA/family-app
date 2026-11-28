@@ -1,52 +1,44 @@
 services:
-  family-app:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: family-app
-    restart: unless-stopped
-    env_file:
-      - .env
-    ports:
-      - "${APP_PORT:-5000}:5000"
-    environment:
-      NOTES_STORAGE_DIR: /app/data/notes
-      ATTACHMENTS_STORAGE_DIR: /app/data/attachments
-      DOCUMENTS_STORAGE_DIR: /app/data/documents
-    volumes:
-      - family_notes_data:/app/data/notes
-      - family_attachments_data:/app/data/attachments
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    networks:
-      - family-net
-
-  # Optional standalone PostgreSQL container for GitHub forks / isolated testing.
-  # Start with: docker compose --profile standalone up -d
   family-db:
     image: postgres:16-alpine
     container_name: family-app-db
     restart: unless-stopped
-    profiles:
-      - standalone
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-family_user}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-family_password}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: ${POSTGRES_DB:-family_app}
-      NOTES_STORAGE_DIR: /app/data/notes
-      ATTACHMENTS_STORAGE_DIR: /app/data/attachments
-      DOCUMENTS_STORAGE_DIR: /app/data/documents
     volumes:
-      - family_db_data:/var/lib/postgresql/data
-    networks:
-      - family-net
+      - family_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-family_user} -d${POSTGRES_DB:-family_app}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
-networks:
-  family-net:
-    driver: bridge
+  family-app:
+    build: .
+    container_name: family-app
+    restart: unless-stopped
+    depends_on:
+      family-db:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      FLASK_ENV: ${FLASK_ENV:-production}
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg2://${POSTGRES_USER:-family_user}:${POSTGRES_PASSWORD}@family-db:5432/${POSTGRES_DB:-family_app}}
+    ports:
+      - "${APP_PORT:-5000}:5000"
+    volumes:
+      - ./data/notes:/app/data/notes
+      - ./instance/attachments:/app/instance/attachments
+      - ./instance/documents:/app/instance/documents
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
 
 volumes:
-  family_db_data:
-  family_notes_data:
-  family_attachments_data:
-  family_documents_data:
+  family_pgdata:

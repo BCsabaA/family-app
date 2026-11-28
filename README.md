@@ -1,72 +1,92 @@
 # family-app
 
-A self-hosted, multi-user, modular web application suite designed around a **"Web OS"** (Windows desktop-like) interface. Built with **Python 3.12+**, **Flask**, **SQLAlchemy**, **PostgreSQL**, and **Bootstrap 5**.
+A self-hosted, multi-user **Family ERP & Web OS** built with **Python 3.12**, **Flask**, **SQLAlchemy**, **PostgreSQL**, **Bootstrap 5**, and **Flask-Babel** (English default + Hungarian).
+
+Designed both for real everyday household management and as a clean, modular, Docker-first portfolio project.
 
 ---
 
-## Key Features (v1.0.0 Core Platform)
+## Modules & Features (v10.0.0)
 
-- **Personalized Web OS Desktop (`/`):**
-  - Clean, tile-based desktop workspace with a bottom taskbar and quick-action Start menu.
-  - All internal applications and external shortcuts launch in a new browser tab (`target="_blank"`).
-  - **Personal Bookmarks:** Every user can add, edit, and delete their own private external web shortcuts with custom Bootstrap Icons and colors.
-  - **Desktop Themes:** 5 selectable per-user desktop themes (`Midnight Slate`, `Deep Ocean`, `Emerald Forest`, `Sunset Dusk`, and `Clean Daylight`).
-- **Authentication & Security (`/login`):**
-  - Login-first architecture with no public registration.
-  - Salted password hashing (`Werkzeug`) and CSRF protection (`Flask-WTF`).
-  - Automatic initial Administrator bootstrap via `.env` variables and `flask admin` CLI commands.
-- **Role-Based Access Control (RBAC):**
-  - Global `Admin` role with full system privileges.
-  - Granular per-user, per-application access levels: `0 — NONE` (hidden & blocked), `1 — READ` (view-only, mutating HTTP requests blocked), and `2 — WRITE` (full access).
-- **Admin & Settings Application (`/admin`):**
-  - Manage user accounts, reset passwords, and toggle active/admin states (with self-lockout protection).
-  - Register internal Flask modules or shared family external links.
-  - Interactive **Permission Matrix** for bulk RBAC management.
-- **Built-in Documentation Viewer (`/docs`):**
-  - Dynamically renders repository Markdown files (`/docs/*.md`) inside the application, keeping GitHub docs and in-app help in a single source of truth.
+| Module | Route | Highlights |
+| :--- | :--- | :--- |
+| **Web OS Desktop & QCC** | `/` | Tile launcher, bottom taskbar with Start Menu & active app submenus, personal bookmarks, 5 themes, **Quick Command Center** (4 mobile-first capture cards), **Next 7 Days** calendar & **Finance Pulse** widgets. |
+| **Evening Review / Inbox** | `/inbox` | Single-screen triage for pending quick expenses, unassigned tasks/notes, uncategorized items, expiring documents, and missing/expired stock batches. |
+| **Home Inventory** | `/inventory` | Multi-location rooms & storage bins, FEFO expiration tracking, multi-expiry stock receiving & batch splitting, transfers, physical **Bin Stocktake & Reconciliation**, and full audit log. |
+| **Shopping & Aisle Routing** | `/shopping` | Multi-country/multi-currency stores, interactive walk-through aisle ordering, 1-click low-stock import, in-store cart mode, checkout → inventory putaway + automatic finance split logging. |
+| **Family Finance** | `/finance` | Multi-currency wallets (operational vs. savings), payees synced with stores, zero-based monthly budgets (with month cloning), itemized transaction splits, recurring templates, and receipt attachments. |
+| **Projects & Tasks** | `/tasks` | 4-column Kanban board, task workspace, overdue/due-today alerts, recurring tasks, persistent checklists, time estimates, and shared global tags. |
+| **Family Notes** | `/notes` | Hybrid DB + physical `.md` files with YAML frontmatter, fullscreen Markdown editor (Write / Split / Preview), formatting toolbar, `Ctrl+S` AJAX background save, and `.md` export. |
+| **Documents Vault** | `/documents` | Official IDs, contracts, warranties with expiry tracking, two file groups (viewable PDF/image scans + download-only attachments), 1-click ZIP bundle export, renewal workflow, and reminder tasks. |
+| **Family Calendar** | `/calendar` | Month grid & 30-day Agenda aggregating 6 toggleable layers (Events, Tasks, Document Expiries, Finance Bills, Stock Expiries, Hungarian Public Holidays), recurring events, and `.ics` export. |
+| **30-Day Weather Widget** | Taskbar | API-key-free Open-Meteo integration: taskbar current weather button, 14-day numerical forecast + 16-day 5-year historical climatology average, multi-axis hourly & 30-day Chart.js graphs, DB cache, and city search history. |
+| **Master Data Hub** | `/master-data` | Centralized governance, multi-criteria filtering, and safe soft-deactivation across 15 master data entities + inline `+` quick-create API. |
+| **Admin, RBAC & Backup** | `/admin` | User management, `NONE / READ / WRITE` permission matrix, **Backup & Restore Manager** (selective UTF-8 BOM CSV + file bundle ZIP export, 2-step Dry-Run Merge/Replace import, CLI backup), and in-app `/docs` viewer. |
 
 ---
 
-## Quick Start (Docker Compose)
+## Quick Start (Docker Compose — Standalone PostgreSQL)
 
-### Option A: Bundled PostgreSQL Container (Recommended / Standalone)
-1. Clone the repository and create your `.env` file:
+1. **Clone the repository and create `.env`:**
    ```bash
+   git clone https://github.com/<your-username>/family-app.git
+   cd family-app
    cp .env.example .env
    ```
-2. In `.env`, configure `SECRET_KEY`, `INITIAL_ADMIN_PASSWORD`, `APP_PORT` (default `5000`), and set:
-   ```ini
-   DATABASE_URL=postgresql+psycopg2://family_user:family_password@family-db:5432/family_app
-   ```
-3. Build and start the stack:
+2. **Generate a strong `SECRET_KEY` and configure `.env`:**
    ```bash
-   docker compose --profile standalone up -d --build
+   python3 -c "import secrets; print(secrets.token_hex(32))"
    ```
-
-### Option B: Existing External PostgreSQL Server
-1. Create a database on your PostgreSQL server (`CREATE DATABASE family_app;`).
-2. Point `DATABASE_URL` in `.env` to your server and start the app container:
+   Edit `.env` and set `SECRET_KEY`, `POSTGRES_PASSWORD`, `INITIAL_ADMIN_USER`, and `INITIAL_ADMIN_PASSWORD`.
+3. **Build and launch:**
    ```bash
    docker compose up -d --build
    ```
+4. **Verify health:**
+   ```bash
+   curl http://localhost:5000/health
+   ```
+   Open `http://localhost:5000` in your browser and sign in with your initial admin credentials.
+
+### Persistent Data Paths
+* **PostgreSQL database:** Docker named volume `family_pgdata`
+* **Markdown notes:** `./data/notes`
+* **General attachments (receipts, product photos):** `./instance/attachments`
+* **Documents Vault scans & files:** `./instance/documents`
 
 ---
 
-## Local Development & Automated Tests
+## CLI Commands (Backup & Admin)
+
+```bash
+# Export a full backup ZIP (all CSV tables + attachments/documents/notes)
+docker exec family-app flask --app wsgi:app admin backup-export --output /app/instance/backup.zip
+
+# Export database tables only (fast, lightweight ZIP)
+docker exec family-app flask --app wsgi:app admin backup-export --output /app/instance/db_only.zip --db-only
+
+# Create an additional user from CLI
+docker exec family-app flask --app wsgi:app admin create-user --username anna --password secretpass --name Anna
+```
+
+---
+
+## Local Development & Automated Testing
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+pybabel compile -d app/translations
 pytest --cov=app
 ```
 
 ---
 
-## Versioning Scheme (`X.Y.Z`)
-- **`X` (Major):** New application module added to the suite (`1.0.0` = Core Platform; `2.0.0+` = Inventory, Shopping List, Finance, Tasks, etc.).
-- **`Y` (Minor):** New features or enhancements added to existing modules.
-- **`Z` (Patch):** Bug fixes, security patches, or refactoring.
+## Versioning (`X.Y.Z`)
+* **Major (`X`):** Platform milestone or major architectural/module release (`v10.0.0` = First Public Beta Release).
+* **Minor (`Y`):** New features or enhancements to existing modules.
+* **Patch (`Z`):** Bug fixes, security hardening, and maintenance updates.
 
 ## License
 Released under the [MIT License](LICENSE).

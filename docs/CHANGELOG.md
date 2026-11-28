@@ -6,6 +6,13 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [10.0.0] - 2026-11-28
+### First Public Release (Pre-Release / Beta)
+- **Production Hardening:** Enforced mandatory non-default `SECRET_KEY` in `ProductionConfig`, fixed `MAX_CONTENT_LENGTH` indentation (256 MB default for full Backup ZIP imports), added `TRUST_PROXY` (`ProxyFix`) and `SESSION_COOKIE_SECURE` support, fixed `/health` environment reporting (`APP_ENV`), and raised Gunicorn timeout to `120s`.
+- **Standalone Docker Stack & CI:** Standardized `docker-compose.yml` for standalone PostgreSQL 16 with healthchecks and all persistent volumes (`pgdata`, `notes`, `attachments`, `documents`); updated `.github/workflows/ci.yml` with `pybabel compile` step and `.env.example` / `.gitignore`.
+- **Test Isolation:** Updated `tests/conftest.py` to route all file storage directories (`notes`, `attachments`, `documents`) to temporary directories during `pytest` runs, and added `tests/test_v1000_release_hardening.py`.
+- **Documentation & Cleanup:** Rewrote `README.md`, `docs/ARCHITECTURE.md`, `docs/SETUP.md`, and `docs/SPECIFICATION.md` for the complete v10.0.0 feature set; removed one-off migration script and duplicate root `SPECIFICATION.md`.
+
 ## [9.9.0] - 2026-11-28
 ### Added
 - Added **Backup & Restore Manager** admin subpage (`/admin/backups`, linked in the Admin taskbar submenu and Admin dashboard) powered by `app/services/backup_service.py` with full English (`en`) and Hungarian (`hu`) localization.

@@ -5,9 +5,12 @@ from app.extensions import db
 
 
 @pytest.fixture()
-def app():
-    """Create and configure a new app instance for each test."""
+def app(tmp_path):
+    """Create and configure an isolated app instance for each test."""
     test_app = create_app("testing")
+    test_app.config["NOTES_STORAGE_DIR"] = str(tmp_path / "notes")
+    test_app.config["ATTACHMENTS_STORAGE_DIR"] = str(tmp_path / "attachments")
+    test_app.config["DOCUMENTS_STORAGE_DIR"] = str(tmp_path / "documents")
 
     with test_app.app_context():
         db.create_all()
