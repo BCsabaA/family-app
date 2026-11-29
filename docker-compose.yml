@@ -1,11 +1,11 @@
 services:
   family-db:
     image: postgres:16-alpine
-    container_name: family-app-db
+    container_name: ${COMPOSE_PROJECT_NAME:-family-app}-db
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-family_user}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-family_password}
       POSTGRES_DB: ${POSTGRES_DB:-family_app}
     volumes:
       - family_pgdata:/var/lib/postgresql/data
@@ -17,7 +17,7 @@ services:
 
   family-app:
     build: .
-    container_name: family-app
+    container_name: ${COMPOSE_PROJECT_NAME:-family-app}
     restart: unless-stopped
     depends_on:
       family-db:

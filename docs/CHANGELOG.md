@@ -6,6 +6,11 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [10.0.1] - 2026-11-29
+### Fixed
+- Fixed fresh PostgreSQL bootstrap `ForeignKeyViolation` in `flask admin init-db` by seeding currencies and countries before creating the initial admin user (`app/cli.py`).
+- Parameterized `docker-compose.yml` container names with `COMPOSE_PROJECT_NAME` so dev and prod stacks can coexist safely on the same host.
+
 ## [10.0.0] - 2026-11-28
 ### First Public Release (Pre-Release / Beta)
 - **Production Hardening:** Enforced mandatory non-default `SECRET_KEY` in `ProductionConfig`, fixed `MAX_CONTENT_LENGTH` indentation (256 MB default for full Backup ZIP imports), added `TRUST_PROXY` (`ProxyFix`) and `SESSION_COOKIE_SECURE` support, fixed `/health` environment reporting (`APP_ENV`), and raised Gunicorn timeout to `120s`.

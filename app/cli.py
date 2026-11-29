@@ -383,10 +383,10 @@ def register_cli(app: Flask) -> None:
         """Create database tables, apply schema upgrades, and seed initial master data."""
         db.create_all()
         ensure_schema_upgrades()
-        created_admin = ensure_initial_admin()
-        created_apps = ensure_default_apps()
-        ensure_default_units()
         added_curr, added_cnt = ensure_currencies_and_countries()
+        ensure_default_units()
+        created_apps = ensure_default_apps()
+        created_admin = ensure_initial_admin()
         if created_admin:
             click.echo(f"Initialized database and created initial admin: '{created_admin.username}'.")
         else:
@@ -396,6 +396,7 @@ def register_cli(app: Flask) -> None:
         click.echo(
             f"Verified units, currencies (+{added_curr}), and countries (+{added_cnt})."
         )
+
 
     @admin_cli.command("create-user")
     @click.option("--username", required=True, help="Unique login username.")
