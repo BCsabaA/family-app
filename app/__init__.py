@@ -1,6 +1,7 @@
 """Flask application factory."""
 import os
 from flask import Flask, current_app, flash, jsonify, redirect, render_template, request, url_for
+from flask_wtf.csrf import CSRFError
 from flask_babel import get_locale, gettext as _, refresh as babel_refresh
 from sqlalchemy.exc import IntegrityError, OperationalError
 from werkzeug.middleware.proxy_fix import ProxyFix
@@ -318,4 +319,24 @@ def create_app(config_name: str | None = None) -> Flask:
         flash(_("Temporary database connection hiccup. Please try again."), "warning")
         return redirect(request.referrer or url_for("desktop.index"))
 
+    @app.errorhandler(CSRFError)
+    def handle_csrf_error(_exc):
+        if request.headers.get("X-Requested-With") == "XMLHttpRequest" or request.is_json:
+            return jsonify(
+                {
+                    "status": "error",
+                    "code": "csrf_expired",
+                    "error": str(
+                        _("Your session security token has expired. Please refresh the page and try again.")
+                    ),
+                }
+            ), 400
+        flash(_("Your session security token expired. Please refresh or resubmit the form."), "warning")
+        target = (
+            request.referrer
+            if (request.referrer and request.host in request.referrer)
+            else url_for("desktop.index")
+        )
+        return redirect(target)
+    
     return app

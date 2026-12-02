@@ -6,6 +6,13 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [10.1.0] - 2026-12-01
+### Added & Improved
+- **Smart Payee -> Category Auto-Sync:** Selecting or changing a Payee now automatically populates its default Finance Category across Desktop Quick Expense, Finance Quick Entry, Detailed/Edit Transaction modals, Recurring templates, and Evening Review / Inbox (with backend fallback in `quick_add_transaction`).
+- **Finance Quick Entry & Smart Splits:** Added a Date Picker and searchable Category selector to the Finance Quick Entry bar, converted split category rows and Recurring Payee/Category inputs to `render_searchable_select`, added live remaining-amount badges (`Remaining to allocate` / `Fully allocated` / `Over total`), and automated remaining-amount prefill on split rows.
+- **Session Watchdog & Silent CSRF Refresh:** Added `GET /session-status`, silent background CSRF token refresh on active sessions, a persistent top refresh warning banner when sessions expire, a graceful `CSRFError` handler, and configurable `WTF_CSRF_TIME_LIMIT` (default 4h).
+- **User Settings & Taskbar:** Added self-service Password Change card and a `show_desktop_apps` Desktop shortcuts visibility toggle (`core_users` + idempotent schema upgrade) to `/settings`; updated the taskbar clock to display date, weekday abbreviation, and time (responsive full/compact formats in EN/HU).
+
 ## [10.0.1] - 2026-11-29
 ### Fixed
 - Fixed fresh PostgreSQL bootstrap `ForeignKeyViolation` in `flask admin init-db` by seeding currencies and countries before creating the initial admin user (`app/cli.py`).

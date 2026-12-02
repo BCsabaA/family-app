@@ -198,6 +198,16 @@
                         </div>
                     </div>
 
+                    <h2 class="h6 fw-bold text-secondary text-uppercase mb-3">{{ _('Desktop Appearance') }}</h2>
+                    <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary mb-4">
+                        <input type="hidden" name="show_desktop_apps_submitted" value="1">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" name="show_desktop_apps" value="1" id="prefShowDesktopApps" {% if current_user.show_desktop_apps is not defined or current_user.show_desktop_apps %}checked{% endif %}>
+                            <label class="form-check-label small" for="prefShowDesktopApps">{{ _('Show Application & Shared Shortcuts grid on Desktop') }}</label>
+                        </div>
+                        <div class="form-text small opacity-75">{{ _('When disabled, apps remain accessible anytime from the Start Menu launcher.') }}</div>
+                    </div>
+                    
                     <h2 class="h6 fw-bold text-secondary text-uppercase mb-3">{{ _('Quick Capture Pending Rules') }}</h2>
                     <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary mb-4 d-flex flex-column gap-2">
                         <div class="form-check form-switch">
@@ -220,6 +230,37 @@
                     </div>
                 </form>
             </div>
+            <!-- Account Security & Password Change Card (v10.1.0) -->
+            <div class="glass-panel rounded-4 p-4 shadow mt-4">
+                <h2 class="h5 fw-bold mb-1">
+                    <i class="bi bi-shield-lock-fill text-warning me-2"></i>{{ _('Account Security & Password')|forceescape }}
+                </h2>
+                <p class="small opacity-75 mb-3">{{ _('Update your personal login password. Minimum 6 characters required.') }}</p>
+                <form method="POST" action="{{ url_for('auth.change_password') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="next" value="{{ url_for('auth.user_settings') }}">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label for="settings_current_password" class="form-label small">{{ _('Current Password') }}</label>
+                            <input type="password" class="form-control form-control-sm" id="settings_current_password" name="current_password" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="settings_new_password" class="form-label small">{{ _('New Password (min. 6 characters)') }}</label>
+                            <input type="password" class="form-control form-control-sm" id="settings_new_password" name="new_password" minlength="6" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="settings_confirm_password" class="form-label small">{{ _('Confirm New Password') }}</label>
+                            <input type="password" class="form-control form-control-sm" id="settings_confirm_password" name="confirm_password" minlength="6" required>
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-end">
+                        <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold px-3">
+                            <i class="bi bi-key-fill me-1"></i>{{ _('Update Password') }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+
         </div>
     </div>
 </div>

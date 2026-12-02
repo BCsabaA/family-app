@@ -5774,3 +5774,49 @@ msgstr "Importálás sikertelen: %(error)s"
 
 msgid "Staged backup import cancelled."
 msgstr "Az előkészített mentés importálása megszakítva."
+
+# --- v10.1.0: Finance UX, Session Guard, Settings & Taskbar Date ---
+msgid "Remaining to allocate"
+msgstr "Még felosztandó"
+
+msgid "Fully allocated"
+msgstr "Teljesen felosztva"
+
+msgid "Over total"
+msgstr "Túllépés"
+
+msgid "Category (type or + add)..."
+msgstr "Kategória (írj vagy + új)..."
+
+msgid "Search category or + add..."
+msgstr "Kategória keresése vagy + új..."
+
+msgid "Payee (optional)"
+msgstr "Partner (opcionális)"
+
+msgid "Your session has expired. Please refresh the page to sign in again before saving changes."
+msgstr "A munkameneted lejárt. Mentés előtt frissítsd az oldalt, és jelentkezz be újra."
+
+msgid "Refresh Page"
+msgstr "Oldal frissítése"
+
+msgid "Your session security token has expired. Please refresh the page and try again."
+msgstr "A munkamenet biztonsági tokenje lejárt. Kérjük, frissítsd az oldalt, és próbáld újra."
+
+msgid "Your session security token expired. Please refresh or resubmit the form."
+msgstr "A munkamenet biztonsági tokenje lejárt. Kérjük, frissítsd az oldalt, vagy küldd el újra az űrlapot."
+
+msgid "Desktop Appearance"
+msgstr "Asztal megjelenése"
+
+msgid "Show Application & Shared Shortcuts grid on Desktop"
+msgstr "Alkalmazás és megosztott parancsikonok megjelenítése az Asztalon"
+
+msgid "When disabled, apps remain accessible anytime from the Start Menu launcher."
+msgstr "Kikapcsolva az alkalmazások továbbra is bármikor elérhetők maradnak a Start menüből."
+
+msgid "Account Security & Password"
+msgstr "Fiókbiztonság és jelszó"
+
+msgid "Update your personal login password. Minimum 6 characters required."
+msgstr "Saját bejelentkezési jelszó módosítása. Legalább 6 karakter szükséges."

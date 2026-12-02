@@ -301,16 +301,18 @@ def add_transaction_detailed():
         inline_tags = request.form.get("inline_tags", "")
 
         splits = []
-        cat_ids = request.form.getlist("split_category_id", type=int)
+        raw_cat_ids = request.form.getlist("split_category_id")
         amounts = request.form.getlist("split_amount")
         notes = request.form.getlist("split_description")
 
-        for i in range(len(cat_ids)):
-            if i < len(amounts) and amounts[i].strip():
+        for i in range(len(raw_cat_ids)):
+            cat_str = raw_cat_ids[i].strip()
+            amt_str = amounts[i].strip() if i < len(amounts) else ""
+            if cat_str and amt_str:
                 splits.append({
-                    "category_id": cat_ids[i],
-                    "amount": amounts[i],
-                    "description": notes[i] if i < len(notes) else None,
+                    "category_id": int(cat_str),
+                    "amount": amt_str,
+                    "description": notes[i].strip() if i < len(notes) and notes[i].strip() else None,
                 })
 
         parsed_date = date.fromisoformat(transaction_date) if transaction_date else None
@@ -718,13 +720,23 @@ def delete_recurring(tmpl_id: int):
 @finance_bp.route("/transactions/quick-add", methods=["POST"])
 @require_permission("finance", "WRITE")
 def quick_add_transaction():
-    """Quickly capture an expense/income using user defaults and pending rule."""
+    """Quickly capture an expense/income using optional date, payee default category, user defaults, and pending rule."""
     try:
         total_amount = Decimal(str(request.form.get("total_amount", "0") or "0"))
         transaction_type = request.form.get("transaction_type", "EXPENSE").strip().upper()
         wallet_id = request.form.get("source_wallet_id", type=int) or getattr(current_user, "default_wallet_id", None)
         payee_id = request.form.get("payee_id", type=int) or getattr(current_user, "default_payee_id", None)
-        category_id = request.form.get("category_id", type=int) or getattr(current_user, "default_category_id", None)
+        category_id = request.form.get("category_id", type=int)
+        if not category_id and payee_id:
+            payee_obj = db.session.get(Payee, payee_id)
+            if payee_obj and payee_obj.default_category_id:
+                category_id = payee_obj.default_category_id
+        if not category_id:
+            category_id = getattr(current_user, "default_category_id", None)
+
+        raw_date = (request.form.get("transaction_date") or "").strip()
+        parsed_date = date.fromisoformat(raw_date) if raw_date else None
+
         description = request.form.get("description", "").strip() or "Quick capture"
         is_pending_pref = getattr(current_user, "quick_transaction_pending", True)
 
@@ -742,6 +754,7 @@ def quick_add_transaction():
             transaction_type=transaction_type,
             total_amount=total_amount,
             currency_code=currency_code,
+            transaction_date=parsed_date,
             source_wallet_id=wallet_id if transaction_type == "EXPENSE" else None,
             target_wallet_id=wallet_id if transaction_type == "INCOME" else None,
             payee_id=payee_id,

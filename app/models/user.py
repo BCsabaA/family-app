@@ -71,6 +71,7 @@ class User(UserMixin, db.Model):
     quick_task_pending = db.Column(db.Boolean, default=False, nullable=False)
     quick_transaction_pending = db.Column(db.Boolean, default=True, nullable=False)
     quick_receive_pending = db.Column(db.Boolean, default=True, nullable=False)
+    show_desktop_apps = db.Column(db.Boolean, default=True, nullable=False)
 
     created_at = db.Column(
         db.DateTime(timezone=True),

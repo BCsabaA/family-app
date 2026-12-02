@@ -8,39 +8,48 @@
 
 {% set project_opts = [] %}
 {% for p in projects %}
-    {% set _ = project_opts.append({'id': p.id, 'label': '[' ~ p.code ~ '] ' ~ p.name}) %}
+    {% set _noop = project_opts.append({'id': p.id, 'label': '[' ~ p.code ~ '] ' ~ p.name}) %}
 {% endfor %}
 
 {% set wallet_opts = [] %}
 {% for w in wallets %}
-    {% set _ = wallet_opts.append({'id': w.id, 'label': w.name ~ ' (' ~ w.currency_code ~ ')'}) %}
+    {% set _noop = wallet_opts.append({'id': w.id, 'label': w.name ~ ' (' ~ w.currency_code ~ ')'}) %}
 {% endfor %}
 
 {% set payee_opts = [] %}
 {% for py in payees %}
-    {% set _ = payee_opts.append({'id': py.id, 'label': py.name}) %}
+    {% set _noop = payee_opts.append({'id': py.id, 'label': py.name}) %}
 {% endfor %}
 
 {% set fcat_opts = [] %}
 {% for fc in fin_categories %}
-    {% set _ = fcat_opts.append({'id': fc.id, 'label': fc.name ~ ' (' ~ fc.type ~ ')'}) %}
+    {% set _noop = fcat_opts.append({'id': fc.id, 'label': fc.name ~ ' (' ~ fc.type ~ ')'}) %}
 {% endfor %}
 
 {% set slist_opts = [] %}
 {% for sl in shopping_lists %}
-    {% set _ = slist_opts.append({'id': sl.id, 'label': sl.name}) %}
+    {% set _noop = slist_opts.append({'id': sl.id, 'label': sl.name}) %}
 {% endfor %}
 
 {% set catalog_item_opts = [] %}
 {% for it in catalog_items %}
     {% set cat_suffix = (' — [' ~ it.category.name ~ ']') if it.category else '' %}
-    {% set _ = catalog_item_opts.append({'id': it.id, 'label': it.name ~ ' (' ~ it.unit.code ~ ')' ~ cat_suffix}) %}
+    {% set _noop = catalog_item_opts.append({'id': it.id, 'label': it.name ~ ' (' ~ it.unit.code ~ ')' ~ cat_suffix}) %}
 {% endfor %}
 
 {% set def_proj_label = ('[' ~ current_user.default_project.code ~ '] ' ~ current_user.default_project.name) if current_user.default_project else '' %}
 {% set def_wallet_label = (current_user.default_wallet.name ~ ' (' ~ current_user.default_wallet.currency_code ~ ')') if current_user.default_wallet else '' %}
 {% set def_payee_label = current_user.default_payee.name if current_user.default_payee else '' %}
-{% set def_fcat_label = (current_user.default_category.name ~ ' (' ~ current_user.default_category.type ~ ')') if current_user.default_category else '' %}
+{% set payee_default_cat_map = {} %}
+{% for py in payees %}
+    {% if py.default_category %}
+        {% set _noop = payee_default_cat_map.update({py.id|string: {'id': py.default_category.id, 'label': py.default_category.name ~ ' (' ~ py.default_category.type ~ ')'}}) %}
+    {% endif %}
+{% endfor %}
+
+{% set qcc_init_cat = (current_user.default_payee.default_category if (current_user.default_payee and current_user.default_payee.default_category) else current_user.default_category) %}
+{% set def_fcat_id = qcc_init_cat.id if qcc_init_cat else None %}
+{% set def_fcat_label = (qcc_init_cat.name ~ ' (' ~ qcc_init_cat.type ~ ')') if qcc_init_cat else '' %}
 {% set def_slist_label = current_user.default_shopping_list.name if current_user.default_shopping_list else '' %}
 
 <!-- Quick Command Center (Mobile-First Capture Hub with Searchable Select + Inline Create) -->
@@ -183,7 +192,7 @@
                                 'qcc_expense_category',
                                 'category_id',
                                 fcat_opts,
-                                selected_id=current_user.default_category_id,
+                                selected_id=def_fcat_id,
                                 selected_label=def_fcat_label,
                                 placeholder=_('Category...'),
                                 entity_type='finance_category',
@@ -232,6 +241,21 @@
     </div>
 </div>
 {{ render_searchable_select_scripts() }}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const payeeCatMap = {{ payee_default_cat_map | tojson }};
+    const payeeHidden = document.getElementById('qcc_expense_payee_hidden');
+    if (payeeHidden) {
+        payeeHidden.addEventListener('searchable-select:change', function (e) {
+            const cat = payeeCatMap[String(e.detail.value || '')];
+            if (cat && window.setSearchableSelectValue) {
+                setSearchableSelectValue('qcc_expense_category', cat.id, cat.label, false);
+            }
+        });
+    }
+});
+</script>
+
 
 {% if upcoming_calendar_days is not none %}
 <!-- Next 7 Days Family Calendar Mini-Widget -->
@@ -331,10 +355,11 @@
 </div>
 {% endif %}
 
+{% if current_user.show_desktop_apps is not defined or current_user.show_desktop_apps %}
 <!-- Section 1: System Applications & Shared Shortcuts -->
 <section class="mb-5">
     <h2 class="h6 text-uppercase fw-bold opacity-75 mb-3 px-1">
-        <i class="bi bi-grid-3x3-gap-fill me-2 text-primary"></i>{{ _('Applications & Shared Shortcuts') }}
+        <i class="bi bi-grid-3x3-gap-fill me-2 text-primary"></i>{{ _('Applications & Shared Shortcuts')|forceescape }}
     </h2>
     {% if visible_apps %}
     <div class="desktop-grid">
@@ -359,7 +384,8 @@
     </div>
     {% endif %}
 </section>
-
+{% endif %}
+    
 <!-- Section 2: Personal User Bookmarks -->
 <section class="mb-4">
     <div class="d-flex align-items-center justify-content-between mb-3 px-1">

@@ -1,5 +1,6 @@
 {#
-  Reusable Searchable Select Component with Contains Filtering, Inline '+' Quick Creation & Auto Stacking Context Elevation (v9.8.1 i18n)
+  Reusable Searchable Select Component with Contains Filtering, Inline '+' Quick Creation,
+  Custom Change Events, Programmatic Setters & Dynamic Clone Rebinding (v10.1.0)
 #}
 {% macro render_searchable_select(widget_id, field_name, options, selected_id=None, selected_label='', placeholder='', entity_type='', allow_empty=True, input_name='', required=False) %}
 <div class="searchable-select-widget position-relative" id="{{ widget_id }}_container" data-entity-type="{{ entity_type }}" data-allow-empty="{{ '1' if allow_empty else '0' }}">
@@ -104,6 +105,51 @@ if (!window.__searchableSelectInitialized) {
         }
     };
 
+    window._dispatchSearchableChange = function(widgetId, idVal, labelVal) {
+        const container = document.getElementById(widgetId + '_container');
+        const hidden = document.getElementById(widgetId + '_hidden');
+        const detail = { widgetId: widgetId, value: String(idVal || ''), label: String(labelVal || '') };
+        const ev = new CustomEvent('searchable-select:change', { bubbles: true, detail: detail });
+        if (hidden) hidden.dispatchEvent(ev);
+        else if (container) container.dispatchEvent(ev);
+    };
+
+    window.setSearchableSelectValue = function(widgetId, idVal, labelVal, triggerEvent) {
+        const input = document.getElementById(widgetId + '_input');
+        const hidden = document.getElementById(widgetId + '_hidden');
+        const menu = document.getElementById(widgetId + '_menu');
+        const addBtn = document.getElementById(widgetId + '_add_btn');
+        const clearBtn = document.getElementById(widgetId + '_clear');
+
+        const strId = (idVal === null || idVal === undefined) ? '' : String(idVal);
+        let finalLabel = (labelVal === null || labelVal === undefined) ? '' : String(labelVal);
+
+        if (menu) {
+            menu.querySelectorAll('.searchable-select-option').forEach(function(li) {
+                const liId = li.getAttribute('data-id') || '';
+                const btn = li.querySelector('button');
+                if (strId && liId === strId) {
+                    if (!finalLabel) finalLabel = li.getAttribute('data-label') || '';
+                    if (btn) btn.classList.add('active');
+                } else if (btn) {
+                    btn.classList.remove('active');
+                }
+            });
+        }
+
+        if (hidden) hidden.value = strId;
+        if (input) input.value = finalLabel;
+        if (addBtn) addBtn.classList.add('d-none');
+        if (clearBtn) {
+            if (strId || finalLabel) clearBtn.classList.remove('d-none');
+            else clearBtn.classList.add('d-none');
+        }
+
+        if (triggerEvent) {
+            _dispatchSearchableChange(widgetId, strId, finalLabel);
+        }
+    };
+
     window.openSearchableDropdown = function(widgetId) {
         document.querySelectorAll('.searchable-select-menu.show').forEach(function(m) {
             if (m.id !== widgetId + '_menu') m.classList.remove('show');
@@ -131,30 +177,34 @@ if (!window.__searchableSelectInitialized) {
         const items = menu.querySelectorAll('.searchable-select-option');
         let matchCount = 0;
         let exactMatchId = null;
+        let exactMatchLabel = '';
 
         items.forEach(function(li) {
-            const label = (li.getAttribute('data-label') || '').toLowerCase();
+            const rawLabel = li.getAttribute('data-label') || '';
+            const label = rawLabel.toLowerCase();
             if (!query || keepSelectionOnOpen || label.includes(query)) {
                 li.classList.remove('d-none');
                 matchCount++;
                 if (label === query) {
                     exactMatchId = li.getAttribute('data-id');
+                    exactMatchLabel = rawLabel;
                 }
             } else {
                 li.classList.add('d-none');
             }
         });
 
-        if (!keepSelectionOnOpen) {
-            if (exactMatchId !== null) {
-                hidden.value = exactMatchId;
-            } else {
-                hidden.value = '';
+        if (!keepSelectionOnOpen && hidden) {
+            const prevVal = hidden.value;
+            const nextVal = exactMatchId !== null ? exactMatchId : '';
+            hidden.value = nextVal;
+            if (prevVal !== nextVal) {
+                _dispatchSearchableChange(widgetId, nextVal, exactMatchId !== null ? exactMatchLabel : '');
             }
         }
 
         if (clearBtn) {
-            if (input.value.trim() !== '' || hidden.value !== '') {
+            if (input.value.trim() !== '' || (hidden && hidden.value !== '')) {
                 clearBtn.classList.remove('d-none');
             } else {
                 clearBtn.classList.add('d-none');
@@ -171,21 +221,11 @@ if (!window.__searchableSelectInitialized) {
     };
 
     window.chooseSearchableOption = function(widgetId, idVal, labelVal) {
-        const input = document.getElementById(widgetId + '_input');
-        const hidden = document.getElementById(widgetId + '_hidden');
+        setSearchableSelectValue(widgetId, idVal, labelVal, false);
         const menu = document.getElementById(widgetId + '_menu');
-        const addBtn = document.getElementById(widgetId + '_add_btn');
-        const clearBtn = document.getElementById(widgetId + '_clear');
-
-        if (hidden) hidden.value = idVal;
-        if (input) input.value = labelVal;
         if (menu) menu.classList.remove('show');
-        if (addBtn) addBtn.classList.add('d-none');
-        if (clearBtn) {
-            if (idVal || labelVal) clearBtn.classList.remove('d-none');
-            else clearBtn.classList.add('d-none');
-        }
         _resetAllSearchableElevations();
+        _dispatchSearchableChange(widgetId, idVal, labelVal);
     };
 
     window.clearSearchableSelect = function(widgetId) {
@@ -194,6 +234,61 @@ if (!window.__searchableSelectInitialized) {
         if (input) {
             input.focus();
             openSearchableDropdown(widgetId);
+        }
+    };
+
+    window.rebindSearchableSelectClone = function(widgetEl, newWidgetId) {
+        if (!widgetEl) return;
+        const entityType = widgetEl.getAttribute('data-entity-type') || '';
+        widgetEl.id = newWidgetId + '_container';
+        widgetEl.classList.remove('searchable-select-elevated');
+
+        const hidden = widgetEl.querySelector('input[type="hidden"]');
+        if (hidden) {
+            hidden.id = newWidgetId + '_hidden';
+            hidden.value = '';
+        }
+        const input = widgetEl.querySelector('.searchable-select-input');
+        if (input) {
+            input.id = newWidgetId + '_input';
+            input.value = '';
+            input.setAttribute('onfocus', "openSearchableDropdown('" + newWidgetId + "')");
+            input.setAttribute('oninput', "filterSearchableDropdown('" + newWidgetId + "')");
+        }
+        const clearBtn = widgetEl.querySelector('.searchable-select-clear');
+        if (clearBtn) {
+            clearBtn.id = newWidgetId + '_clear';
+            clearBtn.classList.add('d-none');
+            clearBtn.setAttribute('onclick', "clearSearchableSelect('" + newWidgetId + "')");
+        }
+        const addBtn = widgetEl.querySelector('.searchable-select-add-btn');
+        if (addBtn) {
+            addBtn.id = newWidgetId + '_add_btn';
+            addBtn.classList.add('d-none');
+            addBtn.setAttribute('onclick', "quickCreateSearchableEntity('" + newWidgetId + "', '" + entityType + "')");
+        }
+        const menu = widgetEl.querySelector('.searchable-select-menu');
+        if (menu) {
+            menu.id = newWidgetId + '_menu';
+            menu.classList.remove('show');
+            const emptyBtn = menu.querySelector('.searchable-select-empty-opt button');
+            if (emptyBtn) {
+                emptyBtn.setAttribute('onclick', "chooseSearchableOption('" + newWidgetId + "', '', '')");
+            }
+            menu.querySelectorAll('.searchable-select-option').forEach(function(li) {
+                li.classList.remove('d-none');
+                const optId = li.getAttribute('data-id') || '';
+                const btn = li.querySelector('button');
+                if (btn) {
+                    btn.classList.remove('active');
+                    btn.setAttribute('onclick', "chooseSearchableOption('" + newWidgetId + "', '" + optId + "', this.parentElement.getAttribute('data-label'))");
+                }
+            });
+            const noMatch = menu.querySelector('[id$="_no_match"]');
+            if (noMatch) {
+                noMatch.id = newWidgetId + '_no_match';
+                noMatch.classList.add('d-none');
+            }
         }
     };
 
@@ -218,8 +313,12 @@ if (!window.__searchableSelectInitialized) {
                 name: rawName
             })
         })
-        .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
+        .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, status: r.status, data: d }; }); })
         .then(function(res) {
+            if (!res.ok && res.data && res.data.code === 'csrf_expired') {
+                if (window.showSessionExpiredBanner) window.showSessionExpiredBanner();
+                return;
+            }
             if (res.ok && res.data && res.data.status === 'ok') {
                 const newId = String(res.data.id);
                 const newLabel = res.data.label;
@@ -237,9 +336,7 @@ if (!window.__searchableSelectInitialized) {
                         btn.className = 'dropdown-item small py-1 px-2 d-flex align-items-center justify-content-between';
                         btn.innerHTML = '<span class="text-truncate"></span>';
                         btn.querySelector('span').textContent = newLabel;
-                        btn.onclick = function() {
-                            chooseSearchableOption(wId, newId, newLabel);
-                        };
+                        btn.setAttribute('onclick', "chooseSearchableOption('" + wId + "', '" + newId + "', this.parentElement.getAttribute('data-label'))");
                         li.appendChild(btn);
                         ul.appendChild(li);
                     }

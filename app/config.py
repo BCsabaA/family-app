@@ -17,7 +17,7 @@ class Config:
     """Base configuration."""
 
     APP_NAME = "family-app"
-    APP_VERSION = "10.0.1"
+    APP_VERSION = "10.1.0"
     APP_ENV = "development"
     EXPIRY_ALERT_DAYS = int(os.getenv("EXPIRY_ALERT_DAYS", "14"))
 
@@ -31,6 +31,7 @@ class Config:
     TRUST_PROXY = _env_bool("TRUST_PROXY", "false")
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
+    WTF_CSRF_TIME_LIMIT = int(os.getenv("WTF_CSRF_TIME_LIMIT", "14400"))
 
     # Database & Connection Pool Resilience
     SQLALCHEMY_TRACK_MODIFICATIONS = False

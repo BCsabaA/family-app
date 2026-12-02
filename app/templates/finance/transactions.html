@@ -7,15 +7,27 @@
 {% block content %}
 {% set wallet_opts = [] %}
 {% for w in wallets %}
-    {% set _ = wallet_opts.append({'id': w.id, 'label': w.name ~ ' (' ~ w.currency_code ~ ')'}) %}
+    {% set _noop = wallet_opts.append({'id': w.id, 'label': w.name ~ ' (' ~ w.currency_code ~ ')'}) %}
 {% endfor %}
 
 {% set payee_opts = [] %}
+{% set payee_default_cat_map = {} %}
 {% for p in payees %}
-    {% set _ = payee_opts.append({'id': p.id, 'label': p.name}) %}
+    {% set _noop = payee_opts.append({'id': p.id, 'label': p.name}) %}
+    {% if p.default_category %}
+        {% set _noop = payee_default_cat_map.update({p.id|string: {'id': p.default_category.id, 'label': p.default_category.name ~ ' (' ~ _(p.default_category.type) ~ ')'}}) %}
+    {% endif %}
+{% endfor %}
+
+{% set fcat_opts = [] %}
+{% for cat in categories %}
+    {% set _noop = fcat_opts.append({'id': cat.id, 'label': cat.name ~ ' (' ~ _(cat.type) ~ ')'}) %}
 {% endfor %}
 
 {% set def_wallet_label = (current_user.default_wallet.name ~ ' (' ~ current_user.default_wallet.currency_code ~ ')') if current_user.default_wallet else '' %}
+{% set init_cat_obj = (current_user.default_payee.default_category if (current_user.default_payee and current_user.default_payee.default_category) else current_user.default_category) %}
+{% set init_cat_id = init_cat_obj.id if init_cat_obj else None %}
+{% set init_cat_label = (init_cat_obj.name ~ ' (' ~ _(init_cat_obj.type) ~ ')') if init_cat_obj else '' %}
 
 <div class="container-fluid py-4 px-3 px-lg-5">
     {% include "finance/_nav.html" %}
@@ -38,24 +50,27 @@
         </div>
     </div>
 
-    <!-- Quick Entry Bar Widget -->
+    <!-- Quick Entry Bar Widget (v10.1.0: Date Picker + Searchable Category synced with Payee) -->
     <div class="glass-panel rounded-4 p-3 mb-4 border border-info">
         <form method="POST" action="{{ url_for('finance.quick_add_transaction') }}" class="row g-2 align-items-center">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="col-auto">
                 <span class="badge bg-info text-dark fw-bold px-3 py-2"><i class="bi bi-lightning-charge-fill me-1"></i> {{ _('Quick Entry') }}</span>
             </div>
-            <div class="col-sm-3 col-lg-2">
+            <div class="col-6 col-sm-3 col-xl-1">
                 <select name="transaction_type" class="form-select form-select-sm">
                     <option value="EXPENSE">{{ _('Expense') }}</option>
                     <option value="INCOME">{{ _('Income') }}</option>
                     <option value="TRANSFER">{{ _('Transfer') }}</option>
                 </select>
             </div>
-            <div class="col-sm-4 col-lg-2">
+            <div class="col-6 col-sm-3 col-xl-2">
+                <input type="date" name="transaction_date" class="form-control form-control-sm" value="{{ today }}" title="{{ _('Transaction Date') }}">
+            </div>
+            <div class="col-6 col-sm-3 col-xl-1">
                 <input type="number" step="0.01" min="0" name="total_amount" class="form-control form-control-sm" placeholder="{{ _('Amount...') }}" required>
             </div>
-            <div class="col-sm-4 col-lg-2">
+            <div class="col-6 col-sm-4 col-xl-2">
                 {{ render_searchable_select(
                     'fin_quick_wallet',
                     'source_wallet_id',
@@ -67,7 +82,7 @@
                     allow_empty=True
                 ) }}
             </div>
-            <div class="col-sm-4 col-lg-3">
+            <div class="col-6 col-sm-4 col-xl-2">
                 {{ render_searchable_select(
                     'fin_quick_payee',
                     'payee_id',
@@ -79,7 +94,19 @@
                     allow_empty=True
                 ) }}
             </div>
-            <div class="col-auto">
+            <div class="col-6 col-sm-4 col-xl-2">
+                {{ render_searchable_select(
+                    'fin_quick_category',
+                    'category_id',
+                    fcat_opts,
+                    selected_id=init_cat_id,
+                    selected_label=init_cat_label,
+                    placeholder=_('Category (type or + add)...'),
+                    entity_type='finance_category',
+                    allow_empty=True
+                ) }}
+            </div>
+            <div class="col-auto ms-auto">
                 <button type="submit" class="btn btn-sm btn-success px-3 fw-semibold">
                     <i class="bi bi-check2 me-1"></i> {{ _('Quick Save') }}
                 </button>
@@ -172,13 +199,13 @@
                         <td>
                             <div class="fw-semibold">
                                 {% if txn.payee %}
-                                    {{ txn.payee.name }}
+                                {{ txn.payee.name }}
                                 {% elif txn.transaction_type == 'TRANSFER' %}
-                                    {{ txn.source_wallet.name if txn.source_wallet else '?' }} &rarr; {{ txn.target_wallet.name if txn.target_wallet else '?' }}
+                                {{ txn.source_wallet.name if txn.source_wallet else '?' }} &rarr; {{ txn.target_wallet.name if txn.target_wallet else '?' }}
                                 {% elif txn.transaction_type == 'INCOME' %}
-                                    &rarr; {{ txn.target_wallet.name if txn.target_wallet else '?' }}
+                                &rarr; {{ txn.target_wallet.name if txn.target_wallet else '?' }}
                                 {% else %}
-                                    {{ txn.source_wallet.name if txn.source_wallet else '?' }}
+                                {{ txn.source_wallet.name if txn.source_wallet else '?' }}
                                 {% endif %}
                             </div>
                             {% if txn.description %}
@@ -244,8 +271,8 @@
                 <h5 class="modal-title"><i class="bi bi-receipt me-2 text-primary"></i>{{ _('Record Detailed Transaction & Splits')|forceescape }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form method="POST" action="{{ url_for('finance.add_transaction_detailed') }}" id="detailedTxnForm">
-                <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
+            <form method="POST" action="{{ url_for('finance.add_transaction_detailed') }}" id="detailedTxnForm" data-split-form="add">
+                <div class="modal-body" style="overflow: visible;">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
                     <div class="row g-3 mb-3">
@@ -259,7 +286,7 @@
                         </div>
                         <div class="col-md-4">
                             <label class="form-label small">{{ _('Total Amount') }}</label>
-                            <input type="number" step="0.01" min="0" class="form-control" name="total_amount" id="txnTotalAmount" required placeholder="0.00">
+                            <input type="number" step="0.01" min="0" class="form-control split-total-input" name="total_amount" id="txnTotalAmount" required placeholder="0.00">
                         </div>
                         <div class="col-md-4">
                             <label class="form-label small">{{ _('Currency') }}</label>
@@ -327,24 +354,31 @@
 
                     <!-- Split Lines Section -->
                     <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary mb-3" id="splitsSection">
-                        <div class="d-flex align-items-center justify-content-between mb-2">
-                            <label class="form-label small fw-bold text-info mb-0">{{ _('Category Splits') }}</label>
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                            <div class="d-flex align-items-center gap-2">
+                                <label class="form-label small fw-bold text-info mb-0">{{ _('Category Splits') }}</label>
+                                <span class="badge bg-secondary split-remaining-badge" id="addSplitRemainingBadge"></span>
+                            </div>
                             <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" id="addSplitRowBtn">
                                 <i class="bi bi-plus"></i> {{ _('Add Split Line') }}
                             </button>
                         </div>
-                        <div id="splitRowsContainer">
-                            <div class="row g-2 mb-2 split-row">
+                        <div id="splitRowsContainer" class="d-flex flex-column gap-2">
+                            <div class="row g-2 align-items-center split-row">
                                 <div class="col-md-5">
-                                    <select class="form-select form-select-sm" name="split_category_id">
-                                        <option value="">{{ _('— Choose Category —') }}</option>
-                                        {% for cat in categories %}
-                                        <option value="{{ cat.id }}">{{ cat.name }} ({{ _(cat.type) }})</option>
-                                        {% endfor %}
-                                    </select>
+                                    {{ render_searchable_select(
+                                        'add_split_cat_0',
+                                        'split_category_id',
+                                        fcat_opts,
+                                        selected_id=init_cat_id,
+                                        selected_label=init_cat_label,
+                                        placeholder=_('Search category or + add...'),
+                                        entity_type='finance_category',
+                                        allow_empty=True
+                                    ) }}
                                 </div>
                                 <div class="col-md-3">
-                                    <input type="number" step="0.01" min="0" class="form-control form-control-sm split-amt" name="split_amount" placeholder="{{ _('Amount') }}">
+                                    <input type="number" step="0.01" min="0" class="form-control form-control-sm split-amt" name="split_amount" placeholder="{{ _('Amount') }}" data-auto-synced="1">
                                 </div>
                                 <div class="col-md-3">
                                     <input type="text" class="form-control form-control-sm" name="split_description" placeholder="{{ _('Memo (optional)') }}">
@@ -370,15 +404,15 @@
 <!-- Edit Transaction Modals & Attachment Modals -->
 {% for txn in transactions %}
 {{ render_attachment_modal('transaction', txn.id, _('Transaction #%(id)s', id=txn.id) ~ ' (' ~ txn.total_amount ~ ' ' ~ txn.currency_code ~ ')') }}
-<div class="modal fade" id="editTxnModal{{ txn.id }}" tabindex="-1" aria-hidden="true">
+<div class="modal fade edit-txn-modal" id="editTxnModal{{ txn.id }}" tabindex="-1" aria-hidden="true" data-txn-id="{{ txn.id }}">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
             <div class="modal-header border-secondary">
                 <h5 class="modal-title"><i class="bi bi-pencil-square me-2 text-primary"></i>{{ _('Edit Transaction') }} #{{ txn.id }}</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form method="POST" action="{{ url_for('finance.edit_transaction', txn_id=txn.id) }}">
-                <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
+            <form method="POST" action="{{ url_for('finance.edit_transaction', txn_id=txn.id) }}" data-split-form="edit-{{ txn.id }}">
+                <div class="modal-body" style="overflow: visible;">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
                     <div class="row g-3 mb-3">
@@ -392,7 +426,7 @@
                         </div>
                         <div class="col-md-4">
                             <label class="form-label small">{{ _('Total Amount') }}</label>
-                            <input type="number" step="0.01" min="0" class="form-control" name="total_amount" value="{{ txn.total_amount }}" required>
+                            <input type="number" step="0.01" min="0" class="form-control split-total-input" name="total_amount" value="{{ txn.total_amount }}" required>
                         </div>
                         <div class="col-md-4">
                             <label class="form-label small">{{ _('Currency') }}</label>
@@ -460,37 +494,73 @@
 
                     <!-- Existing & Dynamic Splits -->
                     <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary mb-3">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <label class="form-label small fw-bold text-info mb-0">{{ _('Category Splits') }}</label>
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                            <div class="d-flex align-items-center gap-2">
+                                <label class="form-label small fw-bold text-info mb-0">{{ _('Category Splits') }}</label>
+                                <span class="badge bg-secondary split-remaining-badge" id="editSplitRemainingBadge{{ txn.id }}"></span>
+                            </div>
                             <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" onclick="addEditSplitRow({{ txn.id }})">
                                 <i class="bi bi-plus-lg"></i> {{ _('Add Split') }}
                             </button>
                         </div>
                         <div id="editSplitsContainer{{ txn.id }}" class="d-flex flex-column gap-2">
-                            {% set txn_splits = txn.splits if txn.splits else [{'category_id': '', 'amount': txn.total_amount, 'description': ''}] %}
-                            {% for sp in txn_splits %}
-                            <div class="row g-2 align-items-center edit-split-row">
-                                <div class="col-md-5">
-                                    <select class="form-select form-select-sm" name="split_category_id">
-                                        <option value="">{{ _('— Choose Category —') }}</option>
-                                        {% for cat in categories %}
-                                        <option value="{{ cat.id }}" {% if sp.category_id == cat.id %}selected{% endif %}>{{ cat.name }} ({{ _(cat.type) }})</option>
-                                        {% endfor %}
-                                    </select>
+                            {% if txn.splits %}
+                                {% for sp in txn.splits %}
+                                {% set sp_cat_label = (sp.category.name ~ ' (' ~ _(sp.category.type) ~ ')') if sp.category else '' %}
+                                <div class="row g-2 align-items-center edit-split-row">
+                                    <div class="col-md-5">
+                                        {{ render_searchable_select(
+                                            'edit_split_cat_' ~ txn.id ~ '_' ~ loop.index0,
+                                            'split_category_id',
+                                            fcat_opts,
+                                            selected_id=sp.category_id,
+                                            selected_label=sp_cat_label,
+                                            placeholder=_('Search category or + add...'),
+                                            entity_type='finance_category',
+                                            allow_empty=True
+                                        ) }}
+                                    </div>
+                                    <div class="col-md-3">
+                                        <input type="number" step="0.01" min="0" class="form-control form-control-sm split-amt" name="split_amount" value="{{ sp.amount }}" placeholder="{{ _('Amount') }}" data-auto-synced="{{ '1' if txn.splits|length == 1 else '0' }}">
+                                    </div>
+                                    <div class="col-md-3">
+                                        <input type="text" class="form-control form-control-sm" name="split_description" value="{{ sp.description or '' }}" placeholder="{{ _('Note') }}">
+                                    </div>
+                                    <div class="col-md-1 text-end">
+                                        <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="removeEditSplitRow(this, {{ txn.id }})" title="{{ _('Remove Split Line') }}">
+                                            <i class="bi bi-x-lg"></i>
+                                        </button>
+                                    </div>
                                 </div>
-                                <div class="col-md-3">
-                                    <input type="number" step="0.01" min="0" class="form-control form-control-sm" name="split_amount" value="{{ sp.amount }}" placeholder="{{ _('Amount') }}">
+                                {% endfor %}
+                            {% else %}
+                                {% set fallback_cat = txn.payee.default_category if (txn.payee and txn.payee.default_category) else None %}
+                                <div class="row g-2 align-items-center edit-split-row">
+                                    <div class="col-md-5">
+                                        {{ render_searchable_select(
+                                            'edit_split_cat_' ~ txn.id ~ '_0',
+                                            'split_category_id',
+                                            fcat_opts,
+                                            selected_id=fallback_cat.id if fallback_cat else None,
+                                            selected_label=(fallback_cat.name ~ ' (' ~ _(fallback_cat.type) ~ ')') if fallback_cat else '',
+                                            placeholder=_('Search category or + add...'),
+                                            entity_type='finance_category',
+                                            allow_empty=True
+                                        ) }}
+                                    </div>
+                                    <div class="col-md-3">
+                                        <input type="number" step="0.01" min="0" class="form-control form-control-sm split-amt" name="split_amount" value="{{ txn.total_amount }}" placeholder="{{ _('Amount') }}" data-auto-synced="1">
+                                    </div>
+                                    <div class="col-md-3">
+                                        <input type="text" class="form-control form-control-sm" name="split_description" value="" placeholder="{{ _('Note') }}">
+                                    </div>
+                                    <div class="col-md-1 text-end">
+                                        <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="removeEditSplitRow(this, {{ txn.id }})" title="{{ _('Remove Split Line') }}">
+                                            <i class="bi bi-x-lg"></i>
+                                        </button>
+                                    </div>
                                 </div>
-                                <div class="col-md-3">
-                                    <input type="text" class="form-control form-control-sm" name="split_description" value="{{ sp.description or '' }}" placeholder="{{ _('Note') }}">
-                                </div>
-                                <div class="col-md-1 text-end">
-                                    <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="removeEditSplitRow(this)" title="{{ _('Remove Split Line') }}">
-                                        <i class="bi bi-x-lg"></i>
-                                    </button>
-                                </div>
-                            </div>
-                            {% endfor %}
+                            {% endif %}
                         </div>
                     </div>
                 </div>
@@ -505,80 +575,246 @@
 {% endfor %}
 
 <script>
-document.addEventListener("DOMContentLoaded", function () {
-    const typeSelect = document.getElementById("txnTypeSelect");
-    const sourceDiv = document.getElementById("sourceWalletDiv");
-    const targetDiv = document.getElementById("targetWalletDiv");
-    const splitsSection = document.getElementById("splitsSection");
+const PAYEE_DEFAULT_CAT_MAP = {{ payee_default_cat_map | tojson }};
+const SPLIT_I18N = {
+    remaining: {{ _('Remaining to allocate') | tojson }},
+    allocated: {{ _('Fully allocated') | tojson }},
+    over: {{ _('Over total') | tojson }}
+};
+let splitWidgetSeq = 1000;
+
+function parseNum(val) {
+    const n = parseFloat(String(val || '').replace(',', '.'));
+    return Number.isFinite(n) ? n : 0;
+}
+
+function formatCleanAmount(num) {
+    const rounded = Math.round(num * 100) / 100;
+    return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2);
+}
+
+function computeRemaining(formEl) {
+    const totalInput = formEl.querySelector('.split-total-input');
+    const total = parseNum(totalInput ? totalInput.value : 0);
+    let allocated = 0;
+    formEl.querySelectorAll('.split-amt').forEach(function (inp) {
+        allocated += parseNum(inp.value);
+    });
+    return { total: total, allocated: allocated, remaining: Math.round((total - allocated) * 100) / 100 };
+}
+
+function updateSplitRemainingBadge(formEl) {
+    if (!formEl) return;
+    const badge = formEl.querySelector('.split-remaining-badge');
+    if (!badge) return;
+    const stats = computeRemaining(formEl);
+
+    if (stats.total <= 0) {
+        badge.className = 'badge bg-secondary split-remaining-badge';
+        badge.textContent = SPLIT_I18N.remaining + ': 0';
+        return;
+    }
+
+    if (Math.abs(stats.remaining) <= 0.005) {
+        badge.className = 'badge bg-success split-remaining-badge';
+        badge.textContent = SPLIT_I18N.allocated + ' (0)';
+    } else if (stats.remaining > 0.005) {
+        badge.className = 'badge bg-warning text-dark split-remaining-badge';
+        badge.textContent = SPLIT_I18N.remaining + ': ' + formatCleanAmount(stats.remaining);
+    } else {
+        badge.className = 'badge bg-danger split-remaining-badge';
+        badge.textContent = SPLIT_I18N.over + ': ' + formatCleanAmount(stats.remaining);
+    }
+}
+
+function bindSplitFormEvents(formEl) {
+    if (!formEl || formEl.dataset.splitBound === '1') return;
+    formEl.dataset.splitBound = '1';
+
+    const totalInput = formEl.querySelector('.split-total-input');
+    if (totalInput) {
+        totalInput.addEventListener('input', function () {
+            const amtInputs = formEl.querySelectorAll('.split-amt');
+            if (amtInputs.length === 1) {
+                const firstAmt = amtInputs[0];
+                if (firstAmt.dataset.autoSynced === '1' || firstAmt.value.trim() === '') {
+                    firstAmt.value = totalInput.value;
+                    firstAmt.dataset.autoSynced = '1';
+                }
+            }
+            updateSplitRemainingBadge(formEl);
+        });
+    }
+
+    formEl.addEventListener('input', function (e) {
+        if (e.target && e.target.classList.contains('split-amt')) {
+            e.target.dataset.autoSynced = '0';
+            updateSplitRemainingBadge(formEl);
+        }
+    });
+
+    updateSplitRemainingBadge(formEl);
+}
+
+function applyPayeeDefaultToFirstSplit(containerEl, payeeId) {
+    const cat = PAYEE_DEFAULT_CAT_MAP[String(payeeId || '')];
+    if (!cat || !containerEl || !window.setSearchableSelectValue) return;
+    const rows = containerEl.querySelectorAll('.split-row, .edit-split-row');
+    if (!rows.length) return;
+    const firstWidget = rows[0].querySelector('.searchable-select-widget');
+    if (!firstWidget) return;
+    const wId = firstWidget.id.replace('_container', '');
+    const hidden = document.getElementById(wId + '_hidden');
+    if (rows.length === 1 || !hidden || !hidden.value) {
+        setSearchableSelectValue(wId, cat.id, cat.label, false);
+    }
+}
+
+function cloneSplitRowWithRemaining(formEl, containerEl, rowSelector, prefix) {
+    const firstRow = containerEl.querySelector(rowSelector);
+    if (!firstRow) return;
+    const statsBefore = computeRemaining(formEl);
+
+    const clone = firstRow.cloneNode(true);
+    clone.querySelectorAll('input').forEach(function (inp) {
+        inp.value = '';
+        if (inp.classList.contains('split-amt')) {
+            inp.dataset.autoSynced = '0';
+        }
+    });
+
+    const widgetEl = clone.querySelector('.searchable-select-widget');
+    if (widgetEl && window.rebindSearchableSelectClone) {
+        splitWidgetSeq += 1;
+        rebindSearchableSelectClone(widgetEl, prefix + '_' + splitWidgetSeq);
+    }
+
+    const newAmtInput = clone.querySelector('.split-amt');
+    if (newAmtInput && statsBefore.remaining > 0.005) {
+        newAmtInput.value = formatCleanAmount(statsBefore.remaining);
+    }
+
+    containerEl.appendChild(clone);
+    updateSplitRemainingBadge(formEl);
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    // 1. Quick Entry: Payee -> Category auto-sync
+    const quickPayeeHidden = document.getElementById('fin_quick_payee_hidden');
+    if (quickPayeeHidden) {
+        quickPayeeHidden.addEventListener('searchable-select:change', function (e) {
+            const cat = PAYEE_DEFAULT_CAT_MAP[String(e.detail.value || '')];
+            if (cat && window.setSearchableSelectValue) {
+                setSearchableSelectValue('fin_quick_category', cat.id, cat.label, false);
+            }
+        });
+    }
+
+    // 2. Detailed Add Modal: Type toggle, Split controller & Payee -> Category sync
+    const typeSelect = document.getElementById('txnTypeSelect');
+    const sourceDiv = document.getElementById('sourceWalletDiv');
+    const targetDiv = document.getElementById('targetWalletDiv');
+    const splitsSection = document.getElementById('splitsSection');
 
     function updateTxnFormMode() {
         const val = typeSelect.value;
-        if (val === "EXPENSE") {
-            sourceDiv.style.display = "block";
-            targetDiv.style.display = "none";
-            splitsSection.style.display = "block";
-        } else if (val === "INCOME") {
-            sourceDiv.style.display = "none";
-            targetDiv.style.display = "block";
-            splitsSection.style.display = "none";
-        } else if (val === "TRANSFER") {
-            sourceDiv.style.display = "block";
-            targetDiv.style.display = "block";
-            splitsSection.style.display = "none";
+        if (val === 'EXPENSE') {
+            sourceDiv.style.display = 'block';
+            targetDiv.style.display = 'none';
+            splitsSection.style.display = 'block';
+        } else if (val === 'INCOME') {
+            sourceDiv.style.display = 'none';
+            targetDiv.style.display = 'block';
+            splitsSection.style.display = 'none';
+        } else if (val === 'TRANSFER') {
+            sourceDiv.style.display = 'block';
+            targetDiv.style.display = 'block';
+            splitsSection.style.display = 'none';
         }
     }
 
     if (typeSelect) {
-        typeSelect.addEventListener("change", updateTxnFormMode);
+        typeSelect.addEventListener('change', updateTxnFormMode);
         updateTxnFormMode();
     }
 
-    const addBtn = document.getElementById("addSplitRowBtn");
-    const container = document.getElementById("splitRowsContainer");
+    const addForm = document.getElementById('detailedTxnForm');
+    const addBtn = document.getElementById('addSplitRowBtn');
+    const addContainer = document.getElementById('splitRowsContainer');
 
-    if (addBtn && container) {
-        addBtn.addEventListener("click", function () {
-            const firstRow = container.querySelector(".split-row");
-            if (firstRow) {
-                const clone = firstRow.cloneNode(true);
-                clone.querySelectorAll("input").forEach(i => i.value = "");
-                container.appendChild(clone);
-            }
+    if (addForm) {
+        bindSplitFormEvents(addForm);
+    }
+
+    const addPayeeHidden = document.getElementById('add_txn_payee_hidden');
+    if (addPayeeHidden && addContainer) {
+        addPayeeHidden.addEventListener('searchable-select:change', function (e) {
+            applyPayeeDefaultToFirstSplit(addContainer, e.detail.value);
+        });
+    }
+
+    if (addBtn && addContainer && addForm) {
+        addBtn.addEventListener('click', function () {
+            cloneSplitRowWithRemaining(addForm, addContainer, '.split-row', 'add_split_cat');
         });
 
-        container.addEventListener("click", function (e) {
-            if (e.target.closest(".remove-split-btn")) {
-                const row = e.target.closest(".split-row");
-                if (container.querySelectorAll(".split-row").length > 1) {
+        addContainer.addEventListener('click', function (e) {
+            if (e.target.closest('.remove-split-btn')) {
+                const row = e.target.closest('.split-row');
+                if (addContainer.querySelectorAll('.split-row').length > 1) {
                     row.remove();
                 } else {
-                    row.querySelectorAll("input").forEach(i => i.value = "");
+                    row.querySelectorAll('input').forEach(function (i) { i.value = ''; });
+                    const w = row.querySelector('.searchable-select-widget');
+                    if (w && window.setSearchableSelectValue) {
+                        setSearchableSelectValue(w.id.replace('_container', ''), '', '', false);
+                    }
                 }
+                updateSplitRemainingBadge(addForm);
             }
         });
     }
+
+    // 3. Edit Modals: Split controller & Payee -> Category sync
+    document.querySelectorAll('.edit-txn-modal').forEach(function (modalEl) {
+        const txnId = modalEl.getAttribute('data-txn-id');
+        const formEl = modalEl.querySelector('form');
+        const containerEl = document.getElementById('editSplitsContainer' + txnId);
+        if (formEl) bindSplitFormEvents(formEl);
+
+        const payeeHidden = document.getElementById('edit_txn_payee_' + txnId + '_hidden');
+        if (payeeHidden && containerEl) {
+            payeeHidden.addEventListener('searchable-select:change', function (e) {
+                applyPayeeDefaultToFirstSplit(containerEl, e.detail.value);
+            });
+        }
+    });
 });
 
 function addEditSplitRow(txnId) {
+    const modalEl = document.getElementById('editTxnModal' + txnId);
+    const formEl = modalEl ? modalEl.querySelector('form') : null;
     const container = document.getElementById('editSplitsContainer' + txnId);
-    const firstRow = container.querySelector('.edit-split-row');
-    if (firstRow) {
-        const clone = firstRow.cloneNode(true);
-        clone.querySelectorAll('input').forEach(inp => inp.value = '');
-        clone.querySelectorAll('select').forEach(sel => sel.selectedIndex = 0);
-        container.appendChild(clone);
+    if (formEl && container) {
+        cloneSplitRowWithRemaining(formEl, container, '.edit-split-row', 'edit_split_cat_' + txnId);
     }
 }
 
-function removeEditSplitRow(btn) {
+function removeEditSplitRow(btn, txnId) {
     const row = btn.closest('.edit-split-row');
     const container = row.parentElement;
+    const modalEl = document.getElementById('editTxnModal' + txnId);
+    const formEl = modalEl ? modalEl.querySelector('form') : null;
     if (container.querySelectorAll('.edit-split-row').length > 1) {
         row.remove();
     } else {
-        row.querySelectorAll('input').forEach(inp => inp.value = '');
-        row.querySelectorAll('select').forEach(sel => sel.selectedIndex = 0);
+        row.querySelectorAll('input').forEach(function (inp) { inp.value = ''; });
+        const w = row.querySelector('.searchable-select-widget');
+        if (w && window.setSearchableSelectValue) {
+            setSearchableSelectValue(w.id.replace('_container', ''), '', '', false);
+        }
     }
+    if (formEl) updateSplitRemainingBadge(formEl);
 }
 </script>
 {{ render_searchable_select_scripts() }}

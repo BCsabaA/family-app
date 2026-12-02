@@ -1,6 +1,7 @@
 """Authentication routes (login, logout, password change)."""
 from urllib.parse import urlsplit
-from flask import current_app, flash, redirect, render_template, request, url_for
+from flask import current_app, flash, jsonify, redirect, render_template, request, url_for
+from flask_wtf.csrf import generate_csrf
 from flask_login import current_user, login_required, login_user, logout_user
 from app.blueprints.auth import auth_bp
 from app.extensions import db
@@ -54,23 +55,33 @@ def change_password():
     current_password = request.form.get("current_password", "")
     new_password = request.form.get("new_password", "")
     confirm_password = request.form.get("confirm_password", "")
+    next_url = (request.form.get("next") or "").strip()
+    target = next_url if (next_url.startswith("/") and not next_url.startswith("//")) else url_for("desktop.index")
 
     if not current_user.check_password(current_password):
         flash(_("Current password is incorrect."), "danger")
-        return redirect(url_for("desktop.index"))
+        return redirect(target)
 
     if len(new_password) < 6:
         flash(_("New password must be at least 6 characters long."), "warning")
-        return redirect(url_for("desktop.index"))
+        return redirect(target)
 
     if new_password != confirm_password:
         flash(_("New passwords do not match."), "warning")
-        return redirect(url_for("desktop.index"))
+        return redirect(target)
 
     current_user.set_password(new_password)
     db.session.commit()
     flash(_("Your password has been updated successfully."), "success")
-    return redirect(url_for("desktop.index"))
+    return redirect(target)
+
+
+@auth_bp.route("/session-status", methods=["GET"])
+def session_status():
+    """Lightweight JSON endpoint for silent CSRF token refresh and expired-session detection (v10.1.0)."""
+    if not current_user.is_authenticated:
+        return jsonify({"authenticated": False}), 200
+    return jsonify({"authenticated": True, "csrf_token": generate_csrf()}), 200
 
 @auth_bp.route("/settings", methods=["GET", "POST"])
 @login_required
@@ -119,7 +130,8 @@ def user_settings():
             supported_langs = current_app.config.get("BABEL_SUPPORTED_LOCALES", ["en", "hu"])
             if raw_lang in supported_langs:
                 current_user.language = raw_lang
-
+            if "show_desktop_apps_submitted" in request.form:
+                current_user.show_desktop_apps = bool(request.form.get("show_desktop_apps"))
             
             db.session.commit()
             flash(_("User preferences updated successfully."), "success")
