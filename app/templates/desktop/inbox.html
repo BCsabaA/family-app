@@ -7,27 +7,27 @@
 <div class="container py-4">
     {% set project_opts = [] %}
     {% for p in projects %}
-        {% set _ = project_opts.append({'id': p.id, 'label': '[' ~ p.code ~ '] ' ~ p.name}) %}
+        {% set _noop = project_opts.append({'id': p.id, 'label': '[' ~ p.code ~ '] ' ~ p.name}) %}
     {% endfor %}
 
     {% set wallet_opts = [] %}
     {% for w in wallets %}
-        {% set _ = wallet_opts.append({'id': w.id, 'label': w.name ~ ' (' ~ w.currency_code ~ ')'}) %}
+        {% set _noop = wallet_opts.append({'id': w.id, 'label': w.name ~ ' (' ~ w.currency_code ~ ')'}) %}
     {% endfor %}
 
     {% set payee_opts = [] %}
     {% for py in payees %}
-        {% set _ = payee_opts.append({'id': py.id, 'label': py.name}) %}
+        {% set _noop = payee_opts.append({'id': py.id, 'label': py.name}) %}
     {% endfor %}
 
     {% set fcat_opts = [] %}
     {% for fc in fin_categories %}
-        {% set _ = fcat_opts.append({'id': fc.id, 'label': fc.name ~ ' (' ~ fc.type ~ ')'}) %}
+        {% set _noop = fcat_opts.append({'id': fc.id, 'label': fc.name ~ ' (' ~ fc.type ~ ')'}) %}
     {% endfor %}
 
     {% set icat_opts = [] %}
     {% for ic in inv_categories %}
-        {% set _ = icat_opts.append({'id': ic.id, 'label': ic.name}) %}
+        {% set _noop = icat_opts.append({'id': ic.id, 'label': ic.name}) %}
     {% endfor %}
 
     <!-- Top Header -->
@@ -478,4 +478,26 @@
 
 {% include "notes/_editor_modal.html" %}
 {{ render_searchable_select_scripts() }}
+{% set inbox_payee_cat_map = {} %}
+{% for py in payees %}
+    {% if py.default_category %}
+        {% set _noop = inbox_payee_cat_map.update({py.id|string: {'id': py.default_category.id, 'label': py.default_category.name ~ ' (' ~ py.default_category.type ~ ')'}}) %}
+    {% endif %}
+{% endfor %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const payeeCatMap = {{ inbox_payee_cat_map | tojson }};
+    document.addEventListener('searchable-select:change', function (e) {
+        const wId = e.detail && e.detail.widgetId ? e.detail.widgetId : '';
+        if (wId.startsWith('inbox_txn_payee_')) {
+            const txnId = wId.replace('inbox_txn_payee_', '');
+            const cat = payeeCatMap[String(e.detail.value || '')];
+            if (cat && window.setSearchableSelectValue) {
+                setSearchableSelectValue('inbox_txn_cat_' + txnId, cat.id, cat.label, false);
+            }
+        }
+    });
+});
+</script>
+
 {% endblock %}

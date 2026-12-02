@@ -133,6 +133,16 @@
 
     <!-- Global Persistent Taskbar (Clean & Pinned to Bottom) -->
     {% if current_user.is_authenticated %}
+    <!-- Session Expiry Warning Banner (v10.1.0) -->
+    <div id="sessionExpiredBanner" class="d-none position-fixed top-0 start-0 end-0 p-2 bg-warning text-dark shadow-lg border-bottom border-dark" style="z-index: 2050;">
+        <div class="container-fluid d-flex flex-wrap align-items-center justify-content-center gap-3 small fw-semibold">
+            <span><i class="bi bi-exclamation-triangle-fill me-1"></i>{{ _('Your session has expired. Please refresh the page to sign in again before saving changes.') }}</span>
+            <button type="button" class="btn btn-sm btn-dark fw-bold px-3 py-1" onclick="window.location.reload()">
+                <i class="bi bi-arrow-clockwise me-1"></i>{{ _('Refresh Page') }}
+            </button>
+        </div>
+    </div>
+
     <nav class="fixed-bottom px-3 py-2 border-top border-secondary bg-dark bg-opacity-75 backdrop-blur shadow-lg" style="z-index: 1030; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);">
         <div class="d-flex align-items-center justify-content-between">
             <!-- Left Side: Start Button + Desktop Shortcut + Active App Submenu Dropup -->
@@ -292,9 +302,12 @@
                 </button>
                 <a href="{{ url_for('calendar.index') }}"
                    id="taskbarClock"
-                   class="fw-semibold px-2 py-1 rounded-3 bg-dark border border-secondary text-light text-decoration-none"
+                   class="fw-semibold px-2 py-1 rounded-3 bg-dark border border-secondary text-light text-decoration-none text-nowrap"
                    style="font-variant-numeric: tabular-nums;"
-                   title="{{ _('Open Family Calendar') }}">--:--</a>
+                   title="{{ _('Open Family Calendar') }}">
+                    <span id="taskbarClockFull" class="d-none d-sm-inline">--:--</span>
+                    <span id="taskbarClockCompact" class="d-inline d-sm-none">--:--</span>
+                </a>
             </div>
         </div>
     </nav>
@@ -373,16 +386,84 @@
 
     {% include "components/_weather_modal.html" %}
     
-    <!-- Digital Clock Script -->
+    <!-- Digital Clock (Date + Weekday + Time) & Session/CSRF Watchdog (v10.1.0) -->
     <script>
-        (function updateClock() {
-            const el = document.getElementById('taskbarClock');
-            if (el) {
+    (function () {
+        const locale = {{ (current_locale or 'en') | tojson }};
+        const weekdaysHu = ['V', 'H', 'K', 'Sze', 'Cs', 'P', 'Szo'];
+        const weekdaysEn = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        const pad2 = function (n) { return String(n).padStart(2, '0'); };
+
+        function updateClock() {
+            const fullEl = document.getElementById('taskbarClockFull');
+            const compactEl = document.getElementById('taskbarClockCompact');
+            if (fullEl || compactEl) {
                 const now = new Date();
-                el.textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                const y = now.getFullYear();
+                const m = pad2(now.getMonth() + 1);
+                const d = pad2(now.getDate());
+                const hh = pad2(now.getHours());
+                const mm = pad2(now.getMinutes());
+                const dow = now.getDay();
+
+                if (locale === 'hu') {
+                    const wd = weekdaysHu[dow];
+                    if (fullEl) fullEl.textContent = y + '.' + m + '.' + d + '. ' + wd + ' ' + hh + ':' + mm;
+                    if (compactEl) compactEl.textContent = m + '.' + d + '. ' + wd + ' ' + hh + ':' + mm;
+                } else {
+                    const wd = weekdaysEn[dow];
+                    if (fullEl) fullEl.textContent = y + '-' + m + '-' + d + ' ' + wd + ' ' + hh + ':' + mm;
+                    if (compactEl) compactEl.textContent = m + '-' + d + ' ' + wd + ' ' + hh + ':' + mm;
+                }
             }
             setTimeout(updateClock, 1000);
-        })();
+        }
+        updateClock();
+
+        // Combined Session Watchdog & Silent CSRF Token Refresh
+        window.showSessionExpiredBanner = function () {
+            const b = document.getElementById('sessionExpiredBanner');
+            if (b) b.classList.remove('d-none');
+        };
+
+        let lastSessionCheck = Date.now();
+        function checkAndRefreshSession(force) {
+            const nowTs = Date.now();
+            if (!force && (nowTs - lastSessionCheck) < 120000) return;
+            lastSessionCheck = nowTs;
+
+            fetch('{{ url_for("auth.session_status") }}', {
+                credentials: 'same-origin',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (data) {
+                if (!data) return;
+                if (data.authenticated && data.csrf_token) {
+                    document.querySelectorAll('input[name="csrf_token"]').forEach(function (inp) {
+                        inp.value = data.csrf_token;
+                    });
+                    const b = document.getElementById('sessionExpiredBanner');
+                    if (b) b.classList.add('d-none');
+                } else if (data.authenticated === false) {
+                    window.showSessionExpiredBanner();
+                }
+            })
+            .catch(function () {});
+        }
+
+        document.addEventListener('visibilitychange', function () {
+            if (document.visibilityState === 'visible') {
+                checkAndRefreshSession(false);
+            }
+        });
+        window.addEventListener('focus', function () {
+            checkAndRefreshSession(false);
+        });
+        setInterval(function () {
+            checkAndRefreshSession(true);
+        }, 15 * 60 * 1000);
+    })();
     </script>
     {% endif %}
 

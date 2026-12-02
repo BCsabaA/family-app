@@ -1,8 +1,23 @@
 {% extends "base.html" %}
+{% from "components/_searchable_select.html" import render_searchable_select, render_searchable_select_scripts %}
 
 {% block title %}{{ _('Family Finance & Budgets')|forceescape }} — family-app{% endblock %}
 
 {% block content %}
+{% set rec_payee_opts = [] %}
+{% set rec_payee_cat_map = {} %}
+{% for p in payees %}
+    {% set _noop = rec_payee_opts.append({'id': p.id, 'label': p.name}) %}
+    {% if p.default_category %}
+        {% set _noop = rec_payee_cat_map.update({p.id|string: {'id': p.default_category.id, 'label': p.default_category.name ~ ' (' ~ _(p.default_category.type) ~ ')'}}) %}
+    {% endif %}
+{% endfor %}
+
+{% set rec_cat_opts = [] %}
+{% for cat in categories %}
+    {% set _noop = rec_cat_opts.append({'id': cat.id, 'label': cat.name ~ ' (' ~ _(cat.type) ~ ')'}) %}
+{% endfor %}
+
 <div class="container-fluid py-4 px-3 px-lg-5">
     {% include "finance/_nav.html" %}
 
@@ -356,18 +371,35 @@
                     </div>
                     <div class="row g-2 mb-3">
                         <div class="col-6">
-                            <label class="form-label small">{{ _('Day of Month') }}</label>
-                            <input type="number" min="1" max="31" class="form-control" name="day_of_month" value="1" required>
+                            <label class="form-label small">{{ _('Payee (optional)') }}</label>
+                            {{ render_searchable_select(
+                                'add_rec_payee',
+                                'payee_id',
+                                rec_payee_opts,
+                                selected_id=None,
+                                selected_label='',
+                                placeholder=_('Search payee or + add...'),
+                                entity_type='payee',
+                                allow_empty=True
+                            ) }}
                         </div>
                         <div class="col-6">
                             <label class="form-label small">{{ _('Category') }}</label>
-                            <select class="form-select" name="category_id">
-                                <option value="">{{ _('— None —') }}</option>
-                                {% for cat in categories %}
-                                <option value="{{ cat.id }}">{{ cat.name }}</option>
-                                {% endfor %}
-                            </select>
+                            {{ render_searchable_select(
+                                'add_rec_category',
+                                'category_id',
+                                rec_cat_opts,
+                                selected_id=None,
+                                selected_label='',
+                                placeholder=_('Search category or + add...'),
+                                entity_type='finance_category',
+                                allow_empty=True
+                            ) }}
                         </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small">{{ _('Day of Month') }}</label>
+                        <input type="number" min="1" max="31" class="form-control" name="day_of_month" value="1" required>
                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
@@ -566,7 +598,7 @@
 
                     {% set existing_lines = {} %}
                     {% for line in budget.lines %}
-                        {% set _ = existing_lines.update({line.category_id: line.planned_amount}) %}
+                        {% set _noop = existing_lines.update({line.category_id: line.planned_amount}) %}
                     {% endfor %}
                     <div class="table-responsive">
                         <table class="table table-sm align-middle">
@@ -722,12 +754,16 @@
                     <div class="row g-2 mb-3">
                         <div class="col-6">
                             <label class="form-label small">{{ _('Payee') }}</label>
-                            <select class="form-select" name="payee_id">
-                                <option value="">{{ _('— None —') }}</option>
-                                {% for p in payees %}
-                                <option value="{{ p.id }}" {% if r.payee_id == p.id %}selected{% endif %}>{{ p.name }}</option>
-                                {% endfor %}
-                            </select>
+                            {{ render_searchable_select(
+                                'edit_rec_payee_' ~ r.id,
+                                'payee_id',
+                                rec_payee_opts,
+                                selected_id=r.payee_id,
+                                selected_label=r.payee.name if r.payee else '',
+                                placeholder=_('Search payee or + add...'),
+                                entity_type='payee',
+                                allow_empty=True
+                            ) }}
                         </div>
                         <div class="col-6">
                             <label class="form-label small">{{ _('Currency') }}</label>
@@ -753,12 +789,16 @@
                         </div>
                         <div class="col-4">
                             <label class="form-label small">{{ _('Category') }}</label>
-                            <select class="form-select" name="category_id">
-                                <option value="">{{ _('— None —') }}</option>
-                                {% for cat in categories %}
-                                <option value="{{ cat.id }}" {% if r.category_id == cat.id %}selected{% endif %}>{{ cat.name }}</option>
-                                {% endfor %}
-                            </select>
+                            {{ render_searchable_select(
+                                'edit_rec_cat_' ~ r.id,
+                                'category_id',
+                                rec_cat_opts,
+                                selected_id=r.category_id,
+                                selected_label=(r.category.name ~ ' (' ~ _(r.category.type) ~ ')') if r.category else '',
+                                placeholder=_('Search category or + add...'),
+                                entity_type='finance_category',
+                                allow_empty=True
+                            ) }}
                         </div>
                     </div>
                     <div class="form-check form-switch">
@@ -775,4 +815,22 @@
     </div>
 </div>
 {% endfor %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const recPayeeCatMap = {{ rec_payee_cat_map | tojson }};
+    document.addEventListener('searchable-select:change', function (e) {
+        const wId = e.detail && e.detail.widgetId ? e.detail.widgetId : '';
+        const cat = recPayeeCatMap[String(e.detail.value || '')];
+        if (!cat || !window.setSearchableSelectValue) return;
+        if (wId === 'add_rec_payee') {
+            setSearchableSelectValue('add_rec_category', cat.id, cat.label, false);
+        } else if (wId.startsWith('edit_rec_payee_')) {
+            const recId = wId.replace('edit_rec_payee_', '');
+            setSearchableSelectValue('edit_rec_cat_' + recId, cat.id, cat.label, false);
+        }
+    });
+});
+</script>
+{{ render_searchable_select_scripts() }}
+
 {% endblock %}

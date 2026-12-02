@@ -186,6 +186,10 @@ def ensure_schema_upgrades() -> None:
                 db.session.execute(
                     text("ALTER TABLE core_users ADD COLUMN language VARCHAR(8) NOT NULL DEFAULT 'en'")
                 )
+            if "show_desktop_apps" not in user_columns:
+                db.session.execute(
+                    text("ALTER TABLE core_users ADD COLUMN show_desktop_apps BOOLEAN NOT NULL DEFAULT TRUE")
+                )
                 
 
             db.session.commit()
