@@ -27,12 +27,27 @@ from app.services.calendar_service import get_unified_calendar_entries
 from flask_babel import gettext as _, lazy_gettext as _l
 
 
+LIGHT_THEMES = {
+    "clean-light",
+    "nordic-light",
+    "blossom-pink",
+    "cherry-cream",
+}
+
 AVAILABLE_THEMES = {
+    # Dark themes
     "default-dark": _l("Midnight Slate (Default)"),
     "ocean-blue": _l("Deep Ocean"),
     "emerald-forest": _l("Emerald Forest"),
     "sunset-amber": _l("Sunset Dusk"),
+    "crimson-velvet": _l("Crimson Velvet"),
+    "rose-noir": _l("Rose Noir"),
+    "warm-espresso": _l("Warm Espresso"),
+    # Light themes
     "clean-light": _l("Clean Daylight"),
+    "nordic-light": _l("Nordic Frost"),
+    "blossom-pink": _l("Blossom Pink"),
+    "cherry-cream": _l("Cherry Cream"),
 }
 
 POPULAR_ICONS = [
@@ -208,7 +223,7 @@ def index():
         current_ym = f"{today.year}-{today.month:02d}"
         net_worth = get_net_worth_by_currency()
         budget = get_or_create_monthly_budget(current_ym)
-        perf = get_budget_performance(current_ym)
+        perf = get_budget_performance(current_ym, include_unplanned=True)
 
         total_planned = sum(line.planned_amount for line in budget.lines)
         total_actual = sum(p["actual"] for p in perf)

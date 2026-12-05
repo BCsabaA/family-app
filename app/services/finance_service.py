@@ -216,10 +216,10 @@ def clone_budget_from_previous_month(target_year_month: str) -> MonthlyBudget:
     return target_budget
 
 
-def get_budget_performance(year_month: str) -> list[dict]:
-    """Calculate planned vs actual spending/income per category for the given month."""
+def get_budget_performance(year_month: str, include_unplanned: bool = False) -> list[dict]:
+    """Calculate planned vs actual spending per category for the given month."""
     budget = db.session.scalar(db.select(MonthlyBudget).filter_by(year_month=year_month))
-    if not budget:
+    if not budget and not include_unplanned:
         return []
 
     # Parse date range for the month
@@ -250,19 +250,64 @@ def get_budget_performance(year_month: str) -> list[dict]:
     ).all()
     actual_map = {row[0]: Decimal(str(row[1])) for row in actuals}
 
+    planned_map: dict[int, Decimal] = {}
+    planned_categories: list[FinanceCategory] = []
+    if budget:
+        for line in budget.lines:
+            planned_map[line.category_id] = Decimal(str(line.planned_amount))
+            if line.category is not None:
+                planned_categories.append(line.category)
+
+    if include_unplanned:
+        all_budgetable = db.session.scalars(
+            db.select(FinanceCategory)
+            .filter(
+                FinanceCategory.is_active.is_(True),
+                FinanceCategory.type.in_(("EXPENSE", "SAVING")),
+            )
+            .order_by(FinanceCategory.sort_order.asc(), FinanceCategory.name.asc())
+        ).all()
+        seen_ids = {c.id for c in all_budgetable}
+        ordered_categories = list(all_budgetable)
+        for extra_cat in planned_categories:
+            if extra_cat.id not in seen_ids:
+                ordered_categories.append(extra_cat)
+                seen_ids.add(extra_cat.id)
+        for cat_id in actual_map:
+            if cat_id not in seen_ids:
+                extra_cat = db.session.get(FinanceCategory, cat_id)
+                if extra_cat is not None:
+                    ordered_categories.append(extra_cat)
+                    seen_ids.add(extra_cat.id)
+    else:
+        ordered_categories = planned_categories
+
     performance = []
-    for line in budget.lines:
-        planned = Decimal(str(line.planned_amount))
-        actual = actual_map.get(line.category_id, Decimal("0.00"))
-        diff = planned - actual  # positive = remaining budget, negative = overspent
+    for cat in ordered_categories:
+        planned = planned_map.get(cat.id, Decimal("0.00"))
+        actual = actual_map.get(cat.id, Decimal("0.00"))
+        diff = planned - actual
         pct = int(round((actual / planned) * 100)) if planned > 0 else (100 if actual > 0 else 0)
+        is_planned = planned > 0
         performance.append({
-            "category": line.category,
+            "category": cat,
             "planned": planned,
             "actual": actual,
             "difference": diff,
             "percent": pct,
+            "is_planned": is_planned,
+            "is_unplanned_spend": (not is_planned and actual > 0),
+            "has_activity": (planned > 0 or actual > 0),
         })
+
+    if include_unplanned:
+        performance.sort(
+            key=lambda row: (
+                0 if row["has_activity"] else 1,
+                row["category"].sort_order if row["category"].sort_order is not None else 100,
+                (row["category"].name or "").lower(),
+            )
+        )
 
     return performance
 

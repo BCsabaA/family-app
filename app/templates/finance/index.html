@@ -159,6 +159,14 @@
                 <p class="small opacity-75 mb-0">{{ _('Track category spending limits and zero-based targets for %(month)s', month=year_month) }}</p>
             </div>
             <div class="d-flex flex-wrap align-items-center gap-2">
+                <div class="btn-group btn-group-sm" role="group" aria-label="Budget row filter">
+                    <button type="button" class="btn btn-info text-dark fw-semibold budget-filter-btn" data-budget-filter="all" onclick="filterBudgetRows('all', this)">
+                        {{ _('Show all categories') }}
+                    </button>
+                    <button type="button" class="btn btn-outline-info budget-filter-btn" data-budget-filter="active" onclick="filterBudgetRows('active', this)">
+                        {{ _('Planned / Active only') }}
+                    </button>
+                </div>
                 <form method="GET" action="{{ url_for('finance.index') }}" class="d-flex align-items-center gap-2">
                     <input type="month" name="year_month" value="{{ year_month }}" class="form-control form-control-sm" onchange="this.form.submit()">
                 </form>
@@ -202,7 +210,7 @@
 
         <!-- Budget Performance Table -->
         <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
+            <table class="table table-hover align-middle mb-0" id="monthlyBudgetTable">
                 <thead>
                     <tr class="small text-uppercase opacity-75">
                         <th>{{ _('Category') }}</th>
@@ -216,17 +224,52 @@
                 <tbody>
                     {% for row in budget_performance %}
                     {% set cat = row.category %}
-                    <tr>
+                    <tr class="budget-perf-row {% if not row.has_activity %}opacity-75{% endif %}" data-has-activity="{{ '1' if row.has_activity else '0' }}">
                         <td class="fw-semibold">
-                            <span class="badge rounded-pill me-2" style="background-color: {{ cat.color_code }};">
+                            <span class="badge rounded-pill me-1" style="background-color: {{ cat.color_code }};">
                                 <i class="bi {{ cat.icon_class }} me-1"></i>{{ cat.name }}
                             </span>
+                            {% if row.is_unplanned_spend %}
+                            <span class="badge bg-warning text-dark ms-1" style="font-size: 0.68rem;">
+                                <i class="bi bi-exclamation-triangle-fill me-1"></i>{{ _('Unplanned') }}
+                            </span>
+                            {% endif %}
                         </td>
                         <td><span class="badge bg-dark border border-secondary">{{ _(cat.type) }}</span></td>
-                        <td><strong>{{ "{:,.2f}".format(row.planned) }}</strong></td>
-                        <td><span class="text-info">{{ "{:,.2f}".format(row.actual) }}</span></td>
                         <td>
-                            <span class="fw-bold {% if row.difference < 0 %}text-danger{% else %}text-success{% endif %}">
+                            <div class="d-flex align-items-center gap-2" id="budgetPlanView{{ cat.id }}">
+                                <strong class="{% if not row.is_planned %}opacity-50{% endif %}">{{ "{:,.2f}".format(row.planned) }}</strong>
+                                <button type="button"
+                                        class="btn btn-sm btn-link p-0 text-secondary"
+                                        onclick="toggleInlineBudgetEdit({{ cat.id }}, true)"
+                                        title="{{ _('Quick set planned budget') }}">
+                                    <i class="bi bi-pencil-square"></i>
+                                </button>
+                            </div>
+                            <form method="POST"
+                                  action="{{ url_for('finance.save_budget_lines') }}"
+                                  class="d-none align-items-center gap-1 m-0"
+                                  id="budgetPlanForm{{ cat.id }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="year_month" value="{{ year_month }}">
+                                <input type="number"
+                                       step="0.01"
+                                       min="0"
+                                       class="form-control form-control-sm"
+                                       style="width: 115px;"
+                                       name="planned_cat_{{ cat.id }}"
+                                       value="{{ row.planned }}">
+                                <button type="submit" class="btn btn-sm btn-success py-0 px-2" title="{{ _('Save') }}">
+                                    <i class="bi bi-check-lg"></i>
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="toggleInlineBudgetEdit({{ cat.id }}, false)" title="{{ _('Cancel') }}">
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+                            </form>
+                        </td>
+                        <td><span class="{% if row.actual > 0 %}text-info fw-semibold{% else %}opacity-50{% endif %}">{{ "{:,.2f}".format(row.actual) }}</span></td>
+                        <td>
+                            <span class="fw-bold {% if row.difference < 0 %}text-danger{% elif row.difference > 0 %}text-success{% else %}opacity-50{% endif %}">
                                 {{ "{:,.2f}".format(row.difference) }}
                             </span>
                         </td>
@@ -235,14 +278,14 @@
                                 <span>{{ row.percent }}%</span>
                             </div>
                             <div class="progress bg-dark" style="height: 6px;">
-                                <div class="progress-bar {% if row.percent > 100 %}bg-danger{% elif row.percent > 80 %}bg-warning{% else %}bg-success{% endif %}" role="progressbar" style="width: {{ [row.percent, 100] | min }}%;"></div>
+                                <div class="progress-bar {% if row.is_unplanned_spend or row.percent > 100 %}bg-danger{% elif row.percent > 80 %}bg-warning{% else %}bg-success{% endif %}" role="progressbar" style="width: {{ [row.percent, 100] | min }}%;"></div>
                             </div>
                         </td>
                     </tr>
                     {% else %}
                     <tr>
                         <td colspan="6" class="text-center py-4 opacity-75">
-                            {{ _('No budget plan defined for %(month)s. Click "Edit Plan" or "Clone Previous Month" to set budget limits.', month=year_month) }}
+                            {{ _('No active expense or saving categories found.') }}
                         </td>
                     </tr>
                     {% endfor %}
@@ -816,6 +859,35 @@
 </div>
 {% endfor %}
 <script>
+function filterBudgetRows(mode, btnEl) {
+    document.querySelectorAll('.budget-filter-btn').forEach(function (b) {
+        b.classList.remove('btn-info', 'text-dark', 'fw-semibold');
+        b.classList.add('btn-outline-info');
+    });
+    if (btnEl) {
+        btnEl.classList.remove('btn-outline-info');
+        btnEl.classList.add('btn-info', 'text-dark', 'fw-semibold');
+    }
+    document.querySelectorAll('.budget-perf-row').forEach(function (tr) {
+        const active = tr.getAttribute('data-has-activity') === '1';
+        tr.classList.toggle('d-none', mode === 'active' && !active);
+    });
+}
+
+function toggleInlineBudgetEdit(catId, open) {
+    const viewEl = document.getElementById('budgetPlanView' + catId);
+    const formEl = document.getElementById('budgetPlanForm' + catId);
+    if (!viewEl || !formEl) return;
+    viewEl.classList.toggle('d-none', open);
+    viewEl.classList.toggle('d-flex', !open);
+    formEl.classList.toggle('d-none', !open);
+    formEl.classList.toggle('d-flex', open);
+    if (open) {
+        const inp = formEl.querySelector('input[type="number"]');
+        if (inp) { inp.focus(); inp.select(); }
+    }
+}
+    
 document.addEventListener('DOMContentLoaded', function () {
     const recPayeeCatMap = {{ rec_payee_cat_map | tojson }};
     document.addEventListener('searchable-select:change', function (e) {

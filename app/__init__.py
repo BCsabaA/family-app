@@ -123,13 +123,14 @@ def create_app(config_name: str | None = None) -> Flask:
         from flask_login import current_user
         from app.models.application import Application
         from app.models.permission import ACCESS_NONE, Permission
-        from app.blueprints.desktop.routes import AVAILABLE_THEMES, POPULAR_ICONS
+        from app.blueprints.desktop.routes import AVAILABLE_THEMES, LIGHT_THEMES, POPULAR_ICONS
 
         if not current_user.is_authenticated:
             return {
                 "taskbar_apps": [],
                 "active_app_nav": None,
                 "available_themes": {},
+                "light_themes": LIGHT_THEMES,
                 "popular_icons": [],
                 "current_locale": str(get_locale()),
             }
@@ -276,6 +277,7 @@ def create_app(config_name: str | None = None) -> Flask:
             "taskbar_apps": accessible,
             "active_app_nav": active_app_nav,
             "available_themes": AVAILABLE_THEMES,
+            "light_themes": LIGHT_THEMES,
             "popular_icons": POPULAR_ICONS,
             "current_locale": str(get_locale()),
         }

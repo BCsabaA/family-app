@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 {% set active_theme = current_user.desktop_theme if current_user.is_authenticated and current_user.desktop_theme else 'default-dark' %}
-<html lang="{{ current_locale or 'en' }}" data-bs-theme="{{ 'light' if active_theme == 'clean-light' else 'dark' }}">
+{% set is_light_theme = active_theme in (light_themes if light_themes is defined else ('clean-light', 'nordic-light', 'blossom-pink', 'cherry-cream')) %}
+<html lang="{{ current_locale or 'en' }}" data-bs-theme="{{ 'light' if is_light_theme else 'dark' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -13,8 +14,9 @@
             margin: 0;
             padding-bottom: 64px;
             font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-            transition: background 0.3s ease;
+            transition: background 0.3s ease, color 0.2s ease;
         }
+        /* --- Dark Themes --- */
         body.theme-default-dark {
             background: radial-gradient(circle at top left, #1e293b 0%, #0f172a 60%, #020617 100%);
             color: #f8fafc;
@@ -31,20 +33,182 @@
             background: radial-gradient(circle at top center, #7c2d12 0%, #31102f 60%, #090d16 100%);
             color: #f8fafc;
         }
+        body.theme-crimson-velvet {
+            background: radial-gradient(circle at top left, #881337 0%, #3b0a1a 55%, #120409 100%);
+            color: #fff1f2;
+        }
+        body.theme-rose-noir {
+            background: radial-gradient(circle at top right, #9d174d 0%, #3b0764 52%, #12071a 100%);
+            color: #fdf2f8;
+        }
+        body.theme-warm-espresso {
+            background: radial-gradient(circle at top left, #78350f 0%, #291a12 55%, #0e0a08 100%);
+            color: #fef3c7;
+        }
+        /* --- Light Themes --- */
         body.theme-clean-light {
             background: linear-gradient(135deg, #e0f2fe 0%, #f1f5f9 55%, #e2e8f0 100%);
             color: #0f172a;
         }
+        body.theme-nordic-light {
+            background: linear-gradient(135deg, #dbeafe 0%, #f8fafc 50%, #e0e7ff 100%);
+            color: #0f172a;
+        }
+        body.theme-blossom-pink {
+            background: linear-gradient(135deg, #fce7f3 0%, #fff1f2 52%, #ffe4e6 100%);
+            color: #3f1325;
+        }
+        body.theme-cherry-cream {
+            background: linear-gradient(135deg, #fee2e2 0%, #fffaf5 50%, #fce7f3 100%);
+            color: #3b0d14;
+        }
+
+        /* --- Glass Panels --- */
         .glass-panel {
             background: rgba(30, 41, 59, 0.78);
             backdrop-filter: blur(12px);
             border: 1px solid rgba(255, 255, 255, 0.12);
         }
-        body.theme-clean-light .glass-panel {
-            background: rgba(255, 255, 255, 0.85);
+        body.theme-crimson-velvet .glass-panel {
+            background: rgba(56, 14, 28, 0.78);
+            border-color: rgba(251, 113, 133, 0.24);
+        }
+        body.theme-rose-noir .glass-panel {
+            background: rgba(46, 16, 56, 0.78);
+            border-color: rgba(244, 114, 182, 0.26);
+        }
+        body.theme-warm-espresso .glass-panel {
+            background: rgba(41, 27, 20, 0.8);
+            border-color: rgba(251, 191, 36, 0.2);
+        }
+        body.theme-mode-light .glass-panel {
+            background: rgba(255, 255, 255, 0.86);
             border: 1px solid rgba(15, 23, 42, 0.12);
             color: #0f172a;
         }
+        body.theme-blossom-pink .glass-panel {
+            background: rgba(255, 255, 255, 0.86);
+            border-color: rgba(219, 39, 119, 0.22);
+            color: #3f1325;
+        }
+        body.theme-cherry-cream .glass-panel {
+            background: rgba(255, 255, 255, 0.88);
+            border-color: rgba(220, 38, 38, 0.22);
+            color: #3b0d14;
+        }
+
+        /* --- Universal Light Mode Contrast Overrides (v10.2.0) --- */
+        body.theme-mode-light .bg-dark.bg-opacity-50,
+        body.theme-mode-light .bg-dark.bg-opacity-25 {
+            background-color: rgba(15, 23, 42, 0.045) !important;
+            color: inherit !important;
+        }
+        body.theme-mode-light .form-control.bg-dark,
+        body.theme-mode-light .form-select.bg-dark,
+        body.theme-mode-light .input-group-text.bg-dark {
+            background-color: #ffffff !important;
+            color: #0f172a !important;
+            border-color: rgba(15, 23, 42, 0.2) !important;
+        }
+        body.theme-mode-light .border-secondary {
+            border-color: rgba(15, 23, 42, 0.16) !important;
+        }
+        body.theme-mode-light .text-light:not(.badge):not(.btn-dark):not(.btn-primary):not(.btn-danger):not(.btn-success) {
+            color: #1e293b !important;
+        }
+        body.theme-mode-light .btn-outline-light {
+            color: #1e293b !important;
+            border-color: rgba(15, 23, 42, 0.28) !important;
+        }
+        body.theme-mode-light .btn-outline-light:hover {
+            background-color: rgba(15, 23, 42, 0.08) !important;
+            color: #0f172a !important;
+        }
+        body.theme-mode-light .text-info {
+            color: #0369a1 !important;
+        }
+        body.theme-mode-light .text-warning {
+            color: #b45309 !important;
+        }
+        body.theme-mode-light .progress.bg-dark {
+            background-color: rgba(15, 23, 42, 0.12) !important;
+        }
+        body.theme-mode-light .badge.bg-dark {
+            background-color: #334155 !important;
+            color: #f8fafc !important;
+        }
+        body.theme-mode-light nav.fixed-bottom {
+            background-color: rgba(255, 255, 255, 0.9) !important;
+            border-top-color: rgba(15, 23, 42, 0.14) !important;
+            color: #0f172a !important;
+        }
+        body.theme-blossom-pink nav.fixed-bottom {
+            background-color: rgba(255, 241, 246, 0.92) !important;
+            border-top-color: rgba(219, 39, 119, 0.24) !important;
+        }
+        body.theme-cherry-cream nav.fixed-bottom {
+            background-color: rgba(255, 245, 245, 0.92) !important;
+            border-top-color: rgba(220, 38, 38, 0.24) !important;
+        }
+        body.theme-mode-light #taskbarWeatherBtn,
+        body.theme-mode-light #taskbarClock {
+            background-color: rgba(15, 23, 42, 0.06) !important;
+            color: #0f172a !important;
+            border-color: rgba(15, 23, 42, 0.18) !important;
+        }
+        body.theme-mode-light .dropdown-menu-dark {
+            background-color: #ffffff !important;
+            color: #0f172a !important;
+            border-color: rgba(15, 23, 42, 0.16) !important;
+        }
+        body.theme-mode-light .dropdown-menu-dark .dropdown-item {
+            color: #1e293b !important;
+        }
+        body.theme-mode-light .dropdown-menu-dark .dropdown-item:hover,
+        body.theme-mode-light .dropdown-menu-dark .dropdown-item:focus {
+            background-color: rgba(15, 23, 42, 0.07) !important;
+            color: #0f172a !important;
+        }
+        body.theme-mode-light .dropdown-menu-dark .dropdown-item.active {
+            background-color: #0d6efd !important;
+            color: #ffffff !important;
+        }
+        body.theme-mode-light .cal-day-cell {
+            background: rgba(255, 255, 255, 0.8) !important;
+            border-color: rgba(15, 23, 42, 0.12) !important;
+            color: #0f172a !important;
+        }
+        body.theme-mode-light .doc-content h2 {
+            color: #0284c7;
+        }
+        body.theme-mode-light .doc-content table th,
+        body.theme-mode-light .doc-content table td {
+            border-color: rgba(15, 23, 42, 0.15);
+        }
+
+        /* --- Playful Accent Touches for Pink / Cherry Themes --- */
+        body.theme-blossom-pink .btn-primary,
+        body.theme-rose-noir .btn-primary {
+            background-color: #db2777;
+            border-color: #be185d;
+        }
+        body.theme-blossom-pink .btn-primary:hover,
+        body.theme-rose-noir .btn-primary:hover {
+            background-color: #be185d;
+            border-color: #9d174d;
+        }
+        body.theme-cherry-cream .btn-primary,
+        body.theme-crimson-velvet .btn-primary {
+            background-color: #dc2626;
+            border-color: #b91c1c;
+        }
+        body.theme-cherry-cream .btn-primary:hover,
+        body.theme-crimson-velvet .btn-primary:hover {
+            background-color: #b91c1c;
+            border-color: #991b1b;
+        }
+
+        /* --- Desktop Tiles & Theme Swatches --- */
         .desktop-grid {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
@@ -69,7 +233,7 @@
             background: rgba(255, 255, 255, 0.1);
             box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
         }
-        body.theme-clean-light .desktop-tile:hover {
+        body.theme-mode-light .desktop-tile:hover {
             background: rgba(15, 23, 42, 0.06);
             box-shadow: 0 8px 20px rgba(15, 23, 42, 0.1);
         }
@@ -104,17 +268,22 @@
         .desktop-tile-wrapper:hover .tile-actions {
             opacity: 1;
         }
-        .taskbar {
-            height: 54px;
-            background: rgba(15, 23, 42, 0.9);
-            backdrop-filter: blur(14px);
-            border-top: 1px solid rgba(255, 255, 255, 0.12);
-            color: #f8fafc;
+        .theme-swatch-card {
+            cursor: pointer;
+            transition: transform 0.15s ease, border-color 0.15s ease;
+        }
+        .theme-swatch-card:hover {
+            transform: translateY(-2px);
+        }
+        .theme-swatch-preview {
+            height: 28px;
+            border-radius: 0.5rem;
+            border: 1px solid rgba(128, 128, 128, 0.35);
         }
     </style>
     {% block extra_head %}{% endblock %}
 </head>
-<body class="d-flex flex-column theme-{{ active_theme }}">
+<body class="d-flex flex-column theme-{{ active_theme }} {{ 'theme-mode-light' if is_light_theme else 'theme-mode-dark' }}">
     <!-- Global Flash Notifications -->
     {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
@@ -355,34 +524,74 @@
         </div>
     </div>
 
-    <!-- Global Desktop Theme Modal -->
-    <div class="modal fade" id="themeModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content glass-panel border-secondary">
-                <div class="modal-header border-secondary">
-                    <h5 class="modal-title"><i class="bi bi-palette me-2 text-warning"></i>{{ _('Desktop Personalization') }}</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <form method="POST" action="{{ url_for('desktop.update_theme') }}">
-                    <div class="modal-body">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <label class="form-label small">{{ _('Select Desktop Theme / Wallpaper') }}</label>
-                        <select class="form-select" name="desktop_theme">
-                            {% for theme_key, theme_label in available_themes.items() %}
-                            <option value="{{ theme_key }}" {% if current_user.desktop_theme == theme_key %}selected{% endif %}>
-                                {{ theme_label }}
-                            </option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    <div class="modal-footer border-secondary">
-                        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
-                        <button type="submit" class="btn btn-sm btn-primary">{{ _('Apply Theme') }}</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
+ <!-- Global Desktop Theme Modal (v10.2.0: Visual Dark & Light Swatches) -->
+ <div class="modal fade" id="themeModal" tabindex="-1" aria-hidden="true">
+     <div class="modal-dialog modal-lg modal-dialog-centered">
+         <div class="modal-content glass-panel border-secondary">
+             <div class="modal-header border-secondary">
+                 <h5 class="modal-title"><i class="bi bi-palette me-2 text-warning"></i>{{ _('Desktop Personalization') }}</h5>
+                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+             </div>
+             <form method="POST" action="{{ url_for('desktop.update_theme') }}">
+                 <div class="modal-body">
+                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                     {% set swatch_bg = {
+                         'default-dark': 'linear-gradient(135deg, #1e293b, #020617)',
+                         'ocean-blue': 'linear-gradient(135deg, #0284c7, #0f172a)',
+                         'emerald-forest': 'linear-gradient(135deg, #065f46, #022c22)',
+                         'sunset-amber': 'linear-gradient(135deg, #7c2d12, #31102f)',
+                         'crimson-velvet': 'linear-gradient(135deg, #9f1239, #2b0714)',
+                         'rose-noir': 'linear-gradient(135deg, #db2777, #2e1035)',
+                         'warm-espresso': 'linear-gradient(135deg, #92400e, #1c1411)',
+                         'clean-light': 'linear-gradient(135deg, #e0f2fe, #e2e8f0)',
+                         'nordic-light': 'linear-gradient(135deg, #bfdbfe, #e0e7ff)',
+                         'blossom-pink': 'linear-gradient(135deg, #f9a8d4, #fff1f2)',
+                         'cherry-cream': 'linear-gradient(135deg, #fca5a5, #fffaf5)'
+                     } %}
+                     {% set l_themes = light_themes if light_themes is defined else ('clean-light', 'nordic-light', 'blossom-pink', 'cherry-cream') %}
+
+                     <div class="small fw-bold text-uppercase opacity-75 mb-2">
+                         <i class="bi bi-moon-stars-fill me-1 text-info"></i>{{ _('Dark Themes') }}
+                     </div>
+                     <div class="row g-2 mb-3">
+                         {% for theme_key, theme_label in available_themes.items() if theme_key not in l_themes %}
+                         <div class="col-6 col-md-4">
+                             <label class="d-block p-2 rounded-3 border theme-swatch-card {% if active_theme == theme_key %}border-info border-2{% else %}border-secondary{% endif %}">
+                                 <div class="theme-swatch-preview mb-2" style="background: {{ swatch_bg.get(theme_key, '#1e293b') }};"></div>
+                                 <div class="form-check m-0 d-flex align-items-center gap-2">
+                                     <input class="form-check-input m-0" type="radio" name="desktop_theme" value="{{ theme_key }}" {% if active_theme == theme_key %}checked{% endif %}>
+                                     <span class="small fw-semibold text-truncate">{{ theme_label }}</span>
+                                 </div>
+                             </label>
+                         </div>
+                         {% endfor %}
+                     </div>
+
+                     <div class="small fw-bold text-uppercase opacity-75 mb-2">
+                         <i class="bi bi-brightness-high-fill me-1 text-warning"></i>{{ _('Light Themes') }}
+                     </div>
+                     <div class="row g-2">
+                         {% for theme_key, theme_label in available_themes.items() if theme_key in l_themes %}
+                         <div class="col-6 col-md-4">
+                             <label class="d-block p-2 rounded-3 border theme-swatch-card {% if active_theme == theme_key %}border-info border-2{% else %}border-secondary{% endif %}">
+                                 <div class="theme-swatch-preview mb-2" style="background: {{ swatch_bg.get(theme_key, '#f8fafc') }};"></div>
+                                 <div class="form-check m-0 d-flex align-items-center gap-2">
+                                     <input class="form-check-input m-0" type="radio" name="desktop_theme" value="{{ theme_key }}" {% if active_theme == theme_key %}checked{% endif %}>
+                                     <span class="small fw-semibold text-truncate">{{ theme_label }}</span>
+                                 </div>
+                             </label>
+                         </div>
+                         {% endfor %}
+                     </div>
+                 </div>
+                 <div class="modal-footer border-secondary">
+                     <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                     <button type="submit" class="btn btn-sm btn-primary">{{ _('Apply Theme') }}</button>
+                 </div>
+             </form>
+         </div>
+     </div>
+ </div>
 
     {% include "components/_weather_modal.html" %}
     

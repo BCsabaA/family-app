@@ -1,4 +1,4 @@
-"""Tests for v10.1.0 production hardening: SECRET_KEY guard, ProxyFix, MAX_CONTENT_LENGTH, and /health environment."""
+"""Tests for v10.2.0 production hardening: SECRET_KEY guard, ProxyFix, MAX_CONTENT_LENGTH, and /health environment."""
 import pytest
 from werkzeug.middleware.proxy_fix import ProxyFix
 from app import create_app
@@ -32,7 +32,7 @@ def test_v1000_production_accepts_strong_secret_key_and_proxy_fix(monkeypatch):
     assert resp.status_code == 200
     data = resp.get_json()
     assert data["environment"] == "production"
-    assert data["version"] == "10.1.0"
+    assert data["version"] == "10.2.0"
 
 def test_v1001_init_db_respects_foreign_key_seed_order(app, runner):
     """Fresh init-db must seed currencies and countries before inserting the initial admin user."""
