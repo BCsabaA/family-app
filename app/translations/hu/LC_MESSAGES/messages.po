@@ -5820,3 +5820,46 @@ msgstr "Fiókbiztonság és jelszó"
 
 msgid "Update your personal login password. Minimum 6 characters required."
 msgstr "Saját bejelentkezési jelszó módosítása. Legalább 6 karakter szükséges."
+
+# --- v10.2.0: Finance Quick Finalization, Unplanned Budget Categories & New Themes ---
+msgid "Note (optional)..."
+msgstr "Megjegyzés (opcionális)..."
+
+msgid "Show all categories"
+msgstr "Összes kategória"
+
+msgid "Planned / Active only"
+msgstr "Csak tervezett / forgalmas"
+
+msgid "Unplanned"
+msgstr "Nem tervezett"
+
+msgid "Quick set planned budget"
+msgstr "Tervezett keret gyors beállítása"
+
+msgid "No active expense or saving categories found."
+msgstr "Nem találhatók aktív kiadási vagy megtakarítási kategóriák."
+
+msgid "Dark Themes"
+msgstr "Sötét témák"
+
+msgid "Light Themes"
+msgstr "Világos témák"
+
+msgid "Crimson Velvet"
+msgstr "Bíbor Bársony"
+
+msgid "Rose Noir"
+msgstr "Éjfél Rózsa"
+
+msgid "Warm Espresso"
+msgstr "Meleg Eszpresszó"
+
+msgid "Nordic Frost"
+msgstr "Északi Fény"
+
+msgid "Blossom Pink"
+msgstr "Cseresznyevirág"
+
+msgid "Cherry Cream"
+msgstr "Málnakrém"

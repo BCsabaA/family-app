@@ -6,6 +6,12 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [10.2.0] - 2026-12-05
+### Added & Improved
+- **Finalized Single-Line Finance Quick Entry:** Transactions recorded via the `/finance/transactions` Quick Entry bar now save directly as finalized (non-pending) entries with an optional note field, while Desktop Quick Command Center captures continue respecting `quick_transaction_pending`.
+- **Complete Monthly Budget Matrix:** Monthly Budget now displays all active expense and saving categories (including unplanned categories at `0.00`), highlights unplanned spending with an `Unplanned` badge, includes a quick `Show all categories` / `Planned / Active only` filter toggle, and supports 1-click inline planned-budget editing per row.
+- **6 New Themes & Full Light Mode Polish:** Added 3 dark themes (`Crimson Velvet`, `Rose Noir`, `Warm Espresso`) and 3 light themes (`Nordic Frost`, `Blossom Pink`, `Cherry Cream`), unified light-mode contrast styling across glass panels, taskbar, inputs, and dropdowns, and upgraded the Theme Settings modal to visual color-swatch cards.
+
 ## [10.1.0] - 2026-12-01
 ### Added & Improved
 - **Smart Payee -> Category Auto-Sync:** Selecting or changing a Payee now automatically populates its default Finance Category across Desktop Quick Expense, Finance Quick Entry, Detailed/Edit Transaction modals, Recurring templates, and Evening Review / Inbox (with backend fallback in `quick_add_transaction`).

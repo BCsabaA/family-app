@@ -57,7 +57,7 @@ def index():
     users = db.session.scalars(db.select(User).filter_by(active=True).order_by(User.display_name.asc())).all()
 
     budget = get_or_create_monthly_budget(year_month)
-    budget_performance = get_budget_performance(year_month)
+    budget_performance = get_budget_performance(year_month, include_unplanned=True)
 
     total_planned = sum(line.planned_amount for line in budget.lines)
     total_actual = sum(p["actual"] for p in budget_performance)
@@ -720,7 +720,7 @@ def delete_recurring(tmpl_id: int):
 @finance_bp.route("/transactions/quick-add", methods=["POST"])
 @require_permission("finance", "WRITE")
 def quick_add_transaction():
-    """Quickly capture an expense/income using optional date, payee default category, user defaults, and pending rule."""
+    """Quickly capture an expense/income. Transactions page quick entry posts finalized (non-pending) single-line records; Desktop QCC respects quick_transaction_pending."""
     try:
         total_amount = Decimal(str(request.form.get("total_amount", "0") or "0"))
         transaction_type = request.form.get("transaction_type", "EXPENSE").strip().upper()
@@ -737,8 +737,10 @@ def quick_add_transaction():
         raw_date = (request.form.get("transaction_date") or "").strip()
         parsed_date = date.fromisoformat(raw_date) if raw_date else None
 
-        description = request.form.get("description", "").strip() or "Quick capture"
-        is_pending_pref = getattr(current_user, "quick_transaction_pending", True)
+        is_transactions_page = request.form.get("entry_source") == "transactions_page"
+        raw_desc = request.form.get("description", "").strip()
+        description = raw_desc if raw_desc else (None if is_transactions_page else "Quick capture")
+        is_pending_pref = False if is_transactions_page else getattr(current_user, "quick_transaction_pending", True)
 
         if not wallet_id:
             raise FinanceServiceError("No default wallet configured.")
@@ -777,7 +779,9 @@ def quick_add_transaction():
             txn.is_pending_review = False
             db.session.commit()
 
-        if txn.is_pending_review:
+        if is_transactions_page:
+            flash(_("Transaction recorded successfully."), "success")
+        elif txn.is_pending_review:
             flash(_("Quick transaction captured (Pending review)."), "success")
         else:
             flash(_("Quick transaction captured."), "success")
