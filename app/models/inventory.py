@@ -1,4 +1,4 @@
-"""Inventory models package (inv_locations, inv_bins, inv_categories, inv_units, inv_items, inv_batches, inv_transactions)."""
+"""Inventory models package (locations, bins, categories, units, items, alt units, barcodes, batches, transactions, stocktakes)."""
 from datetime import datetime, timezone
 from app.extensions import db
 
@@ -100,7 +100,7 @@ class InventoryCategory(db.Model):
 
 
 class InventoryUnit(db.Model):
-    """Represents a unit of measure (e.g., pcs, kg, l)."""
+    """Represents a unit of measure (e.g., pcs, kg, l, pack)."""
 
     __tablename__ = "inv_units"
 
@@ -128,7 +128,7 @@ class InventoryUnit(db.Model):
 
 
 class InventoryItem(db.Model):
-    """Represents master catalog data for an item."""
+    """Represents master catalog data for an item (base unit stored on unit_id)."""
 
     __tablename__ = "inv_items"
 
@@ -173,14 +173,115 @@ class InventoryItem(db.Model):
     default_bin = db.relationship("InventoryBin", foreign_keys=[default_bin_id])
     created_by = db.relationship("User", foreign_keys=[created_by_id])
     batches = db.relationship("InventoryBatch", back_populates="item", cascade="all, delete-orphan")
+    alt_units = db.relationship(
+        "InventoryItemUnit",
+        back_populates="item",
+        cascade="all, delete-orphan",
+        order_by="InventoryItemUnit.conversion_factor.asc()",
+    )
+    barcodes = db.relationship(
+        "InventoryItemBarcode",
+        back_populates="item",
+        cascade="all, delete-orphan",
+        order_by="InventoryItemBarcode.is_primary.desc(), InventoryItemBarcode.id.asc()",
+    )
+
+    @property
+    def primary_barcode(self) -> str | None:
+        """Return the primary barcode string if defined, else the first barcode or legacy SKU."""
+        for bc in self.barcodes:
+            if bc.is_primary:
+                return bc.barcode
+        if self.barcodes:
+            return self.barcodes[0].barcode
+        return self.sku
+
+    @property
+    def default_receive_unit_id(self) -> int:
+        """Return the default unit ID for receiving/counting (alt unit if marked, else base unit)."""
+        for au in self.alt_units:
+            if au.is_default_receive:
+                return au.unit_id
+        return self.unit_id
 
     def __repr__(self) -> str:
         return f"<InventoryItem {self.name} (sku={self.sku})>"
 
 
+class InventoryItemUnit(db.Model):
+    """Alternative unit of measure with conversion factor to the item's base unit (v10.3.0)."""
+
+    __tablename__ = "inv_item_units"
+    __table_args__ = (
+        db.UniqueConstraint("item_id", "unit_id", name="uq_inv_item_units_item_unit"),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    item_id = db.Column(
+        db.Integer,
+        db.ForeignKey("inv_items.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    unit_id = db.Column(
+        db.Integer,
+        db.ForeignKey("inv_units.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    # 1 of this unit = conversion_factor * item.unit (e.g. 1 pack = 6 bottles -> 6.0000)
+    conversion_factor = db.Column(db.Numeric(12, 4), nullable=False, default=1.0000)
+    is_default_receive = db.Column(db.Boolean, nullable=False, default=False)
+    is_default_display = db.Column(db.Boolean, nullable=False, default=False)
+    created_at = db.Column(
+        db.DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+
+    item = db.relationship("InventoryItem", back_populates="alt_units")
+    unit = db.relationship("InventoryUnit")
+
+    def __repr__(self) -> str:
+        return f"<InventoryItemUnit item_id={self.item_id} unit_id={self.unit_id} x{self.conversion_factor}>"
+
+
+class InventoryItemBarcode(db.Model):
+    """Multiple EAN/UPC barcodes per catalog item, optionally tied to a specific unit (v10.3.0)."""
+
+    __tablename__ = "inv_item_barcodes"
+
+    id = db.Column(db.Integer, primary_key=True)
+    barcode = db.Column(db.String(64), unique=True, nullable=False, index=True)
+    item_id = db.Column(
+        db.Integer,
+        db.ForeignKey("inv_items.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    unit_id = db.Column(
+        db.Integer,
+        db.ForeignKey("inv_units.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    label = db.Column(db.String(120), nullable=True)
+    is_primary = db.Column(db.Boolean, nullable=False, default=False)
+    created_at = db.Column(
+        db.DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+
+    item = db.relationship("InventoryItem", back_populates="barcodes")
+    unit = db.relationship("InventoryUnit")
+
+    def __repr__(self) -> str:
+        return f"<InventoryItemBarcode {self.barcode} item_id={self.item_id}>"
+
 
 class InventoryBatch(db.Model):
-    """Represents an active stock quant/batch in a specific bin."""
+    """Represents an active stock quant/batch in a specific bin (always stored in base unit)."""
 
     __tablename__ = "inv_batches"
 
@@ -199,6 +300,8 @@ class InventoryBatch(db.Model):
     )
     batch_code = db.Column(db.String(64), nullable=True, index=True)
     expiration_date = db.Column(db.Date, nullable=True, index=True)
+    is_opened = db.Column(db.Boolean, nullable=False, default=False, index=True)
+    opened_at = db.Column(db.DateTime(timezone=True), nullable=True)
     quantity = db.Column(db.Numeric(10, 2), nullable=False, default=0.00)
     unit_cost = db.Column(db.Numeric(10, 2), nullable=True)
     received_at = db.Column(
@@ -217,11 +320,11 @@ class InventoryBatch(db.Model):
     bin = db.relationship("InventoryBin", back_populates="batches")
 
     def __repr__(self) -> str:
-        return f"<InventoryBatch item_id={self.item_id} bin_id={self.bin_id} qty={self.quantity}>"
+        return f"<InventoryBatch item_id={self.item_id} bin_id={self.bin_id} opened={self.is_opened} qty={self.quantity}>"
 
 
 class InventoryTransaction(db.Model):
-    """Audit log for all inventory movements."""
+    """Audit log for all inventory movements (RECEIPT, ISSUE, TRANSFER, ADJUST, SCRAP, OPEN)."""
 
     __tablename__ = "inv_transactions"
 
@@ -273,8 +376,9 @@ class InventoryTransaction(db.Model):
     def __repr__(self) -> str:
         return f"<InventoryTransaction {self.movement_type} item_id={self.item_id} qty={self.quantity}>"
 
+
 class InventoryStocktake(db.Model):
-    """Represents a physical bin stocktake (count session) for a specific storage bin (v8.6.0)."""
+    """Represents a physical bin stocktake (count session) for a specific storage bin."""
 
     __tablename__ = "inv_stocktakes"
 
@@ -285,7 +389,7 @@ class InventoryStocktake(db.Model):
         nullable=False,
         index=True,
     )
-    status = db.Column(db.String(16), nullable=False, default="OPEN", index=True)  # OPEN, COMPLETED, CANCELLED
+    status = db.Column(db.String(16), nullable=False, default="OPEN", index=True)
     note = db.Column(db.String(255), nullable=True)
     created_by_id = db.Column(
         db.Integer,
@@ -313,7 +417,7 @@ class InventoryStocktake(db.Model):
 
 
 class InventoryStocktakeLine(db.Model):
-    """Represents a counted item + expiration_date quantity recorded during a bin stocktake session (v9.6.0)."""
+    """Represents a counted (item, expiration_date, is_opened) quantity in base units (v10.3.0)."""
 
     __tablename__ = "inv_stocktake_lines"
 
@@ -331,6 +435,7 @@ class InventoryStocktakeLine(db.Model):
         index=True,
     )
     expiration_date = db.Column(db.Date, nullable=True, index=True)
+    is_opened = db.Column(db.Boolean, nullable=False, default=False, index=True)
     counted_quantity = db.Column(db.Numeric(10, 2), nullable=False, default=0.00)
     note = db.Column(db.String(255), nullable=True)
     updated_at = db.Column(
@@ -344,4 +449,4 @@ class InventoryStocktakeLine(db.Model):
     item = db.relationship("InventoryItem")
 
     def __repr__(self) -> str:
-        return f"<InventoryStocktakeLine stocktake_id={self.stocktake_id} item_id={self.item_id} exp={self.expiration_date} counted={self.counted_quantity}>"
+        return f"<InventoryStocktakeLine stocktake_id={self.stocktake_id} item_id={self.item_id} exp={self.expiration_date} opened={self.is_opened} counted={self.counted_quantity}>"

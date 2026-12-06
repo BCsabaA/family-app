@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _('Units & Barcodes')|forceescape }} — {{ item.name }} — family-app{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Top Header -->
+    <div class="glass-panel rounded-4 p-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="rounded-4 bg-info d-flex align-items-center justify-content-center text-dark shadow" style="width: 52px; height: 52px;">
+                <i class="bi bi-upc-scan fs-3"></i>
+            </div>
+            <div>
+                <h1 class="h4 fw-bold mb-1">{{ item.name }} — {{ _('Units & Barcodes')|forceescape }}</h1>
+                <p class="small opacity-75 mb-0">
+                    {{ _('Base Unit') }}: <span class="badge bg-primary">{{ item.unit.code }} ({{ item.unit.name }})</span>
+                    {% if item.primary_barcode %}
+                    &bull; {{ _('Primary Barcode') }}: <code>{{ item.primary_barcode }}</code>
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ url_for('inventory.stock_dashboard') }}" class="btn btn-sm btn-outline-info">
+                <i class="bi bi-stack me-1"></i> {{ _('Stock Dashboard') }}
+            </a>
+            <a href="{{ url_for('master_data.items_list') }}" class="btn btn-sm btn-outline-light">
+                <i class="bi bi-arrow-left me-1"></i> {{ _('Catalog Items') }}
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- LEFT: Alternative Units of Measure & Conversion Factors -->
+        <div class="col-12 col-lg-6">
+            <section class="glass-panel rounded-4 p-4 h-100">
+                <h2 class="h5 fw-bold mb-1">
+                    <i class="bi bi-rulers text-warning me-2"></i>{{ _('Alternative Units & Multipliers')|forceescape }}
+                </h2>
+                <p class="small opacity-75 mb-3">
+                    {{ _('All stock is stored in the base unit (%(unit)s). Define larger packaging units (e.g. 1 pack = 6 %(unit)s) for fast receiving, opening, and stocktaking.', unit=item.unit.code) }}
+                </p>
+
+                <!-- Add / Update Alt Unit Form -->
+                <form method="POST" action="{{ url_for('inventory.item_unit_save', item_id=item.id) }}" class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary mb-3">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small mb-1">{{ _('Alternative Unit') }}</label>
+                            <select class="form-select form-select-sm" name="unit_id" required>
+                                <option value="">{{ _('Select unit...') }}</option>
+                                {% for u in all_units if u.id != item.unit_id %}
+                                <option value="{{ u.id }}">{{ u.code }} ({{ u.name }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small mb-1">{{ _('1 Unit = ? %(base)s', base=item.unit.code) }}</label>
+                            <input type="number" step="0.0001" min="0.0001" class="form-control form-control-sm" name="conversion_factor" placeholder="6" required>
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-3 mb-3">
+                        <div class="form-check form-switch m-0">
+                            <input class="form-check-input" type="checkbox" name="is_default_receive" value="1" id="altDefRec">
+                            <label class="form-check-label small" for="altDefRec">{{ _('Default receive/count unit') }}</label>
+                        </div>
+                        <div class="form-check form-switch m-0">
+                            <input class="form-check-input" type="checkbox" name="is_default_display" value="1" id="altDefDisp">
+                            <label class="form-check-label small" for="altDefDisp">{{ _('Show pack breakdown') }}</label>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold w-100">
+                        <i class="bi bi-plus-lg me-1"></i> {{ _('Save Alternative Unit') }}
+                    </button>
+                </form>
+
+                <!-- Alt Units Table -->
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr class="small text-uppercase opacity-75">
+                                <th>{{ _('Unit') }}</th>
+                                <th>{{ _('Conversion') }}</th>
+                                <th>{{ _('Flags') }}</th>
+                                <th class="text-end">{{ _('Actions') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>{{ item.unit.code }}</strong> <span class="small opacity-75">({{ item.unit.name }})</span></td>
+                                <td><code>1 = 1 {{ item.unit.code }}</code></td>
+                                <td><span class="badge bg-primary">{{ _('Base Unit') }}</span></td>
+                                <td class="text-end small opacity-50">—</td>
+                            </tr>
+                            {% for au in item.alt_units %}
+                            <tr>
+                                <td><strong>{{ au.unit.code }}</strong> <span class="small opacity-75">({{ au.unit.name }})</span></td>
+                                <td><code>1 {{ au.unit.code }} = {{ '%g'|format(au.conversion_factor|float) }} {{ item.unit.code }}</code></td>
+                                <td>
+                                    {% if au.is_default_receive %}
+                                    <span class="badge bg-success">{{ _('Default Receive') }}</span>
+                                    {% endif %}
+                                    {% if au.is_default_display %}
+                                    <span class="badge bg-info text-dark">{{ _('Display Pack') }}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end">
+                                    <form method="POST" action="{{ url_for('inventory.item_unit_delete', item_id=item.id, item_unit_id=au.id) }}" class="m-0 d-inline">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" title="{{ _('Remove') }}">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <!-- RIGHT: Multiple Manufacturer Barcodes (Unit-Linked) -->
+        <div class="col-12 col-lg-6">
+            <section class="glass-panel rounded-4 p-4 h-100">
+                <h2 class="h5 fw-bold mb-1">
+                    <i class="bi bi-upc-scan text-info me-2"></i>{{ _('Product Barcodes (EAN / UPC)') }}
+                </h2>
+                <p class="small opacity-75 mb-3">
+                    {{ _('Attach multiple manufacturer or packaging barcodes to the same generic product. Scanning a pack barcode automatically selects that unit.') }}
+                </p>
+
+                <!-- Add Barcode Form -->
+                <form method="POST" action="{{ url_for('inventory.item_barcode_add', item_id=item.id) }}" class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary mb-3">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="row g-2 mb-2">
+                        <div class="col-7">
+                            <label class="form-label small mb-1">{{ _('Barcode (EAN / UPC)') }}</label>
+                            <input type="text" class="form-control form-control-sm" name="barcode" maxlength="64" placeholder="5998749101234" required>
+                        </div>
+                        <div class="col-5">
+                            <label class="form-label small mb-1">{{ _('Linked Unit') }}</label>
+                            <select class="form-select form-select-sm" name="unit_id">
+                                {% for opt in item_unit_options %}
+                                <option value="{{ opt.unit_id }}">
+                                    {{ opt.code }} {% if not opt.is_base %}(x{{ opt.factor_str }}){% else %}({{ _('Base') }}){% endif %}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row g-2 align-items-center mb-3">
+                        <div class="col-7">
+                            <label class="form-label small mb-1">{{ _('Brand / Packaging Label (Optional)') }}</label>
+                            <input type="text" class="form-control form-control-sm" name="label" maxlength="120" placeholder="{{ _('e.g. Brand A 1.5L bottle / 6-pack') }}">
+                        </div>
+                        <div class="col-5 pt-3">
+                            <div class="form-check form-switch m-0">
+                                <input class="form-check-input" type="checkbox" name="is_primary" value="1" id="bcPrimarySwitch" {% if not item.barcodes %}checked{% endif %}>
+                                <label class="form-check-label small" for="bcPrimarySwitch">{{ _('Primary barcode') }}</label>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-info text-dark fw-bold w-100">
+                        <i class="bi bi-plus-lg me-1"></i> {{ _('Add Barcode') }}
+                    </button>
+                </form>
+
+                <!-- Barcodes Table -->
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead>
+                            <tr class="small text-uppercase opacity-75">
+                                <th>{{ _('Barcode') }}</th>
+                                <th>{{ _('Unit') }}</th>
+                                <th>{{ _('Label') }}</th>
+                                <th class="text-end">{{ _('Actions') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for bc in item.barcodes %}
+                            <tr>
+                                <td>
+                                    <code class="fw-bold">{{ bc.barcode }}</code>
+                                    {% if bc.is_primary %}
+                                    <span class="badge bg-warning text-dark ms-1">{{ _('Primary') }}</span>
+                                    {% endif %}
+                                </td>
+                                <td><span class="badge bg-dark border border-secondary">{{ bc.unit.code if bc.unit else item.unit.code }}</span></td>
+                                <td class="small opacity-75">{{ bc.label or '—' }}</td>
+                                <td class="text-end text-nowrap">
+                                    {% if not bc.is_primary %}
+                                    <form method="POST" action="{{ url_for('inventory.item_barcode_primary', item_id=item.id, barcode_id=bc.id) }}" class="m-0 d-inline">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-warning py-0 px-2" title="{{ _('Set as Primary') }}">
+                                            <i class="bi bi-star"></i>
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                    <form method="POST" action="{{ url_for('inventory.item_barcode_delete', item_id=item.id, barcode_id=bc.id) }}" class="m-0 d-inline">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" title="{{ _('Remove') }}">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="4" class="text-center py-4 opacity-75">
+                                    {{ _('No barcodes attached yet. Add manufacturer or pack barcodes above.') }}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+{% endblock %}

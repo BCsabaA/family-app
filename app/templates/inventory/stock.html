@@ -36,7 +36,7 @@
             </div>
             <div>
                 <h1 class="h4 fw-bold mb-1">{{ _('Stock Dashboard') }}</h1>
-                <p class="small opacity-75 mb-0">{{ _('Active inventory batches, alerts, and quick stock movement operations') }}</p>
+                <p class="small opacity-75 mb-0">{{ _('Active inventory batches, alerts, multi-unit receipts, and open/move tracking') }}</p>
             </div>
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
@@ -127,14 +127,19 @@
                         <tbody>
                             {% for exp in expiring_batches %}
                             <tr>
-                                <td class="fw-semibold">{{ exp.batch.item.name }}</td>
+                                <td class="fw-semibold">
+                                    {{ exp.batch.item.name }}
+                                    {% if exp.batch.is_opened %}
+                                    <span class="badge bg-info text-dark ms-1" style="font-size: 0.65rem;">{{ _('Opened') }}</span>
+                                    {% endif %}
+                                </td>
                                 <td class="small">{{ exp.batch.bin.location.name }} &gt; {{ exp.batch.bin.name }}</td>
                                 <td>{{ exp.batch.quantity }} <code>{{ exp.batch.item.unit.code }}</code></td>
                                 <td class="text-end">
                                     {% if exp.status == 'EXPIRED' %}
-                                        <span class="badge bg-danger">{{ _('EXPIRED') }} ({{ exp.batch.expiration_date }})</span>
+                                    <span class="badge bg-danger">{{ _('EXPIRED') }} ({{ exp.batch.expiration_date }})</span>
                                     {% else %}
-                                        <span class="badge bg-warning text-dark">{{ _('In %(days)dd', days=exp.days_left) }} ({{ exp.batch.expiration_date }})</span>
+                                    <span class="badge bg-warning text-dark">{{ _('In %(days)dd', days=exp.days_left) }} ({{ exp.batch.expiration_date }})</span>
                                     {% endif %}
                                 </td>
                             </tr>
@@ -152,8 +157,8 @@
     <div class="glass-panel rounded-4 p-3 mb-4">
         <form method="GET" action="{{ url_for('inventory.stock_dashboard') }}" class="row g-2 align-items-end">
             <div class="col-md-4 col-lg-2">
-                <label class="form-label small mb-1 opacity-75">{{ _('Item / Batch LOT') }}</label>
-                <input type="text" class="form-control form-control-sm" name="q" value="{{ request.args.get('q', '') }}" placeholder="{{ _('Search item or LOT...') }}">
+                <label class="form-label small mb-1 opacity-75">{{ _('Item / Barcode / LOT') }}</label>
+                <input type="text" class="form-control form-control-sm" name="q" value="{{ request.args.get('q', '') }}" placeholder="{{ _('Name, barcode, LOT...') }}">
             </div>
             <div class="col-md-4 col-lg-2">
                 <label class="form-label small mb-1 opacity-75">{{ _('Inventory Category') }}</label>
@@ -185,15 +190,23 @@
                 </select>
             </div>
             <div class="col-md-4 col-lg-2">
-                <label class="form-label small mb-1 opacity-75">{{ _('Expiration Status') }}</label>
-                {% set sel_exp = request.args.get('expiry_status', '') %}
-                <select class="form-select form-select-sm" name="expiry_status">
-                    <option value="">{{ _('All Batches') }}</option>
-                    <option value="expired" {% if sel_exp == 'expired' %}selected{% endif %}>{{ _('Expired') }}</option>
-                    <option value="expiring_soon" {% if sel_exp == 'expiring_soon' %}selected{% endif %}>{{ _('Expiring Soon') }} (&le;{{ alert_days }}d)</option>
-                    <option value="missing_expiry" {% if sel_exp == 'missing_expiry' %}selected{% endif %}>{{ _('Missing Expiry (Tracked)') }}</option>
-                    <option value="valid" {% if sel_exp == 'valid' %}selected{% endif %}>{{ _('Valid / OK') }}</option>
-                </select>
+                <label class="form-label small mb-1 opacity-75">{{ _('Expiration / State') }}</label>
+                <div class="d-flex gap-1">
+                    {% set sel_exp = request.args.get('expiry_status', '') %}
+                    <select class="form-select form-select-sm" name="expiry_status">
+                        <option value="">{{ _('All Expiry') }}</option>
+                        <option value="expired" {% if sel_exp == 'expired' %}selected{% endif %}>{{ _('Expired') }}</option>
+                        <option value="expiring_soon" {% if sel_exp == 'expiring_soon' %}selected{% endif %}>{{ _('Expiring Soon') }} (&le;{{ alert_days }}d)</option>
+                        <option value="missing_expiry" {% if sel_exp == 'missing_expiry' %}selected{% endif %}>{{ _('Missing Expiry') }}</option>
+                        <option value="valid" {% if sel_exp == 'valid' %}selected{% endif %}>{{ _('Valid / OK') }}</option>
+                    </select>
+                    {% set sel_open = request.args.get('opened_status', '') %}
+                    <select class="form-select form-select-sm" name="opened_status">
+                        <option value="">{{ _('All') }}</option>
+                        <option value="unopened" {% if sel_open == 'unopened' %}selected{% endif %}>{{ _('Sealed') }}</option>
+                        <option value="opened" {% if sel_open == 'opened' %}selected{% endif %}>{{ _('Opened') }}</option>
+                    </select>
+                </div>
             </div>
             <div class="col-md-4 col-lg-2 d-flex gap-2">
                 <button type="submit" class="btn btn-sm btn-primary flex-grow-1"><i class="bi bi-funnel me-1"></i>{{ _('Filter') }}</button>
@@ -216,7 +229,7 @@
                     <tr class="small text-uppercase opacity-75">
                         <th>{{ _('Item Name') }}</th>
                         <th>{{ _('Location') }} &gt; {{ _('Bin') }}</th>
-                        <th>{{ _('Batch / LOT') }}</th>
+                        <th>{{ _('Status / LOT') }}</th>
                         <th>{{ _('Quantity') }}</th>
                         <th>{{ _('Expiration') }}</th>
                         <th class="text-end text-nowrap">{{ _('Quick Actions') }}</th>
@@ -229,7 +242,12 @@
                             <div class="d-flex align-items-center gap-2">
                                 {{ render_item_thumbnail(batch.item.id, batch.item.name, 36) }}
                                 <div>
-                                    <div class="fw-semibold">{{ batch.item.name }}</div>
+                                    <div class="fw-semibold">
+                                        {{ batch.item.name }}
+                                        <a href="{{ url_for('inventory.item_packaging', item_id=batch.item.id) }}" class="text-info ms-1" title="{{ _('Manage Units & Barcodes')|forceescape }}">
+                                            <i class="bi bi-upc-scan small"></i>
+                                        </a>
+                                    </div>
                                     {% if batch.item.category %}
                                     <span class="badge" style="background-color: {{ batch.item.category.color_code }}; font-size: 0.65rem;">
                                         {{ batch.item.category.name }}
@@ -242,10 +260,26 @@
                             <i class="bi bi-geo-alt me-1 text-secondary"></i>
                             <strong>{{ batch.bin.location.name }}</strong> &gt; {{ batch.bin.name }}
                         </td>
-                        <td class="text-nowrap"><code>{{ batch.batch_code or '—' }}</code></td>
                         <td class="text-nowrap">
-                            <span class="fw-bold fs-6 text-info">{{ batch.quantity }}</span>
-                            <code>{{ batch.item.unit.code }}</code>
+                            {% if batch.is_opened %}
+                            <span class="badge bg-info text-dark" title="{% if batch.opened_at %}{{ _('Opened at') }}: {{ batch.opened_at.strftime('%Y-%m-%d %H:%M') }}{% endif %}">
+                                <i class="bi bi-box2-open-fill me-1"></i>{{ _('Opened') }}
+                            </span>
+                            {% else %}
+                            <span class="badge bg-dark border border-secondary opacity-75">{{ _('Sealed') }}</span>
+                            {% endif %}
+                            {% if batch.batch_code %}
+                            <div class="small mt-1"><code>{{ batch.batch_code }}</code></div>
+                            {% endif %}
+                        </td>
+                        <td class="text-nowrap">
+                            <div>
+                                <span class="fw-bold fs-6 text-info">{{ batch.quantity }}</span>
+                                <code>{{ batch.item.unit.code }}</code>
+                            </div>
+                            {% if pack_breakdowns and pack_breakdowns.get(batch.id) %}
+                            <div class="small opacity-75" style="font-size: 0.72rem;">({{ pack_breakdowns.get(batch.id) }})</div>
+                            {% endif %}
                         </td>
                         <td class="text-nowrap">
                             {% if batch.expiration_date %}
@@ -264,6 +298,11 @@
                         </td>
                         <td class="text-end text-nowrap">
                             <div class="d-inline-flex flex-nowrap align-items-center justify-content-end gap-1">
+                                {% if not batch.is_opened %}
+                                <button type="button" class="btn btn-sm btn-outline-success stock-action-btn" data-bs-toggle="modal" data-bs-target="#openBatchModal-{{ batch.id }}" title="{{ _('Open Package / Move') }}">
+                                    <i class="bi bi-box2-open"></i>
+                                </button>
+                                {% endif %}
                                 <button type="button" class="btn btn-sm btn-outline-light stock-action-btn" data-bs-toggle="modal" data-bs-target="#editBatchModal-{{ batch.id }}" title="{{ _('Edit Expiration / LOT') }}">
                                     <i class="bi bi-pencil"></i>
                                 </button>
@@ -302,15 +341,15 @@
 {% set receive_item_opts = [] %}
 {% for item in items %}
     {% set cat_part = (' — [' ~ item.category.name ~ ']') if item.category else '' %}
-    {% set _ = receive_item_opts.append({'id': item.id, 'label': item.name ~ ' (' ~ item.unit.code ~ ')' ~ cat_part}) %}
+    {% set _noop = receive_item_opts.append({'id': item.id, 'label': item.name ~ ' (' ~ item.unit.code ~ ')' ~ cat_part}) %}
 {% endfor %}
 
 {% set receive_bin_opts = [] %}
 {% for bin in bins %}
-    {% set _ = receive_bin_opts.append({'id': bin.id, 'label': bin.location.name ~ ' > ' ~ bin.name}) %}
+    {% set _noop = receive_bin_opts.append({'id': bin.id, 'label': bin.location.name ~ ' > ' ~ bin.name}) %}
 {% endfor %}
 
-<!-- Receive Stock Modal (Multi-Expiry Split Support) -->
+<!-- Receive Stock Modal (Barcode Lookup + Multi-Unit + Multi-Expiry) -->
 <div class="modal fade" id="receiveStockModal" tabindex="-1" aria-hidden="true" data-searchable-select="receiveItemSelect">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content glass-panel border-secondary">
@@ -321,8 +360,21 @@
             <form method="POST" action="{{ url_for('inventory.stock_receive') }}">
                 <div class="modal-body">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <!-- Barcode Quick Lookup -->
+                    <div class="p-2 rounded-3 bg-dark bg-opacity-50 border border-info border-opacity-50 mb-3">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-dark text-info border-secondary"><i class="bi bi-upc-scan"></i></span>
+                            <input type="text" class="form-control bg-dark text-light border-secondary" id="receiveBarcodeInput" placeholder="{{ _('Scan or type barcode to auto-select item & unit...') }}" autocomplete="off">
+                            <button type="button" class="btn btn-info text-dark fw-bold" onclick="lookupReceiveBarcode()">
+                                {{ _('Lookup') }}
+                            </button>
+                        </div>
+                        <div class="small mt-1 d-none" id="receiveBarcodeFeedback"></div>
+                    </div>
+
                     <div class="row g-2 mb-3">
-                        <div class="col-md-6">
+                        <div class="col-md-5">
                             <label class="form-label small">{{ _('Select Stocked Item') }} <span class="opacity-75">({{ _('or + create') }})</span></label>
                             {{ render_searchable_select(
                                 'receive_stock_item',
@@ -336,7 +388,13 @@
                                 required=True
                             ) }}
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-md-3">
+                            <label class="form-label small">{{ _('Receipt Unit') }}</label>
+                            <select class="form-select form-select-sm" name="unit_id" id="receiveUnitSelect">
+                                <option value="">{{ _('Base Unit') }}</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
                             <label class="form-label small">{{ _('Target Storage Bin') }} <span class="opacity-75">({{ _('or + create') }})</span></label>
                             {{ render_searchable_select(
                                 'receive_stock_bin',
@@ -402,8 +460,76 @@
     </div>
 </div>
 
-<!-- Per-Batch Transfer, Adjust, Issue, Edit, and Split Modals -->
+<!-- Per-Batch Open, Transfer, Adjust, Issue, Edit, and Split Modals -->
 {% for batch in batches %}
+{% set b_units = item_units_map.get(batch.item_id|string, []) %}
+
+{% if not batch.is_opened %}
+<!-- Open Package / Move Modal (v10.3.0) -->
+<div class="modal fade" id="openBatchModal-{{ batch.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-panel border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title"><i class="bi bi-box2-open me-2 text-success"></i>{{ _('Open Stock') }}: {{ batch.item.name }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{{ url_for('inventory.stock_open') }}">
+                <div class="modal-body">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="batch_id" value="{{ batch.id }}">
+                    <p class="small text-secondary mb-3">
+                        {{ _('Current Location') }}: <strong>{{ batch.bin.location.name }} &gt; {{ batch.bin.name }}</strong><br>
+                        {{ _('Sealed Quantity') }}: <span class="text-info fw-bold">{{ batch.quantity }} {{ batch.item.unit.code }}</span>
+                    </p>
+                    <div class="row g-2 mb-3">
+                        <div class="col-7">
+                            <label class="form-label small">{{ _('Quantity to Open') }}</label>
+                            <input type="number" step="0.01" min="0.01" class="form-control" name="quantity" required value="1">
+                        </div>
+                        <div class="col-5">
+                            <label class="form-label small">{{ _('Unit') }}</label>
+                            <select class="form-select" name="unit_id">
+                                {% for uo in b_units %}
+                                <option value="{{ uo.unit_id }}" {% if uo.is_base %}selected{% endif %}>
+                                    {{ uo.code }}{% if not uo.is_base %} (x{{ uo.factor_str }}){% endif %}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">{{ _('Move Opened Stock To (Optional)') }}</label>
+                        {{ render_searchable_select(
+                            'open_target_bin_' ~ batch.id,
+                            'target_bin_id',
+                            receive_bin_opts,
+                            selected_id=batch.bin_id,
+                            selected_label=batch.bin.location.name ~ ' > ' ~ batch.bin.name,
+                            placeholder=_('Keep in current bin or move...'),
+                            entity_type='bin',
+                            allow_empty=True
+                        ) }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">{{ _('New Expiration Date After Opening (Optional)') }}</label>
+                        <input type="date" class="form-control" name="new_expiration_date" value="{{ batch.expiration_date.isoformat() if batch.expiration_date else '' }}">
+                        <div class="form-text small opacity-75">{{ _('Leave as-is or shorten expiry for opened perishables.') }}</div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small">{{ _('Note') }}</label>
+                        <input type="text" class="form-control" name="note" maxlength="255" placeholder="{{ _('Optional note') }}">
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-success fw-bold">{{ _('Confirm Open') }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+
 <!-- Transfer Modal -->
 <div class="modal fade" id="transferModal-{{ batch.id }}" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -434,9 +560,21 @@
                             required=True
                         ) }}
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label small">{{ _('Quantity to Transfer') }}</label>
-                        <input type="number" step="0.01" class="form-control" name="quantity" max="{{ batch.quantity }}" required value="{{ batch.quantity }}">
+                    <div class="row g-2 mb-3">
+                        <div class="col-7">
+                            <label class="form-label small">{{ _('Quantity to Transfer') }}</label>
+                            <input type="number" step="0.01" min="0.01" class="form-control" name="quantity" required value="{{ batch.quantity }}">
+                        </div>
+                        <div class="col-5">
+                            <label class="form-label small">{{ _('Unit') }}</label>
+                            <select class="form-select" name="unit_id">
+                                {% for uo in b_units %}
+                                <option value="{{ uo.unit_id }}" {% if uo.is_base %}selected{% endif %}>
+                                    {{ uo.code }}{% if not uo.is_base %} (x{{ uo.factor_str }}){% endif %}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
                     </div>
                     <div class="mb-3">
                         <label class="form-label small">{{ _('Note') }}</label>
@@ -503,16 +641,26 @@
                         {{ _('Available Quantity') }}: <span class="text-info fw-bold">{{ batch.quantity }} {{ batch.item.unit.code }}</span>
                     </p>
                     <div class="row g-2 mb-3">
-                        <div class="col-6">
+                        <div class="col-5">
                             <label class="form-label small">{{ _('Action Type') }}</label>
                             <select class="form-select" name="movement_type">
                                 <option value="ISSUE">{{ _('Issue / Consume') }}</option>
                                 <option value="SCRAP">{{ _('Scrap / Expired') }}</option>
                             </select>
                         </div>
-                        <div class="col-6">
+                        <div class="col-3">
                             <label class="form-label small">{{ _('Quantity') }}</label>
-                            <input type="number" step="0.01" class="form-control" name="quantity" max="{{ batch.quantity }}" required value="1">
+                            <input type="number" step="0.01" min="0.01" class="form-control" name="quantity" required value="1">
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small">{{ _('Unit') }}</label>
+                            <select class="form-select" name="unit_id">
+                                {% for uo in b_units %}
+                                <option value="{{ uo.unit_id }}" {% if uo.is_base %}selected{% endif %}>
+                                    {{ uo.code }}{% if not uo.is_base %} (x{{ uo.factor_str }}){% endif %}
+                                </option>
+                                {% endfor %}
+                            </select>
                         </div>
                     </div>
                     <div class="mb-3">
@@ -615,6 +763,35 @@
 {{ render_item_image_lightbox_modal() }}
 
 <script>
+const ITEM_UNITS_MAP = {{ item_units_map | tojson }};
+const BC_I18N = {
+    found: {{ _('Matched barcode') | tojson }},
+    notFound: {{ _('Barcode not found in catalog.') | tojson }}
+};
+
+function populateUnitSelect(selectEl, units, preferredUnitId) {
+    if (!selectEl) return;
+    selectEl.innerHTML = '';
+    if (!units || !units.length) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = '—';
+        selectEl.appendChild(opt);
+        return;
+    }
+    units.forEach(function (u) {
+        const opt = document.createElement('option');
+        opt.value = String(u.unit_id);
+        opt.textContent = u.is_base ? u.code : (u.code + ' (x' + u.factor_str + ')');
+        if (preferredUnitId && String(u.unit_id) === String(preferredUnitId)) {
+            opt.selected = true;
+        } else if (!preferredUnitId && u.is_default_receive) {
+            opt.selected = true;
+        }
+        selectEl.appendChild(opt);
+    });
+}
+
 function addReceiveBatchRow() {
     const container = document.getElementById('receiveBatchRowsContainer');
     if (!container) return;
@@ -626,6 +803,58 @@ function addReceiveBatchRow() {
     if (rmBtn) rmBtn.classList.remove('d-none');
     container.appendChild(clone);
 }
+
+function lookupReceiveBarcode() {
+    const inp = document.getElementById('receiveBarcodeInput');
+    const fb = document.getElementById('receiveBarcodeFeedback');
+    const code = inp ? inp.value.trim() : '';
+    if (!code) return;
+
+    fetch('/inventory/api/barcode-lookup?code=' + encodeURIComponent(code), {
+        credentials: 'same-origin',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+    .then(function (res) {
+        if (!res.ok || !res.data || res.data.status !== 'ok') {
+            if (fb) {
+                fb.className = 'small mt-1 text-warning';
+                fb.textContent = BC_I18N.notFound;
+            }
+            return;
+        }
+        const d = res.data;
+        ITEM_UNITS_MAP[String(d.item_id)] = d.units || [];
+        if (window.setSearchableSelectValue) {
+            setSearchableSelectValue('receive_stock_item', d.item_id, d.item_label, false);
+        }
+        populateUnitSelect(document.getElementById('receiveUnitSelect'), d.units, d.unit_id);
+        if (fb) {
+            fb.className = 'small mt-1 text-success';
+            fb.textContent = BC_I18N.found + ': ' + d.item_name + ' [' + d.unit_code + ']' + (d.label ? (' — ' + d.label) : '');
+        }
+    })
+    .catch(function () {});
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    const itemHidden = document.getElementById('receive_stock_item_hidden');
+    if (itemHidden) {
+        itemHidden.addEventListener('searchable-select:change', function (e) {
+            const units = ITEM_UNITS_MAP[String(e.detail.value || '')] || [];
+            populateUnitSelect(document.getElementById('receiveUnitSelect'), units, null);
+        });
+    }
+    const bcInp = document.getElementById('receiveBarcodeInput');
+    if (bcInp) {
+        bcInp.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                lookupReceiveBarcode();
+            }
+        });
+    }
+});
 </script>
 
 {{ render_searchable_select_scripts() }}

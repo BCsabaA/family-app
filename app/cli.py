@@ -140,6 +140,11 @@ def ensure_schema_upgrades() -> None:
                 db.session.execute(
                     text("ALTER TABLE inv_stocktake_lines ADD COLUMN expiration_date DATE")
                 )
+            if "is_opened" not in st_cols:
+                db.session.execute(
+                    text("ALTER TABLE inv_stocktake_lines ADD COLUMN is_opened BOOLEAN NOT NULL DEFAULT FALSE")
+                )
+                
             try:
                 db.session.execute(
                     text("ALTER TABLE inv_stocktake_lines DROP CONSTRAINT IF EXISTS uq_inv_stocktake_lines_session_item")
@@ -148,6 +153,17 @@ def ensure_schema_upgrades() -> None:
                 pass
             db.session.commit()
 
+        if "inv_batches" in tables:
+            batch_cols = {col["name"] for col in inspector.get_columns("inv_batches")}
+            if "is_opened" not in batch_cols:
+                db.session.execute(
+                    text("ALTER TABLE inv_batches ADD COLUMN is_opened BOOLEAN NOT NULL DEFAULT FALSE")
+                )
+            if "opened_at" not in batch_cols:
+                db.session.execute(
+                    text("ALTER TABLE inv_batches ADD COLUMN opened_at TIMESTAMP")
+                )
+            db.session.commit()
 
         if "core_users" in tables:
             user_columns = {col["name"] for col in inspector.get_columns("core_users")}

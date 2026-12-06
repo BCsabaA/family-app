@@ -145,6 +145,10 @@
                                 <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" data-bs-toggle="modal" data-bs-target="#editItemModal-{{ item.id }}" title="{{ _('Edit Item Details') }}">
                                     <i class="bi bi-pencil"></i>
                                 </button>
+                                <a href="{{ url_for('inventory.item_packaging', item_id=item.id) }}" class="btn btn-sm btn-outline-info" title="{{ _('Units & Barcodes')|forceescape }}">
+                                    <i class="bi bi-upc-scan"></i>
+                                </a>
+
                                 <form method="POST" action="{{ url_for('inventory.toggle_item_stocked', item_id=item.id) }}" class="m-0">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-2" title="{{ _('Toggle Stocked / Shopping-Only') }}">

@@ -167,6 +167,13 @@
                                 <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#editItemModal-{{ it.id }}">
                                     <i class="bi bi-pencil"></i>
                                 </button>
+                                <a href="{{ url_for('inventory.item_packaging', item_id=it.id) }}" class="btn btn-sm btn-outline-primary" title="{{ _('Units & Barcodes')|forceescape }}">
+                                    <i class="bi bi-upc-scan"></i>
+                                    {% if it.barcodes or it.alt_units %}
+                                    <span class="badge bg-info text-dark ms-1" style="font-size: 0.65rem;">{{ it.barcodes|length }}/{{ it.alt_units|length }}</span>
+                                    {% endif %}
+                                </a>
+
                                 {{ render_attachment_button('inventory_item', it.id) }}
                                 <form method="POST" action="{{ url_for('master_data.toggle_item', item_id=it.id) }}" class="m-0">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

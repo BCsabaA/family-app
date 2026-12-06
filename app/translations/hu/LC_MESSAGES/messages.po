@@ -5863,3 +5863,235 @@ msgstr "Cseresznyevirág"
 
 msgid "Cherry Cream"
 msgstr "Málnakrém"
+
+# --- v10.3.0: Inventory ERP v2 (Multi-UoM, Multi-Barcode, Opened Status, Stocktake) ---
+msgid "Units & Barcodes"
+msgstr "Egységek és vonalkódok"
+
+msgid "Base Unit"
+msgstr "Alapegység"
+
+msgid "Primary Barcode"
+msgstr "Elsődleges vonalkód"
+
+msgid "Catalog Items"
+msgstr "Cikktörzs"
+
+msgid "Alternative Units & Multipliers"
+msgstr "Alternatív mértékegységek és szorzók"
+
+#, python-format
+msgid "All stock is stored in the base unit (%(unit)s). Define larger packaging units (e.g. 1 pack = 6 %(unit)s) for fast receiving, opening, and stocktaking."
+msgstr "A készlet mindig alapegységben (%(unit)s) tárolódik. Adj meg nagyobb csomagolási egységeket (pl. 1 zsugor = 6 %(unit)s) a gyors bevételezéshez, bontáshoz és leltárhoz."
+
+msgid "Alternative Unit"
+msgstr "Alternatív egység"
+
+msgid "Select unit..."
+msgstr "Egység kiválasztása..."
+
+#, python-format
+msgid "1 Unit = ? %(base)s"
+msgstr "1 egység = ? %(base)s"
+
+msgid "Default receive/count unit"
+msgstr "Alapért. bevételezési/leltár egység"
+
+msgid "Show pack breakdown"
+msgstr "Csomagbontás megjelenítése"
+
+msgid "Save Alternative Unit"
+msgstr "Alternatív egység mentése"
+
+msgid "Conversion"
+msgstr "Átváltás"
+
+msgid "Flags"
+msgstr "Beállítások"
+
+msgid "Default Receive"
+msgstr "Alapért. bevételezés"
+
+msgid "Display Pack"
+msgstr "Megjelenített csomag"
+
+msgid "Product Barcodes (EAN / UPC)"
+msgstr "Termék vonalkódok (EAN / UPC)"
+
+msgid "Attach multiple manufacturer or packaging barcodes to the same generic product. Scanning a pack barcode automatically selects that unit."
+msgstr "Több gyártói vagy csomagolási vonalkódot is rendelhetsz ugyanahhoz az általános cikkhez. Csomag-vonalkód megadásakor a rendszer automatikusan azt az egységet választja ki."
+
+msgid "Barcode (EAN / UPC)"
+msgstr "Vonalkód (EAN / UPC)"
+
+msgid "Linked Unit"
+msgstr "Kapcsolt egység"
+
+msgid "Base"
+msgstr "Alap"
+
+msgid "Brand / Packaging Label (Optional)"
+msgstr "Gyártó / csomagolás megnevezése (Opcionális)"
+
+msgid "e.g. Brand A 1.5L bottle / 6-pack"
+msgstr "Pl. Szentkirályi 1,5L palack / 6-os zsugor"
+
+msgid "Primary barcode"
+msgstr "Elsődleges vonalkód"
+
+msgid "Add Barcode"
+msgstr "Vonalkód hozzáadása"
+
+msgid "Barcode"
+msgstr "Vonalkód"
+
+msgid "Primary"
+msgstr "Elsődleges"
+
+msgid "Set as Primary"
+msgstr "Beállítás elsődlegesnek"
+
+msgid "No barcodes attached yet. Add manufacturer or pack barcodes above."
+msgstr "Még nincs vonalkód rögzítve. Adj hozzá gyártói vagy csomagolási vonalkódokat fent."
+
+msgid "Active inventory batches, alerts, multi-unit receipts, and open/move tracking"
+msgstr "Aktív készlettételek, riasztások, többegységes bevételezés és bontás/áthelyezés követése"
+
+msgid "Item / Barcode / LOT"
+msgstr "Cikk / Vonalkód / LOT"
+
+msgid "Name, barcode, LOT..."
+msgstr "Név, vonalkód, LOT..."
+
+msgid "Expiration / State"
+msgstr "Lejárat / Állapot"
+
+msgid "All Expiry"
+msgstr "Minden lejárat"
+
+msgid "Missing Expiry"
+msgstr "Hiányzó lejárat"
+
+msgid "Sealed"
+msgstr "Bontatlan"
+
+msgid "Opened"
+msgstr "Bontott"
+
+msgid "Status / LOT"
+msgstr "Állapot / LOT"
+
+msgid "Manage Units & Barcodes"
+msgstr "Egységek és vonalkódok kezelése"
+
+msgid "Opened at"
+msgstr "Megbontva"
+
+msgid "Open Package / Move"
+msgstr "Megbontás / Áthelyezés"
+
+msgid "Scan or type barcode to auto-select item & unit..."
+msgstr "Olvasd le vagy írd be a vonalkódot a cikk és egység kiválasztásához..."
+
+msgid "Lookup"
+msgstr "Keresés"
+
+msgid "Receipt Unit"
+msgstr "Bevételezési egység"
+
+msgid "Open Stock"
+msgstr "Készlet megbontása"
+
+msgid "Sealed Quantity"
+msgstr "Bontatlan mennyiség"
+
+msgid "Quantity to Open"
+msgstr "Megbontandó mennyiség"
+
+msgid "Move Opened Stock To (Optional)"
+msgstr "Bontott tétel áthelyezése ide (Opcionális)"
+
+msgid "Keep in current bin or move..."
+msgstr "Marad a jelenlegi polcon vagy áthelyezés..."
+
+msgid "New Expiration Date After Opening (Optional)"
+msgstr "Új lejárati dátum bontás után (Opcionális)"
+
+msgid "Leave as-is or shorten expiry for opened perishables."
+msgstr "Hagyd változatlanul, vagy rövidítsd le a bontás utáni szavatosságot."
+
+msgid "Optional note"
+msgstr "Opcionális megjegyzés"
+
+msgid "Confirm Open"
+msgstr "Megbontás rögzítése"
+
+msgid "Matched barcode"
+msgstr "Vonalkód megtalálva"
+
+msgid "Barcode not found in catalog."
+msgstr "A vonalkód nem található a cikktörzsben."
+
+msgid "Count physical items by expiry, opened state, and packaging unit with barcode lookup"
+msgstr "Fizikai leltározás lejárat, bontott állapot és csomagolási egység szerint, vonalkód-kereséssel"
+
+msgid "Scan or type barcode to select item & unit..."
+msgstr "Vonalkód beolvasása/beírása a cikk és egység kiválasztásához..."
+
+msgid "Count Unit"
+msgstr "Számolt egység"
+
+msgid "Opened package"
+msgstr "Bontott csomagolás"
+
+msgid "State / Expiry"
+msgstr "Állapot / Lejárat"
+
+msgid "Batch and quantity to open are required."
+msgstr "A tétel és a megbontandó mennyiség kötelező."
+
+msgid "Batch marked as opened successfully."
+msgstr "A tétel sikeresen bontottként rögzítve."
+
+#, python-format
+msgid "Could not open stock: %(error)s"
+msgstr "A megbontás sikertelen: %(error)s"
+
+msgid "Alternative unit saved successfully."
+msgstr "Alternatív mértékegység elmentve."
+
+#, python-format
+msgid "Could not save alternative unit: %(error)s"
+msgstr "Az alternatív egység mentése sikertelen: %(error)s"
+
+msgid "Alternative unit removed."
+msgstr "Alternatív mértékegység eltávolítva."
+
+#, python-format
+msgid "Barcode '%(code)s' added."
+msgstr "A(z) '%(code)s' vonalkód hozzáadva."
+
+#, python-format
+msgid "Could not add barcode: %(error)s"
+msgstr "A vonalkód hozzáadása sikertelen: %(error)s"
+
+#, python-format
+msgid "Barcode '%(code)s' set as primary."
+msgstr "A(z) '%(code)s' vonalkód beállítva elsődlegesnek."
+
+msgid "Barcode removed."
+msgstr "Vonalkód eltávolítva."
+
+#, python-format
+msgid "Recorded count for '%(name)s'%(exp)s%(opened)s: %(qty)s %(unit)s."
+msgstr "Leltárszám rögzítve: '%(name)s'%(exp)s%(opened)s — %(qty)s %(unit)s."
+
+#, python-format
+msgid "Could not record stocktake line: %(error)s"
+msgstr "A leltársor rögzítése sikertelen: %(error)s"
+
+msgid "Item Alternative Units"
+msgstr "Cikk alternatív egységek"
+
+msgid "Item Barcodes"
+msgstr "Cikk vonalkódok"
