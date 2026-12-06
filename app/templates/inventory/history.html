@@ -21,7 +21,7 @@
         <form method="GET" action="{{ url_for('inventory.transaction_history') }}" class="d-flex flex-wrap align-items-center gap-2">
             <select name="movement_type" class="form-select form-select-sm" style="width: auto;">
                 <option value="">{{ _('All Movement Types') }}</option>
-                {% for mtype in ['RECEIPT', 'ISSUE', 'TRANSFER', 'ADJUST', 'SCRAP'] %}
+                {% for mtype in ['RECEIPT', 'ISSUE', 'TRANSFER', 'ADJUST', 'SCRAP', 'OPEN'] %}
                 <option value="{{ mtype }}" {% if selected_type == mtype %}selected{% endif %}>{{ _(mtype) }}</option>
                 {% endfor %}
             </select>
@@ -73,6 +73,8 @@
                             <span class="badge bg-info text-dark">{{ _('ADJUST') }}</span>
                             {% elif tx.movement_type == 'SCRAP' %}
                             <span class="badge bg-danger">{{ _('SCRAP') }}</span>
+                            {% elif tx.movement_type == 'OPEN' %}
+                            <span class="badge" style="background-color: #6f42c1;">{{ _('OPEN') }}</span>                            
                             {% else %}
                             <span class="badge bg-secondary">{{ tx.movement_type }}</span>
                             {% endif %}

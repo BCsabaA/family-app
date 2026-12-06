@@ -6,6 +6,13 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [10.3.0] - 2026-12-05
+### Added
+- **Multi-Unit of Measure (UoM) Conversions (`inv_item_units`):** Catalog items now support alternative packaging units with conversion multipliers to their base unit (e.g. `1 pack = 6 pcs`), default receive/count unit selection, and automatic packaging breakdowns on Stock and Stocktake views.
+- **Multi-Barcode Catalog (`inv_item_barcodes`) & Lookup API:** Generic catalog items can hold multiple manufacturer and packaging barcodes tied to specific units, with primary barcode designation, barcode search on the Stock Dashboard, and `GET /inventory/api/barcode-lookup` auto-selection in Receive Stock and Bin Stocktake.
+- **Opened Batch Tracking & Open/Move Workflow:** Added `is_opened` and `opened_at` to `inv_batches`, sealed/opened filtering, an `OPEN` audit log movement type, and a per-batch Open modal supporting partial-quantity opening, unit selection, optional bin relocation (e.g. Pantry -> Fridge), and shorter post-opening expiration dates.
+- **Bin Stocktake v2 & Backup Integration:** Extended Bin Stocktake (`inv_stocktake_lines.is_opened`) to count using alternative units with live base-unit conversion preview, barcode lookup, and separate Sealed vs. Opened reconciliation; registered `inv_item_units` and `inv_item_barcodes` in `backup_service.py`.
+
 ## [10.2.0] - 2026-12-05
 ### Added & Improved
 - **Finalized Single-Line Finance Quick Entry:** Transactions recorded via the `/finance/transactions` Quick Entry bar now save directly as finalized (non-pending) entries with an optional note field, while Desktop Quick Command Center captures continue respecting `quick_transaction_pending`.

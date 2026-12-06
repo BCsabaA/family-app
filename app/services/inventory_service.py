@@ -1,22 +1,23 @@
-"""Inventory business logic and stock movement service layer."""
-from datetime import date, datetime, timezone, timedelta
+"""Inventory business logic and stock movement service layer (v10.3.0: Multi-UoM, Multi-Barcode, Opened status, Stocktake)."""
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from flask_login import current_user
-from sqlalchemy.exc import IntegrityError
 from app.extensions import db
 from app.models.inventory import (
     InventoryBatch,
     InventoryBin,
     InventoryItem,
+    InventoryItemBarcode,
+    InventoryItemUnit,
     InventoryStocktake,
     InventoryStocktakeLine,
     InventoryTransaction,
+    InventoryUnit,
 )
 
 
 class InventoryServiceError(Exception):
     """Custom exception raised for invalid inventory operations."""
-    pass
 
 
 def _get_current_user_id() -> int | None:
@@ -24,6 +25,334 @@ def _get_current_user_id() -> int | None:
     if current_user and current_user.is_authenticated:
         return current_user.id
     return None
+
+
+def _fmt_dec(val: Decimal) -> str:
+    """Format Decimal cleanly without trailing zeroes (e.g. 6.0000 -> '6', 1.50 -> '1.5')."""
+    norm = val.normalize()
+    text = format(norm, "f")
+    if "." in text:
+        text = text.rstrip("0").rstrip(".")
+    return text or "0"
+
+
+# =====================================================================
+# MULTI-UNIT (UoM) & MULTI-BARCODE HELPERS (v10.3.0)
+# =====================================================================
+
+
+def get_item_unit_options(item: InventoryItem) -> list[dict]:
+    """Return ordered list of selectable units for an item: base unit (factor=1) + alternative units."""
+    has_default_alt = any(au.is_default_receive for au in item.alt_units)
+    opts = [
+        {
+            "unit_id": item.unit_id,
+            "code": item.unit.code,
+            "name": item.unit.name,
+            "factor": float(Decimal("1")),
+            "factor_str": "1",
+            "allow_decimals": bool(item.unit.allow_decimals),
+            "is_base": True,
+            "is_default_receive": not has_default_alt,
+            "is_default_display": False,
+        }
+    ]
+    for au in item.alt_units:
+        if au.unit is None:
+            continue
+        factor = Decimal(str(au.conversion_factor))
+        opts.append(
+            {
+                "unit_id": au.unit_id,
+                "code": au.unit.code,
+                "name": au.unit.name,
+                "factor": float(factor),
+                "factor_str": _fmt_dec(factor),
+                "allow_decimals": bool(au.unit.allow_decimals),
+                "is_base": False,
+                "is_default_receive": bool(au.is_default_receive),
+                "is_default_display": bool(au.is_default_display),
+            }
+        )
+    return opts
+
+
+def convert_quantity_to_base(
+    item: InventoryItem,
+    quantity: Decimal | float | str,
+    unit_id: int | None = None,
+) -> tuple[Decimal, InventoryUnit, Decimal]:
+    """Convert an input quantity in `unit_id` (or base unit) into base-unit quantity.
+
+    Returns (base_qty, used_unit, conversion_factor).
+    """
+    raw_qty = Decimal(str(quantity))
+    if unit_id is None or int(unit_id) == item.unit_id:
+        if not item.unit.allow_decimals and raw_qty % 1 != 0:
+            raise InventoryServiceError(f"Unit '{item.unit.code}' does not allow decimal quantities.")
+        return raw_qty.quantize(Decimal("0.01")), item.unit, Decimal("1")
+
+    alt = db.session.scalar(
+        db.select(InventoryItemUnit).filter_by(item_id=item.id, unit_id=int(unit_id))
+    )
+    if not alt or not alt.unit:
+        raise InventoryServiceError("Selected unit of measure is not configured for this item.")
+
+    if not alt.unit.allow_decimals and raw_qty % 1 != 0:
+        raise InventoryServiceError(f"Unit '{alt.unit.code}' does not allow decimal quantities.")
+
+    factor = Decimal(str(alt.conversion_factor))
+    base_qty = (raw_qty * factor).quantize(Decimal("0.01"))
+    if not item.unit.allow_decimals and base_qty % 1 != 0:
+        raise InventoryServiceError(
+            f"Converted base quantity ({base_qty}) is not a whole number for base unit '{item.unit.code}'."
+        )
+    return base_qty, alt.unit, factor
+
+
+def format_pack_breakdown(item: InventoryItem, base_quantity: Decimal | float | str) -> str | None:
+    """Format a base-unit quantity using the preferred packaging unit (e.g. '2 pack + 2 pcs')."""
+    qty = Decimal(str(base_quantity))
+    if qty <= 0 or not item.alt_units:
+        return None
+
+    # Prefer explicit default display unit, else the largest unit with factor > 1
+    preferred = next(
+        (au for au in item.alt_units if au.is_default_display and Decimal(str(au.conversion_factor)) > 1),
+        None,
+    )
+    if preferred is None:
+        larger = [au for au in item.alt_units if Decimal(str(au.conversion_factor)) > 1]
+        if not larger:
+            return None
+        preferred = max(larger, key=lambda au: Decimal(str(au.conversion_factor)))
+
+    factor = Decimal(str(preferred.conversion_factor))
+    if qty < factor:
+        return None
+
+    full_packs = int(qty // factor)
+    remainder = (qty - (full_packs * factor)).quantize(Decimal("0.01"))
+    if remainder == 0:
+        return f"{full_packs} {preferred.unit.code}"
+    return f"{full_packs} {preferred.unit.code} + {_fmt_dec(remainder)} {item.unit.code}"
+
+
+def lookup_item_by_barcode(raw_barcode: str) -> dict | None:
+    """Resolve a scanned/typed barcode (or legacy SKU) to item, unit, factor, and label."""
+    code = (raw_barcode or "").strip()
+    if not code:
+        return None
+
+    bc = db.session.scalar(
+        db.select(InventoryItemBarcode).filter(InventoryItemBarcode.barcode == code)
+    )
+    if bc and bc.item and bc.item.is_active:
+        item = bc.item
+        target_unit_id = bc.unit_id or item.unit_id
+        factor = Decimal("1")
+        unit_code = item.unit.code
+        if target_unit_id != item.unit_id:
+            alt = db.session.scalar(
+                db.select(InventoryItemUnit).filter_by(item_id=item.id, unit_id=target_unit_id)
+            )
+            if alt and alt.unit:
+                factor = Decimal(str(alt.conversion_factor))
+                unit_code = alt.unit.code
+            else:
+                target_unit_id = item.unit_id
+        return {
+            "item": item,
+            "item_id": item.id,
+            "item_name": item.name,
+            "unit_id": target_unit_id,
+            "unit_code": unit_code,
+            "factor": float(factor),
+            "barcode": bc.barcode,
+            "label": bc.label or "",
+            "default_bin_id": item.default_bin_id,
+        }
+
+    # Legacy SKU fallback
+    item_sku = db.session.scalar(
+        db.select(InventoryItem).filter(
+            InventoryItem.sku == code,
+            InventoryItem.is_active.is_(True),
+        )
+    )
+    if item_sku:
+        return {
+            "item": item_sku,
+            "item_id": item_sku.id,
+            "item_name": item_sku.name,
+            "unit_id": item_sku.default_receive_unit_id,
+            "unit_code": item_sku.unit.code,
+            "factor": 1.0,
+            "barcode": item_sku.sku,
+            "label": "SKU",
+            "default_bin_id": item_sku.default_bin_id,
+        }
+    return None
+
+
+def save_item_alt_unit(
+    item_id: int,
+    unit_id: int,
+    conversion_factor: Decimal | float | str,
+    is_default_receive: bool = False,
+    is_default_display: bool = False,
+) -> InventoryItemUnit:
+    """Create or update an alternative unit of measure conversion for an item."""
+    item = db.session.get(InventoryItem, item_id)
+    if not item:
+        raise InventoryServiceError("Catalog item not found.")
+    unit = db.session.get(InventoryUnit, unit_id)
+    if not unit:
+        raise InventoryServiceError("Unit of measure not found.")
+    if unit.id == item.unit_id:
+        raise InventoryServiceError("Alternative unit must differ from the item's base unit.")
+
+    factor = Decimal(str(conversion_factor))
+    if factor <= 0:
+        raise InventoryServiceError("Conversion factor must be greater than zero.")
+
+    if is_default_receive:
+        for existing_au in item.alt_units:
+            existing_au.is_default_receive = False
+    if is_default_display:
+        for existing_au in item.alt_units:
+            existing_au.is_default_display = False
+
+    row = db.session.scalar(
+        db.select(InventoryItemUnit).filter_by(item_id=item.id, unit_id=unit.id)
+    )
+    if row:
+        row.conversion_factor = factor
+        row.is_default_receive = is_default_receive
+        row.is_default_display = is_default_display
+    else:
+        row = InventoryItemUnit(
+            item_id=item.id,
+            unit_id=unit.id,
+            conversion_factor=factor,
+            is_default_receive=is_default_receive,
+            is_default_display=is_default_display,
+        )
+        db.session.add(row)
+
+    db.session.commit()
+    return row
+
+
+def delete_item_alt_unit(item_id: int, item_unit_id: int) -> None:
+    """Remove an alternative unit mapping from an item (detaching any barcode unit links)."""
+    row = db.session.get(InventoryItemUnit, item_unit_id)
+    if not row or row.item_id != item_id:
+        raise InventoryServiceError("Alternative unit mapping not found.")
+
+    # Reset any barcodes pointing to this alt unit back to base unit (None)
+    linked_barcodes = db.session.scalars(
+        db.select(InventoryItemBarcode).filter_by(item_id=item_id, unit_id=row.unit_id)
+    ).all()
+    for bc in linked_barcodes:
+        bc.unit_id = None
+
+    db.session.delete(row)
+    db.session.commit()
+
+
+def add_item_barcode(
+    item_id: int,
+    barcode: str,
+    unit_id: int | None = None,
+    label: str | None = None,
+    is_primary: bool = False,
+) -> InventoryItemBarcode:
+    """Attach a unique barcode (optionally tied to a specific unit) to a catalog item."""
+    item = db.session.get(InventoryItem, item_id)
+    if not item:
+        raise InventoryServiceError("Catalog item not found.")
+
+    clean_code = (barcode or "").strip()[:64]
+    if not clean_code:
+        raise InventoryServiceError("Barcode value is required.")
+
+    existing = db.session.scalar(
+        db.select(InventoryItemBarcode).filter_by(barcode=clean_code)
+    )
+    if existing:
+        raise InventoryServiceError(
+            f"Barcode '{clean_code}' is already assigned to '{existing.item.name}'."
+        )
+
+    valid_unit_ids = {item.unit_id} | {au.unit_id for au in item.alt_units}
+    resolved_unit_id = int(unit_id) if unit_id else item.unit_id
+    if resolved_unit_id not in valid_unit_ids:
+        raise InventoryServiceError("Barcode unit must be the item's base unit or one of its alternative units.")
+
+    # First barcode automatically becomes primary
+    effective_primary = bool(is_primary) or (len(item.barcodes) == 0)
+    if effective_primary:
+        for other in item.barcodes:
+            other.is_primary = False
+
+    bc = InventoryItemBarcode(
+        barcode=clean_code,
+        item_id=item.id,
+        unit_id=resolved_unit_id,
+        label=(label or "").strip()[:120] or None,
+        is_primary=effective_primary,
+    )
+    db.session.add(bc)
+    db.session.commit()
+    return bc
+
+
+def set_primary_barcode(item_id: int, barcode_id: int) -> InventoryItemBarcode:
+    """Mark a specific barcode as the primary/default barcode for an item."""
+    bc = db.session.get(InventoryItemBarcode, barcode_id)
+    if not bc or bc.item_id != item_id:
+        raise InventoryServiceError("Barcode not found.")
+
+    for other in bc.item.barcodes:
+        other.is_primary = (other.id == bc.id)
+    db.session.commit()
+    return bc
+
+
+def delete_item_barcode(item_id: int, barcode_id: int) -> None:
+    """Delete a barcode from an item, promoting the next remaining barcode if it was primary."""
+    bc = db.session.get(InventoryItemBarcode, barcode_id)
+    if not bc or bc.item_id != item_id:
+        raise InventoryServiceError("Barcode not found.")
+
+    was_primary = bc.is_primary
+    db.session.delete(bc)
+    db.session.flush()
+
+    if was_primary:
+        next_bc = db.session.scalar(
+            db.select(InventoryItemBarcode)
+            .filter_by(item_id=item_id)
+            .order_by(InventoryItemBarcode.id.asc())
+        )
+        if next_bc:
+            next_bc.is_primary = True
+    db.session.commit()
+
+
+# =====================================================================
+# CORE STOCK MOVEMENTS (RECEIPT, ISSUE, TRANSFER, OPEN, ADJUST, SPLIT)
+# =====================================================================
+
+
+def _append_unit_note(note: str | None, raw_qty: Decimal, used_unit: InventoryUnit, base_qty: Decimal, base_unit: InventoryUnit) -> str | None:
+    """Annotate transaction note when an alternative unit was converted to base units."""
+    if used_unit.id == base_unit.id:
+        return note
+    tag = f"[{_fmt_dec(raw_qty)} {used_unit.code} -> {_fmt_dec(base_qty)} {base_unit.code}]"
+    combined = f"{note} {tag}".strip() if note else tag
+    return combined[:255]
 
 
 def receive_stock(
@@ -34,43 +363,41 @@ def receive_stock(
     expiration_date: date | None = None,
     unit_cost: Decimal | float | str | None = None,
     note: str | None = None,
+    unit_id: int | None = None,
+    is_opened: bool = False,
 ) -> InventoryBatch:
-    """Receive stock (Receipt): add quantity to an existing matching batch or create a new one."""
+    """Receive stock (Receipt): converts optional alternative unit to base unit and merges matching batch."""
     item = db.session.get(InventoryItem, item_id)
     if not item or not item.is_active:
         raise InventoryServiceError("Item not found or inactive.")
     if not item.is_stocked:
-        raise InventoryServiceError(f"Item '{item.name}' is marked as non-stocked (shopping-only) and cannot be received into inventory bins.")
+        raise InventoryServiceError(
+            f"Item '{item.name}' is marked as non-stocked (shopping-only) and cannot be received into inventory bins."
+        )
 
     bin_obj = db.session.get(InventoryBin, bin_id)
     if not bin_obj or not bin_obj.is_active:
         raise InventoryServiceError("Storage bin not found or inactive.")
 
-    qty = Decimal(str(quantity))
-    if qty <= 0:
+    raw_qty = Decimal(str(quantity))
+    if raw_qty <= 0:
         raise InventoryServiceError("Receipt quantity must be greater than zero.")
 
-    if not item.unit.allow_decimals and qty % 1 != 0:
-        raise InventoryServiceError(f"Unit '{item.unit.code}' does not allow decimal quantities.")
-
+    qty, used_unit, _factor = convert_quantity_to_base(item, raw_qty, unit_id=unit_id)
     clean_batch_code = batch_code.strip() if batch_code else None
+    opened_flag = bool(is_opened)
 
-    # Try to find an existing active batch in the same bin with the same batch_code and expiration date
-    stmt = db.select(InventoryBatch).filter_by(item_id=item_id, bin_id=bin_id)
-    if clean_batch_code:
-        stmt = stmt.filter_by(batch_code=clean_batch_code)
-    else:
-        stmt = stmt.filter(InventoryBatch.batch_code.is_(None))
-
-    if expiration_date:
-        stmt = stmt.filter_by(expiration_date=expiration_date)
-    else:
-        stmt = stmt.filter(InventoryBatch.expiration_date.is_(None))
+    stmt = db.select(InventoryBatch).filter_by(
+        item_id=item_id,
+        bin_id=bin_id,
+        is_opened=opened_flag,
+    )
+    stmt = stmt.filter_by(batch_code=clean_batch_code) if clean_batch_code else stmt.filter(InventoryBatch.batch_code.is_(None))
+    stmt = stmt.filter_by(expiration_date=expiration_date) if expiration_date else stmt.filter(InventoryBatch.expiration_date.is_(None))
 
     batch = db.session.scalar(stmt)
-
     if batch:
-        batch.quantity += qty
+        batch.quantity = Decimal(str(batch.quantity)) + qty
         if unit_cost is not None:
             batch.unit_cost = Decimal(str(unit_cost))
     else:
@@ -79,15 +406,17 @@ def receive_stock(
             bin_id=bin_id,
             batch_code=clean_batch_code,
             expiration_date=expiration_date,
+            is_opened=opened_flag,
+            opened_at=datetime.now(timezone.utc) if opened_flag else None,
             quantity=qty,
             unit_cost=Decimal(str(unit_cost)) if unit_cost is not None else None,
             received_at=datetime.now(timezone.utc),
         )
         db.session.add(batch)
 
-    db.session.flush()  # Assign batch.id
+    db.session.flush()
 
-    # Audit log transaction
+    tx_note = _append_unit_note(note, raw_qty, used_unit, qty, item.unit)
     tx = InventoryTransaction(
         item_id=item_id,
         batch_id=batch.id,
@@ -96,7 +425,7 @@ def receive_stock(
         user_id=_get_current_user_id(),
         movement_type="RECEIPT",
         quantity=qty,
-        note=note,
+        note=tx_note,
     )
     db.session.add(tx)
     db.session.commit()
@@ -108,36 +437,37 @@ def issue_stock(
     quantity: Decimal | float | str,
     note: str | None = None,
     movement_type: str = "ISSUE",
+    unit_id: int | None = None,
 ) -> InventoryBatch | None:
-    """Issue or scrap stock: subtract quantity from a specific batch. Deletes batch if quantity reaches zero."""
+    """Issue or scrap stock: converts optional unit to base unit and subtracts from batch."""
     batch = db.session.get(InventoryBatch, batch_id)
     if not batch:
         raise InventoryServiceError("Stock batch not found.")
 
-    qty = Decimal(str(quantity))
-    if qty <= 0:
+    raw_qty = Decimal(str(quantity))
+    if raw_qty <= 0:
         raise InventoryServiceError("Issue quantity must be greater than zero.")
 
-    if not batch.item.unit.allow_decimals and qty % 1 != 0:
-        raise InventoryServiceError(f"Unit '{batch.item.unit.code}' does not allow decimal quantities.")
+    qty, used_unit, _factor = convert_quantity_to_base(batch.item, raw_qty, unit_id=unit_id)
 
-    if batch.quantity < qty:
+    if Decimal(str(batch.quantity)) < qty:
         raise InventoryServiceError(
             f"Insufficient stock in batch. Requested: {qty}, Available: {batch.quantity}"
         )
 
     from_bin_id = batch.bin_id
-    batch.quantity -= qty
+    batch.quantity = Decimal(str(batch.quantity)) - qty
 
+    tx_note = _append_unit_note(note, raw_qty, used_unit, qty, batch.item.unit)
     tx = InventoryTransaction(
         item_id=batch.item_id,
         batch_id=batch.id,
         from_bin_id=from_bin_id,
         to_bin_id=None,
         user_id=_get_current_user_id(),
-        movement_type=movement_type.upper(),  # 'ISSUE' or 'SCRAP'
+        movement_type=movement_type.upper(),
         quantity=qty,
-        note=note,
+        note=tx_note,
     )
     db.session.add(tx)
 
@@ -155,8 +485,9 @@ def transfer_stock(
     target_bin_id: int,
     quantity: Decimal | float | str,
     note: str | None = None,
+    unit_id: int | None = None,
 ) -> tuple[InventoryBatch | None, InventoryBatch]:
-    """Transfer stock between bins: subtracts from source batch and adds to a target batch in target bin."""
+    """Transfer stock between bins while preserving opened status, expiration date, and LOT."""
     source_batch = db.session.get(InventoryBatch, batch_id)
     if not source_batch:
         raise InventoryServiceError("Source stock batch not found.")
@@ -168,46 +499,39 @@ def transfer_stock(
     if source_batch.bin_id == target_bin_id:
         raise InventoryServiceError("Source and target bins must be different.")
 
-    qty = Decimal(str(quantity))
-    if qty <= 0:
+    raw_qty = Decimal(str(quantity))
+    if raw_qty <= 0:
         raise InventoryServiceError("Transfer quantity must be greater than zero.")
 
-    if not source_batch.item.unit.allow_decimals and qty % 1 != 0:
-        raise InventoryServiceError(f"Unit '{source_batch.item.unit.code}' does not allow decimal quantities.")
+    qty, used_unit, _factor = convert_quantity_to_base(source_batch.item, raw_qty, unit_id=unit_id)
 
-    if source_batch.quantity < qty:
+    if Decimal(str(source_batch.quantity)) < qty:
         raise InventoryServiceError(
             f"Insufficient stock for transfer. Requested: {qty}, Available: {source_batch.quantity}"
         )
 
     from_bin_id = source_batch.bin_id
-    source_batch.quantity -= qty
+    source_batch.quantity = Decimal(str(source_batch.quantity)) - qty
 
-    # Find or create target batch matching same item, target bin, batch_code, and expiration_date
     stmt = db.select(InventoryBatch).filter_by(
         item_id=source_batch.item_id,
         bin_id=target_bin_id,
+        is_opened=source_batch.is_opened,
     )
-    if source_batch.batch_code:
-        stmt = stmt.filter_by(batch_code=source_batch.batch_code)
-    else:
-        stmt = stmt.filter(InventoryBatch.batch_code.is_(None))
-
-    if source_batch.expiration_date:
-        stmt = stmt.filter_by(expiration_date=source_batch.expiration_date)
-    else:
-        stmt = stmt.filter(InventoryBatch.expiration_date.is_(None))
+    stmt = stmt.filter_by(batch_code=source_batch.batch_code) if source_batch.batch_code else stmt.filter(InventoryBatch.batch_code.is_(None))
+    stmt = stmt.filter_by(expiration_date=source_batch.expiration_date) if source_batch.expiration_date else stmt.filter(InventoryBatch.expiration_date.is_(None))
 
     target_batch = db.session.scalar(stmt)
-
     if target_batch:
-        target_batch.quantity += qty
+        target_batch.quantity = Decimal(str(target_batch.quantity)) + qty
     else:
         target_batch = InventoryBatch(
             item_id=source_batch.item_id,
             bin_id=target_bin_id,
             batch_code=source_batch.batch_code,
             expiration_date=source_batch.expiration_date,
+            is_opened=source_batch.is_opened,
+            opened_at=source_batch.opened_at,
             quantity=qty,
             unit_cost=source_batch.unit_cost,
             received_at=datetime.now(timezone.utc),
@@ -216,6 +540,7 @@ def transfer_stock(
 
     db.session.flush()
 
+    tx_note = _append_unit_note(note, raw_qty, used_unit, qty, source_batch.item.unit)
     tx = InventoryTransaction(
         item_id=source_batch.item_id,
         batch_id=target_batch.id,
@@ -224,7 +549,7 @@ def transfer_stock(
         user_id=_get_current_user_id(),
         movement_type="TRANSFER",
         quantity=qty,
-        note=note,
+        note=tx_note,
     )
     db.session.add(tx)
 
@@ -235,6 +560,94 @@ def transfer_stock(
 
     db.session.commit()
     return remaining_source, target_batch
+
+
+def open_stock(
+    batch_id: int,
+    quantity: Decimal | float | str,
+    unit_id: int | None = None,
+    target_bin_id: int | None = None,
+    new_expiration_date: date | None = None,
+    note: str | None = None,
+) -> tuple[InventoryBatch | None, InventoryBatch]:
+    """Mark a quantity from an unopened batch as OPENED, optionally moving bins and updating expiry (v10.3.0)."""
+    source = db.session.get(InventoryBatch, batch_id)
+    if not source:
+        raise InventoryServiceError("Stock batch not found.")
+    if source.is_opened:
+        raise InventoryServiceError("This batch is already marked as opened.")
+
+    raw_qty = Decimal(str(quantity))
+    if raw_qty <= 0:
+        raise InventoryServiceError("Quantity to open must be greater than zero.")
+
+    qty, used_unit, _factor = convert_quantity_to_base(source.item, raw_qty, unit_id=unit_id)
+    src_qty = Decimal(str(source.quantity))
+    if qty > src_qty:
+        raise InventoryServiceError(
+            f"Insufficient stock to open. Requested: {qty}, Available: {src_qty}"
+        )
+
+    final_bin_id = int(target_bin_id) if target_bin_id else source.bin_id
+    target_bin = db.session.get(InventoryBin, final_bin_id)
+    if not target_bin or not target_bin.is_active:
+        raise InventoryServiceError("Target storage bin not found or inactive.")
+
+    final_exp = new_expiration_date if new_expiration_date is not None else source.expiration_date
+    from_bin_id = source.bin_id
+    source.quantity = src_qty - qty
+
+    # Find or create matching opened batch in target bin
+    stmt = db.select(InventoryBatch).filter_by(
+        item_id=source.item_id,
+        bin_id=final_bin_id,
+        is_opened=True,
+    )
+    stmt = stmt.filter_by(batch_code=source.batch_code) if source.batch_code else stmt.filter(InventoryBatch.batch_code.is_(None))
+    stmt = stmt.filter_by(expiration_date=final_exp) if final_exp else stmt.filter(InventoryBatch.expiration_date.is_(None))
+
+    now_utc = datetime.now(timezone.utc)
+    opened_batch = db.session.scalar(stmt)
+    if opened_batch:
+        opened_batch.quantity = Decimal(str(opened_batch.quantity)) + qty
+        if not opened_batch.opened_at:
+            opened_batch.opened_at = now_utc
+    else:
+        opened_batch = InventoryBatch(
+            item_id=source.item_id,
+            bin_id=final_bin_id,
+            batch_code=source.batch_code,
+            expiration_date=final_exp,
+            is_opened=True,
+            opened_at=now_utc,
+            quantity=qty,
+            unit_cost=source.unit_cost,
+            received_at=now_utc,
+        )
+        db.session.add(opened_batch)
+
+    db.session.flush()
+
+    tx_note = _append_unit_note(note, raw_qty, used_unit, qty, source.item.unit)
+    tx = InventoryTransaction(
+        item_id=source.item_id,
+        batch_id=opened_batch.id,
+        from_bin_id=from_bin_id,
+        to_bin_id=final_bin_id,
+        user_id=_get_current_user_id(),
+        movement_type="OPEN",
+        quantity=qty,
+        note=tx_note or "Opened package",
+    )
+    db.session.add(tx)
+
+    remaining_source = source
+    if source.quantity == 0:
+        db.session.delete(source)
+        remaining_source = None
+
+    db.session.commit()
+    return remaining_source, opened_batch
 
 
 def adjust_stock(
@@ -254,7 +667,7 @@ def adjust_stock(
     if not batch.item.unit.allow_decimals and new_qty % 1 != 0:
         raise InventoryServiceError(f"Unit '{batch.item.unit.code}' does not allow decimal quantities.")
 
-    delta = new_qty - batch.quantity
+    delta = new_qty - Decimal(str(batch.quantity))
     if delta == 0:
         return batch
 
@@ -279,6 +692,7 @@ def adjust_stock(
     db.session.commit()
     return remaining_batch
 
+
 def get_item_stock_totals() -> dict[int, Decimal]:
     """Return a mapping of {item_id: total_quantity} summed across all active batches."""
     rows = db.session.execute(
@@ -295,9 +709,11 @@ def get_low_stock_alerts() -> list[dict]:
     totals = get_item_stock_totals()
     items = db.session.scalars(
         db.select(InventoryItem)
-        .filter(InventoryItem.is_active.is_(True),
-        InventoryItem.is_stocked.is_(True),
-        InventoryItem.min_quantity > 0)
+        .filter(
+            InventoryItem.is_active.is_(True),
+            InventoryItem.is_stocked.is_(True),
+            InventoryItem.min_quantity > 0,
+        )
         .order_by(InventoryItem.name.asc())
     ).all()
 
@@ -315,6 +731,7 @@ def get_low_stock_alerts() -> list[dict]:
                 }
             )
     return alerts
+
 
 def get_expiry_alert_days() -> int:
     """Return global expiry alert lead days from SystemSetting or app Config (default 14)."""
@@ -347,7 +764,7 @@ def edit_batch(
     batch_code: str | None = None,
     unit_cost: Decimal | float | str | None = None,
 ) -> InventoryBatch:
-    """Update a batch's expiration date / LOT / unit cost, auto-merging if an identical batch exists in the same bin."""
+    """Update a batch's expiration date / LOT / unit cost, auto-merging identical batches (same is_opened)."""
     batch = db.session.get(InventoryBatch, batch_id)
     if not batch:
         raise InventoryServiceError("Stock batch not found.")
@@ -359,10 +776,10 @@ def edit_batch(
         else batch.unit_cost
     )
 
-    # Check if another batch in the same bin has the exact same (item_id, batch_code, expiration_date)
     stmt = db.select(InventoryBatch).filter(
         InventoryBatch.item_id == batch.item_id,
         InventoryBatch.bin_id == batch.bin_id,
+        InventoryBatch.is_opened == batch.is_opened,
         InventoryBatch.id != batch.id,
     )
     stmt = stmt.filter_by(batch_code=clean_code) if clean_code else stmt.filter(InventoryBatch.batch_code.is_(None))
@@ -390,7 +807,7 @@ def split_batch(
     new_expiration_date: date | None = None,
     new_batch_code: str | None = None,
 ) -> tuple[InventoryBatch, InventoryBatch]:
-    """Split `split_quantity` off an existing batch into a separate batch (e.g. with a different expiration date)."""
+    """Split `split_quantity` off an existing batch into a separate batch preserving is_opened."""
     source = db.session.get(InventoryBatch, batch_id)
     if not source:
         raise InventoryServiceError("Source stock batch not found.")
@@ -413,10 +830,10 @@ def split_batch(
 
     source.quantity = src_qty - qty
 
-    # Find or create matching target batch in the same bin
     stmt = db.select(InventoryBatch).filter(
         InventoryBatch.item_id == source.item_id,
         InventoryBatch.bin_id == source.bin_id,
+        InventoryBatch.is_opened == source.is_opened,
         InventoryBatch.id != source.id,
     )
     stmt = stmt.filter_by(batch_code=clean_code) if clean_code else stmt.filter(InventoryBatch.batch_code.is_(None))
@@ -431,6 +848,8 @@ def split_batch(
             bin_id=source.bin_id,
             batch_code=clean_code,
             expiration_date=new_expiration_date,
+            is_opened=source.is_opened,
+            opened_at=source.opened_at,
             quantity=qty,
             unit_cost=source.unit_cost,
             received_at=datetime.now(timezone.utc),
@@ -471,8 +890,10 @@ def get_expiring_batches(days_ahead: int | None = None) -> list[dict]:
 
 
 # =====================================================================
-# BIN STOCKTAKE (PHYSICAL INVENTORY COUNT & RECONCILIATION — v8.6.0)
+# BIN STOCKTAKE (PHYSICAL INVENTORY COUNT & RECONCILIATION — v10.3.0)
 # =====================================================================
+
+
 def get_bin_book_quantities(bin_id: int) -> dict[int, Decimal]:
     """Return {item_id: total_book_quantity} currently stored in `bin_id`."""
     rows = db.session.execute(
@@ -487,7 +908,7 @@ def get_bin_book_quantities(bin_id: int) -> dict[int, Decimal]:
 
 
 def get_bin_book_batches(bin_id: int) -> dict[tuple[int, date | None], Decimal]:
-    """Return {(item_id, expiration_date): total_book_quantity} currently stored in `bin_id` (v9.6.0)."""
+    """Return {(item_id, expiration_date): total_book_quantity} (legacy 2-tuple signature)."""
     rows = db.session.execute(
         db.select(
             InventoryBatch.item_id,
@@ -498,6 +919,24 @@ def get_bin_book_batches(bin_id: int) -> dict[tuple[int, date | None], Decimal]:
         .group_by(InventoryBatch.item_id, InventoryBatch.expiration_date)
     ).all()
     return {(item_id, exp_date): Decimal(str(total)) for item_id, exp_date, total in rows}
+
+
+def get_bin_book_batch_states(bin_id: int) -> dict[tuple[int, date | None, bool], Decimal]:
+    """Return {(item_id, expiration_date, is_opened): total_book_quantity} currently stored in `bin_id` (v10.3.0)."""
+    rows = db.session.execute(
+        db.select(
+            InventoryBatch.item_id,
+            InventoryBatch.expiration_date,
+            InventoryBatch.is_opened,
+            db.func.coalesce(db.func.sum(InventoryBatch.quantity), 0),
+        )
+        .filter(InventoryBatch.bin_id == bin_id, InventoryBatch.quantity > 0)
+        .group_by(InventoryBatch.item_id, InventoryBatch.expiration_date, InventoryBatch.is_opened)
+    ).all()
+    return {
+        (item_id, exp_date, bool(is_opened)): Decimal(str(total))
+        for item_id, exp_date, is_opened, total in rows
+    }
 
 
 def start_or_get_open_stocktake(bin_id: int, note: str | None = None) -> InventoryStocktake:
@@ -530,8 +969,10 @@ def record_stocktake_line(
     mode: str = "set",
     note: str | None = None,
     expiration_date: date | None = None,
+    is_opened: bool = False,
+    unit_id: int | None = None,
 ) -> InventoryStocktakeLine:
-    """Record or update a counted (item, expiration_date) pair inside an OPEN stocktake session (v9.6.0)."""
+    """Record or update a counted (item, expiration_date, is_opened) entry with optional unit conversion (v10.3.0)."""
     stocktake = db.session.get(InventoryStocktake, stocktake_id)
     if not stocktake or stocktake.status != "OPEN":
         raise InventoryServiceError("Open stocktake session not found.")
@@ -543,24 +984,22 @@ def record_stocktake_line(
     if not item.is_stocked:
         item.is_stocked = True
 
-    qty = Decimal(str(counted_quantity))
-    if qty < 0:
+    raw_qty = Decimal(str(counted_quantity))
+    if raw_qty < 0:
         raise InventoryServiceError("Counted quantity cannot be negative.")
 
-    if not item.unit.allow_decimals and qty % 1 != 0:
-        raise InventoryServiceError(f"Unit '{item.unit.code}' does not allow decimal quantities.")
+    qty, used_unit, _factor = convert_quantity_to_base(item, raw_qty, unit_id=unit_id)
+    opened_flag = bool(is_opened)
 
     stmt = db.select(InventoryStocktakeLine).filter_by(
         stocktake_id=stocktake.id,
         item_id=item.id,
+        is_opened=opened_flag,
     )
-    if expiration_date:
-        stmt = stmt.filter_by(expiration_date=expiration_date)
-    else:
-        stmt = stmt.filter(InventoryStocktakeLine.expiration_date.is_(None))
+    stmt = stmt.filter_by(expiration_date=expiration_date) if expiration_date else stmt.filter(InventoryStocktakeLine.expiration_date.is_(None))
 
     line = db.session.scalar(stmt)
-    clean_note = (note or "").strip()[:255] or None
+    clean_note = _append_unit_note((note or "").strip() or None, raw_qty, used_unit, qty, item.unit)
 
     if line:
         if mode == "add":
@@ -574,6 +1013,7 @@ def record_stocktake_line(
             stocktake_id=stocktake.id,
             item_id=item.id,
             expiration_date=expiration_date,
+            is_opened=opened_flag,
             counted_quantity=qty,
             note=clean_note,
         )
@@ -591,57 +1031,63 @@ def remove_stocktake_line(line_id: int) -> None:
     db.session.delete(line)
     db.session.commit()
 
+
 def complete_stocktake(stocktake_id: int) -> dict[str, int]:
-    """Finalize an OPEN stocktake and reconcile each (item_id, expiration_date) pair in the bin (v9.6.0)."""
+    """Finalize an OPEN stocktake and reconcile each (item_id, expiration_date, is_opened) triple (v10.3.0)."""
     stocktake = db.session.get(InventoryStocktake, stocktake_id)
     if not stocktake or stocktake.status != "OPEN":
         raise InventoryServiceError("Open stocktake session not found.")
 
     bin_id = stocktake.bin_id
-    book_map = get_bin_book_batches(bin_id)
-    counted_map: dict[tuple[int, date | None], Decimal] = {
-        (line.item_id, line.expiration_date): Decimal(str(line.counted_quantity))
+    book_map = get_bin_book_batch_states(bin_id)
+    counted_map: dict[tuple[int, date | None, bool], Decimal] = {
+        (line.item_id, line.expiration_date, bool(line.is_opened)): Decimal(str(line.counted_quantity))
         for line in stocktake.lines
     }
 
     all_keys = sorted(
         set(book_map.keys()) | set(counted_map.keys()),
-        key=lambda k: (k[0], k[1] or date.max),
+        key=lambda k: (k[0], k[1] or date.max, 1 if k[2] else 0),
     )
     plus_tx_count = 0
     minus_tx_count = 0
     user_id = _get_current_user_id()
 
-    for item_id, exp_date in all_keys:
-        book_qty = book_map.get((item_id, exp_date), Decimal("0.00"))
-        counted_qty = counted_map.get((item_id, exp_date), Decimal("0.00"))
+    for item_id, exp_date, opened_flag in all_keys:
+        book_qty = book_map.get((item_id, exp_date, opened_flag), Decimal("0.00"))
+        counted_qty = counted_map.get((item_id, exp_date, opened_flag), Decimal("0.00"))
         delta = counted_qty - book_qty
         exp_label = f" [exp: {exp_date.isoformat()}]" if exp_date else ""
+        open_label = " [OPENED]" if opened_flag else ""
 
         if delta == 0:
             continue
 
-        b_stmt = db.select(InventoryBatch).filter_by(item_id=item_id, bin_id=bin_id)
-        if exp_date:
-            b_stmt = b_stmt.filter_by(expiration_date=exp_date)
-        else:
-            b_stmt = b_stmt.filter(InventoryBatch.expiration_date.is_(None))
+        b_stmt = db.select(InventoryBatch).filter_by(
+            item_id=item_id,
+            bin_id=bin_id,
+            is_opened=opened_flag,
+        )
+        b_stmt = b_stmt.filter_by(expiration_date=exp_date) if exp_date else b_stmt.filter(InventoryBatch.expiration_date.is_(None))
 
         if delta > 0:
             target_batch = db.session.scalar(b_stmt.order_by(InventoryBatch.id.desc()))
             if target_batch:
                 target_batch.quantity = Decimal(str(target_batch.quantity)) + delta
             else:
+                now_utc = datetime.now(timezone.utc)
                 target_batch = InventoryBatch(
                     item_id=item_id,
                     bin_id=bin_id,
                     batch_code=f"ST-{stocktake.id}",
                     expiration_date=exp_date,
+                    is_opened=opened_flag,
+                    opened_at=now_utc if opened_flag else None,
                     quantity=delta,
-                    received_at=datetime.now(timezone.utc),
+                    received_at=now_utc,
                 )
                 db.session.add(target_batch)
-                db.session.flush()
+            db.session.flush()
 
             tx_plus = InventoryTransaction(
                 item_id=item_id,
@@ -651,7 +1097,7 @@ def complete_stocktake(stocktake_id: int) -> dict[str, int]:
                 user_id=user_id,
                 movement_type="ADJUST",
                 quantity=delta,
-                note=f"Stocktake #{stocktake.id}{exp_label} (+) surplus (book {book_qty} -> counted {counted_qty})",
+                note=f"Stocktake #{stocktake.id}{exp_label}{open_label} (+) surplus (book {book_qty} -> counted {counted_qty})",
             )
             db.session.add(tx_plus)
             plus_tx_count += 1
@@ -674,13 +1120,13 @@ def complete_stocktake(stocktake_id: int) -> dict[str, int]:
             db.session.flush()
             tx_minus = InventoryTransaction(
                 item_id=item_id,
-                batch_id=last_batch_id if db.session.get(InventoryBatch, last_batch_id) else None,
+                batch_id=last_batch_id if (last_batch_id and db.session.get(InventoryBatch, last_batch_id)) else None,
                 from_bin_id=bin_id,
                 to_bin_id=None,
                 user_id=user_id,
                 movement_type="ADJUST",
                 quantity=abs(delta),
-                note=f"Stocktake #{stocktake.id}{exp_label} (-) shortage (book {book_qty} -> counted {counted_qty})",
+                note=f"Stocktake #{stocktake.id}{exp_label}{open_label} (-) shortage (book {book_qty} -> counted {counted_qty})",
             )
             db.session.add(tx_minus)
             minus_tx_count += 1

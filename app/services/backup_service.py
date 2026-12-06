@@ -77,6 +77,8 @@ TABLE_CATALOG: list[TableSpec] = [
     TableSpec("inv_locations", "inventory", "Storage Locations", is_master_data=True, natural_keys=(("code",), ("name",))),
     TableSpec("inv_bins", "inventory", "Storage Bins", is_master_data=True, natural_keys=(("location_id", "name"),)),
     TableSpec("inv_items", "inventory", "Unified Catalog Items", is_master_data=True, natural_keys=(("sku",),)),
+    TableSpec("inv_item_units", "inventory", "Item Alternative Units", is_master_data=True, natural_keys=(("item_id", "unit_id"),)),
+    TableSpec("inv_item_barcodes", "inventory", "Item Barcodes", is_master_data=True, natural_keys=(("barcode",),)),
     TableSpec("inv_batches", "inventory", "Active Stock Batches", is_master_data=False),
     TableSpec("inv_transactions", "inventory", "Stock Transaction Log", is_master_data=False),
     TableSpec("inv_stocktakes", "inventory", "Bin Stocktake Sessions", is_master_data=False),

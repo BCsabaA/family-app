@@ -1,6 +1,6 @@
 from datetime import date, datetime, timedelta
 from decimal import Decimal
-from flask import abort, flash, redirect, render_template, request, url_for
+from flask import abort, flash, jsonify, redirect, render_template, request, url_for
 from flask_babel import gettext as _
 from app.blueprints.inventory import inventory_bp
 from app.decorators import require_permission
@@ -10,27 +10,39 @@ from app.models.inventory import (
     InventoryBin,
     InventoryCategory,
     InventoryItem,
+    InventoryItemBarcode,
+    InventoryItemUnit,
     InventoryLocation,
-    InventoryTransaction,
-    InventoryUnit,
     InventoryStocktake,
     InventoryStocktakeLine,
+    InventoryTransaction,
+    InventoryUnit,
 )
 from app.services.inventory_service import (
     InventoryServiceError,
+    add_item_barcode,
     adjust_stock,
     complete_stocktake,
+    delete_item_alt_unit,
+    delete_item_barcode,
     edit_batch,
+    format_pack_breakdown,
+    get_bin_book_batch_states,
     get_bin_book_batches,
     get_bin_book_quantities,
     get_expiring_batches,
     get_expiry_alert_days,
     get_item_stock_totals,
+    get_item_unit_options,
     get_low_stock_alerts,
     issue_stock,
+    lookup_item_by_barcode,
+    open_stock,
     receive_stock,
     record_stocktake_line,
     remove_stocktake_line,
+    save_item_alt_unit,
+    set_primary_barcode,
     split_batch,
     start_or_get_open_stocktake,
     transfer_stock,
@@ -387,7 +399,7 @@ def toggle_item_stocked(item_id: int):
 @inventory_bp.route("/stock", methods=["GET"])
 @require_permission("inventory", "READ")
 def stock_dashboard():
-    """Render Stock Overview dashboard with category/expiry/location/bin filters (v9.6.1)."""
+    """Render Stock Overview dashboard with category/expiry/location/bin/opened/barcode filters (v10.3.0)."""
     today = date.today()
     alert_days = get_expiry_alert_days()
     cutoff = today + timedelta(days=alert_days)
@@ -397,6 +409,7 @@ def stock_dashboard():
     location_id = request.args.get("location_id", type=int)
     bin_id = request.args.get("bin_id", type=int)
     expiry_status = request.args.get("expiry_status", "").strip().lower()
+    opened_status = request.args.get("opened_status", "").strip().lower()
 
     stmt = (
         db.select(InventoryBatch)
@@ -405,15 +418,21 @@ def stock_dashboard():
         .filter(InventoryBatch.quantity > 0)
         .order_by(
             InventoryBatch.expiration_date.asc().nullslast(),
+            InventoryBatch.is_opened.desc(),
             InventoryBatch.id.asc(),
         )
     )
     if q:
         like_q = f"%{q}%"
+        barcode_subq = db.select(InventoryItemBarcode.item_id).filter(
+            InventoryItemBarcode.barcode.ilike(like_q)
+        )
         stmt = stmt.filter(
             db.or_(
                 InventoryItem.name.ilike(like_q),
+                InventoryItem.sku.ilike(like_q),
                 InventoryBatch.batch_code.ilike(like_q),
+                InventoryItem.id.in_(barcode_subq),
             )
         )
     if raw_category == "uncategorized":
@@ -424,6 +443,11 @@ def stock_dashboard():
         stmt = stmt.filter(InventoryBin.location_id == location_id)
     if bin_id:
         stmt = stmt.filter(InventoryBatch.bin_id == bin_id)
+
+    if opened_status == "opened":
+        stmt = stmt.filter(InventoryBatch.is_opened.is_(True))
+    elif opened_status == "unopened":
+        stmt = stmt.filter(InventoryBatch.is_opened.is_(False))
 
     if expiry_status == "expired":
         stmt = stmt.filter(
@@ -454,9 +478,7 @@ def stock_dashboard():
 
     batches = db.session.scalars(stmt).all()
     categories = db.session.scalars(
-        db.select(InventoryCategory)
-        .filter_by(is_active=True)
-        .order_by(InventoryCategory.name.asc())
+        db.select(InventoryCategory).filter_by(is_active=True).order_by(InventoryCategory.name.asc())
     ).all()
     locations = db.session.scalars(
         db.select(InventoryLocation).filter_by(is_active=True).order_by(InventoryLocation.name.asc())
@@ -472,6 +494,11 @@ def stock_dashboard():
         .order_by(InventoryItem.name.asc())
     ).all()
 
+    item_units_map = {str(it.id): get_item_unit_options(it) for it in items}
+    pack_breakdowns = {
+        b.id: format_pack_breakdown(b.item, b.quantity) for b in batches
+    }
+
     low_stock_alerts = get_low_stock_alerts()
     expiring_batches = get_expiring_batches(days_ahead=alert_days)
 
@@ -482,6 +509,8 @@ def stock_dashboard():
         locations=locations,
         bins=bins,
         items=items,
+        item_units_map=item_units_map,
+        pack_breakdowns=pack_breakdowns,
         low_stock_alerts=low_stock_alerts,
         expiring_batches=expiring_batches,
         today=today,
@@ -492,10 +521,11 @@ def stock_dashboard():
 @inventory_bp.route("/stock/receive", methods=["POST"])
 @require_permission("inventory", "WRITE")
 def stock_receive():
-    """Process single or multi-expiry stock receipt (Bevételezés — v9.6.0)."""
+    """Process single or multi-expiry stock receipt with alternative unit conversion (v10.3.0)."""
     try:
         item_id = request.form.get("item_id", type=int)
         bin_id = request.form.get("bin_id", type=int)
+        unit_id = request.form.get("unit_id", type=int) or None
         unit_cost = request.form.get("unit_cost", "").strip() or None
         note = (request.form.get("note") or request.form.get("notes") or "").strip() or None
 
@@ -524,6 +554,7 @@ def stock_receive():
                 expiration_date=exp_date,
                 unit_cost=unit_cost,
                 note=note,
+                unit_id=unit_id,
             )
             received_rows += 1
 
@@ -542,10 +573,11 @@ def stock_receive():
 @inventory_bp.route("/stock/issue", methods=["POST"])
 @require_permission("inventory", "WRITE")
 def stock_issue():
-    """Process stock issue or scrap (Kivét / Selejtezés)."""
+    """Process stock issue or scrap with optional alternative unit."""
     try:
         batch_id = request.form.get("batch_id", type=int)
         quantity = request.form.get("quantity", "").strip()
+        unit_id = request.form.get("unit_id", type=int) or None
         movement_type = request.form.get("movement_type", "ISSUE").strip().upper()
         note = request.form.get("note", "").strip() or None
 
@@ -558,6 +590,7 @@ def stock_issue():
             quantity=quantity,
             note=note,
             movement_type=movement_type,
+            unit_id=unit_id,
         )
         flash(_("Stock issued / updated successfully."), "success")
     except (InventoryServiceError, ValueError) as exc:
@@ -569,11 +602,12 @@ def stock_issue():
 @inventory_bp.route("/stock/transfer", methods=["POST"])
 @require_permission("inventory", "WRITE")
 def stock_transfer():
-    """Process stock transfer between bins (Áttárolás)."""
+    """Process stock transfer between bins with optional alternative unit."""
     try:
         batch_id = request.form.get("batch_id", type=int)
         target_bin_id = request.form.get("target_bin_id", type=int)
         quantity = request.form.get("quantity", "").strip()
+        unit_id = request.form.get("unit_id", type=int) or None
         note = request.form.get("note", "").strip() or None
 
         if not batch_id or not target_bin_id or not quantity:
@@ -585,6 +619,7 @@ def stock_transfer():
             target_bin_id=target_bin_id,
             quantity=quantity,
             note=note,
+            unit_id=unit_id,
         )
         flash(_("Stock transferred successfully."), "success")
     except (InventoryServiceError, ValueError) as exc:
@@ -592,6 +627,172 @@ def stock_transfer():
 
     return redirect(url_for("inventory.stock_dashboard"))
 
+
+@inventory_bp.route("/stock/open", methods=["POST"])
+@require_permission("inventory", "WRITE")
+def stock_open():
+    """Open part or all of an unopened batch, optionally moving it to another bin and shortening expiry (v10.3.0)."""
+    try:
+        batch_id = request.form.get("batch_id", type=int)
+        quantity = request.form.get("quantity", "").strip()
+        unit_id = request.form.get("unit_id", type=int) or None
+        target_bin_id = request.form.get("target_bin_id", type=int) or None
+        exp_str = request.form.get("new_expiration_date", "").strip()
+        new_exp = date.fromisoformat(exp_str) if exp_str else None
+        note = request.form.get("note", "").strip() or None
+
+        if not batch_id or not quantity:
+            flash(_("Batch and quantity to open are required."), "warning")
+            return redirect(url_for("inventory.stock_dashboard"))
+
+        open_stock(
+            batch_id=batch_id,
+            quantity=quantity,
+            unit_id=unit_id,
+            target_bin_id=target_bin_id,
+            new_expiration_date=new_exp,
+            note=note,
+        )
+        flash(_("Batch marked as opened successfully."), "success")
+    except (InventoryServiceError, ValueError) as exc:
+        flash(_("Could not open stock: %(error)s", error=exc), "danger")
+
+    return redirect(url_for("inventory.stock_dashboard"))
+
+
+# =====================================================================
+# ITEM PACKAGING (MULTI-UNIT & MULTI-BARCODE) + BARCODE LOOKUP (v10.3.0)
+# =====================================================================
+
+
+@inventory_bp.route("/items/<int:item_id>/packaging", methods=["GET"])
+@require_permission("inventory", "READ")
+def item_packaging(item_id: int):
+    """Manage alternative units of measure and multiple barcodes for a catalog item."""
+    item = db.session.get(InventoryItem, item_id)
+    if item is None:
+        abort(404)
+
+    all_units = db.session.scalars(
+        db.select(InventoryUnit).filter_by(is_active=True).order_by(InventoryUnit.code.asc())
+    ).all()
+    item_unit_options = get_item_unit_options(item)
+
+    return render_template(
+        "inventory/item_packaging.html",
+        item=item,
+        all_units=all_units,
+        item_unit_options=item_unit_options,
+    )
+
+
+@inventory_bp.route("/items/<int:item_id>/units/save", methods=["POST"])
+@require_permission("inventory", "WRITE")
+def item_unit_save(item_id: int):
+    """Add or update an alternative unit conversion factor for an item."""
+    try:
+        unit_id = request.form.get("unit_id", type=int)
+        factor = request.form.get("conversion_factor", "").strip()
+        is_def_rec = str(request.form.get("is_default_receive", "")).lower() in ("1", "true", "on", "yes")
+        is_def_disp = str(request.form.get("is_default_display", "")).lower() in ("1", "true", "on", "yes")
+        if not unit_id or not factor:
+            raise InventoryServiceError("Alternative unit and conversion factor are required.")
+        save_item_alt_unit(
+            item_id=item_id,
+            unit_id=unit_id,
+            conversion_factor=factor,
+            is_default_receive=is_def_rec,
+            is_default_display=is_def_disp,
+        )
+        flash(_("Alternative unit saved successfully."), "success")
+    except (InventoryServiceError, ValueError) as exc:
+        flash(_("Could not save alternative unit: %(error)s", error=exc), "danger")
+    return redirect(url_for("inventory.item_packaging", item_id=item_id))
+
+
+@inventory_bp.route("/items/<int:item_id>/units/<int:item_unit_id>/delete", methods=["POST"])
+@require_permission("inventory", "WRITE")
+def item_unit_delete(item_id: int, item_unit_id: int):
+    """Delete an alternative unit mapping from an item."""
+    try:
+        delete_item_alt_unit(item_id=item_id, item_unit_id=item_unit_id)
+        flash(_("Alternative unit removed."), "info")
+    except InventoryServiceError as exc:
+        flash(str(exc), "danger")
+    return redirect(url_for("inventory.item_packaging", item_id=item_id))
+
+
+@inventory_bp.route("/items/<int:item_id>/barcodes/add", methods=["POST"])
+@require_permission("inventory", "WRITE")
+def item_barcode_add(item_id: int):
+    """Attach a new manufacturer barcode (optionally tied to a unit) to an item."""
+    try:
+        barcode = request.form.get("barcode", "").strip()
+        unit_id = request.form.get("unit_id", type=int) or None
+        label = request.form.get("label", "").strip() or None
+        is_primary = str(request.form.get("is_primary", "")).lower() in ("1", "true", "on", "yes")
+        add_item_barcode(
+            item_id=item_id,
+            barcode=barcode,
+            unit_id=unit_id,
+            label=label,
+            is_primary=is_primary,
+        )
+        flash(_("Barcode '%(code)s' added.", code=barcode), "success")
+    except InventoryServiceError as exc:
+        flash(_("Could not add barcode: %(error)s", error=exc), "danger")
+    return redirect(url_for("inventory.item_packaging", item_id=item_id))
+
+
+@inventory_bp.route("/items/<int:item_id>/barcodes/<int:barcode_id>/primary", methods=["POST"])
+@require_permission("inventory", "WRITE")
+def item_barcode_primary(item_id: int, barcode_id: int):
+    """Set a barcode as the item's primary barcode."""
+    try:
+        bc = set_primary_barcode(item_id=item_id, barcode_id=barcode_id)
+        flash(_("Barcode '%(code)s' set as primary.", code=bc.barcode), "success")
+    except InventoryServiceError as exc:
+        flash(str(exc), "danger")
+    return redirect(url_for("inventory.item_packaging", item_id=item_id))
+
+
+@inventory_bp.route("/items/<int:item_id>/barcodes/<int:barcode_id>/delete", methods=["POST"])
+@require_permission("inventory", "WRITE")
+def item_barcode_delete(item_id: int, barcode_id: int):
+    """Remove a barcode from an item."""
+    try:
+        delete_item_barcode(item_id=item_id, barcode_id=barcode_id)
+        flash(_("Barcode removed."), "info")
+    except InventoryServiceError as exc:
+        flash(str(exc), "danger")
+    return redirect(url_for("inventory.item_packaging", item_id=item_id))
+
+
+@inventory_bp.route("/api/barcode-lookup", methods=["GET"])
+@require_permission("inventory", "READ")
+def api_barcode_lookup():
+    """JSON endpoint to resolve a scanned/typed barcode to item_id, unit_id, factor, and unit options."""
+    code = request.args.get("code", "").strip()
+    match = lookup_item_by_barcode(code)
+    if not match:
+        return jsonify({"status": "not_found", "code": code}), 404
+
+    item = match["item"]
+    return jsonify(
+        {
+            "status": "ok",
+            "item_id": item.id,
+            "item_name": item.name,
+            "item_label": f"{item.name} ({item.unit.code})" + (f" — [{item.category.name}]" if item.category else ""),
+            "unit_id": match["unit_id"],
+            "unit_code": match["unit_code"],
+            "factor": match["factor"],
+            "barcode": match["barcode"],
+            "label": match["label"],
+            "default_bin_id": match["default_bin_id"],
+            "units": get_item_unit_options(item),
+        }
+    ), 200
 
 @inventory_bp.route("/stock/adjust", methods=["POST"])
 @require_permission("inventory", "WRITE")
@@ -676,7 +877,7 @@ def transaction_history():
         InventoryTransaction.created_at.desc(),
         InventoryTransaction.id.desc(),
     )
-    if movement_type in {"RECEIPT", "ISSUE", "TRANSFER", "ADJUST", "SCRAP"}:
+    if movement_type in {"RECEIPT", "ISSUE", "TRANSFER", "ADJUST", "SCRAP", "OPEN"}:
         stmt = stmt.filter_by(movement_type=movement_type)
     if item_id:
         stmt = stmt.filter_by(item_id=item_id)
@@ -729,7 +930,7 @@ def quick_receive_stock():
 @inventory_bp.route("/stocktake", methods=["GET"])
 @require_permission("inventory", "READ")
 def stocktake_workspace():
-    """Render the Bin Stocktake workspace grouped by (item_id, expiration_date) pairs (v9.6.0)."""
+    """Render the Bin Stocktake workspace grouped by (item_id, expiration_date, is_opened) triples (v10.3.0)."""
     from flask_login import current_user
 
     bins = db.session.scalars(
@@ -743,6 +944,8 @@ def stocktake_workspace():
         .order_by(InventoryItem.name.asc())
     ).all()
 
+    item_units_map = {str(it.id): get_item_unit_options(it) for it in items}
+
     selected_bin_id = request.args.get("bin_id", type=int) or getattr(current_user, "default_bin_id", None)
     if not selected_bin_id and bins:
         selected_bin_id = bins[0].id
@@ -755,10 +958,10 @@ def stocktake_workspace():
         active_stocktake = db.session.scalar(
             db.select(InventoryStocktake).filter_by(bin_id=selected_bin.id, status="OPEN")
         )
-        book_batches = get_bin_book_batches(selected_bin.id)
+        book_batches = get_bin_book_batch_states(selected_bin.id)
 
         counted_lines_by_key = (
-            {(ln.item_id, ln.expiration_date): ln for ln in active_stocktake.lines}
+            {(ln.item_id, ln.expiration_date, bool(ln.is_opened)): ln for ln in active_stocktake.lines}
             if active_stocktake
             else {}
         )
@@ -767,20 +970,23 @@ def stocktake_workspace():
             key=lambda k: (
                 (db.session.get(InventoryItem, k[0]).name.lower() if db.session.get(InventoryItem, k[0]) else ""),
                 k[1] or date.max,
+                1 if k[2] else 0,
             ),
         )
-        for iid, exp_date in all_keys:
+        for iid, exp_date, opened_flag in all_keys:
             it_obj = db.session.get(InventoryItem, iid)
             if not it_obj:
                 continue
-            b_qty = book_batches.get((iid, exp_date), Decimal("0.00"))
-            ln_obj = counted_lines_by_key.get((iid, exp_date))
+            b_qty = book_batches.get((iid, exp_date, opened_flag), Decimal("0.00"))
+            ln_obj = counted_lines_by_key.get((iid, exp_date, opened_flag))
             c_qty = Decimal(str(ln_obj.counted_quantity)) if ln_obj else Decimal("0.00")
             reconciliation_rows.append(
                 {
                     "item": it_obj,
                     "expiration_date": exp_date,
+                    "is_opened": opened_flag,
                     "book_qty": b_qty,
+                    "book_pack": format_pack_breakdown(it_obj, b_qty),
                     "line": ln_obj,
                     "is_counted": ln_obj is not None,
                     "counted_qty": c_qty,
@@ -798,11 +1004,56 @@ def stocktake_workspace():
         "inventory/stocktake.html",
         bins=bins,
         items=items,
+        item_units_map=item_units_map,
         selected_bin=selected_bin,
         active_stocktake=active_stocktake,
         reconciliation_rows=reconciliation_rows,
         recent_stocktakes=recent_stocktakes,
     )
+
+
+@inventory_bp.route("/stocktake/<int:stocktake_id>/line", methods=["POST"])
+@require_permission("inventory", "WRITE")
+def stocktake_record_line(stocktake_id: int):
+    """Add or update a counted (item, expiration_date, is_opened) triple with optional alt-unit conversion."""
+    st = db.session.get(InventoryStocktake, stocktake_id)
+    if st is None:
+        abort(404)
+
+    try:
+        item_id = request.form.get("item_id", type=int)
+        counted_quantity = request.form.get("counted_quantity", "0").strip()
+        unit_id = request.form.get("unit_id", type=int) or None
+        mode = request.form.get("mode", "set").strip().lower()
+        note = request.form.get("note", "").strip() or None
+        exp_str = request.form.get("expiration_date", "").strip()
+        exp_date = date.fromisoformat(exp_str) if exp_str else None
+        is_opened = str(request.form.get("is_opened", "")).lower() in ("1", "true", "on", "yes")
+
+        if not item_id or counted_quantity == "":
+            raise InventoryServiceError("Item and counted quantity are required.")
+
+        line = record_stocktake_line(
+            stocktake_id=stocktake_id,
+            item_id=item_id,
+            counted_quantity=counted_quantity,
+            mode=mode,
+            note=note,
+            expiration_date=exp_date,
+            is_opened=is_opened,
+            unit_id=unit_id,
+        )
+        exp_txt = f" [exp: {line.expiration_date}]" if line.expiration_date else ""
+        open_txt = f" [{_('Opened')}]" if line.is_opened else ""
+        flash(
+            _("Recorded count for '%(name)s'%(exp)s%(opened)s: %(qty)s %(unit)s.",
+              name=line.item.name, exp=exp_txt, opened=open_txt, qty=line.counted_quantity, unit=line.item.unit.code),
+            "success",
+        )
+    except (InventoryServiceError, ValueError) as exc:
+        flash(_("Could not record stocktake line: %(error)s", error=exc), "danger")
+
+    return redirect(url_for("inventory.stocktake_workspace", bin_id=st.bin_id))
 
 
 @inventory_bp.route("/stocktake/start", methods=["POST"])
@@ -822,42 +1073,6 @@ def stocktake_start():
         flash(_(str(exc)), "danger")
 
     return redirect(url_for("inventory.stocktake_workspace", bin_id=bin_id))
-
-
-@inventory_bp.route("/stocktake/<int:stocktake_id>/line", methods=["POST"])
-@require_permission("inventory", "WRITE")
-def stocktake_record_line(stocktake_id: int):
-    """Add or update a counted (item, expiration_date) pair in the active stocktake worksheet (v9.6.0)."""
-    st = db.session.get(InventoryStocktake, stocktake_id)
-    if st is None:
-        abort(404)
-
-    try:
-        item_id = request.form.get("item_id", type=int)
-        counted_quantity = request.form.get("counted_quantity", "0").strip()
-        mode = request.form.get("mode", "set").strip().lower()
-        note = request.form.get("note", "").strip() or None
-        exp_str = request.form.get("expiration_date", "").strip()
-        exp_date = date.fromisoformat(exp_str) if exp_str else None
-
-        if not item_id or counted_quantity == "":
-            raise InventoryServiceError("Item and counted quantity are required.")
-
-        line = record_stocktake_line(
-            stocktake_id=stocktake_id,
-            item_id=item_id,
-            counted_quantity=counted_quantity,
-            mode=mode,
-            note=note,
-            expiration_date=exp_date,
-        )
-        exp_txt = f" [exp: {line.expiration_date}]" if line.expiration_date else ""
-        flash(_("Recorded count for '%(name)s'%(exp)s: %(qty)s %(unit)s.", name=line.item.name, exp=exp_txt, qty=line.counted_quantity, unit=line.item.unit.code), "success")
-    except (InventoryServiceError, ValueError) as exc:
-        flash(_("Could not complete stocktake: %(error)s", error=exc), "danger")
-
-    return redirect(url_for("inventory.stocktake_workspace", bin_id=st.bin_id))
-
 
 @inventory_bp.route("/stocktake/line/<int:line_id>/delete", methods=["POST"])
 @require_permission("inventory", "WRITE")

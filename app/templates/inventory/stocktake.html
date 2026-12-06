@@ -7,13 +7,13 @@
 {% block content %}
 {% set bin_opts = [] %}
 {% for b in bins %}
-    {% set _ = bin_opts.append({'id': b.id, 'label': b.location.name ~ ' > ' ~ b.name}) %}
+    {% set _noop = bin_opts.append({'id': b.id, 'label': b.location.name ~ ' > ' ~ b.name}) %}
 {% endfor %}
 
 {% set item_opts = [] %}
 {% for it in items %}
     {% set cat_part = (' — [' ~ it.category.name ~ ']') if it.category else '' %}
-    {% set _ = item_opts.append({'id': it.id, 'label': it.name ~ ' (' ~ it.unit.code ~ ')' ~ cat_part}) %}
+    {% set _noop = item_opts.append({'id': it.id, 'label': it.name ~ ' (' ~ it.unit.code ~ ')' ~ cat_part}) %}
 {% endfor %}
 
 <div class="container-fluid py-4 px-3 px-lg-5">
@@ -27,7 +27,7 @@
             </div>
             <div>
                 <h1 class="h4 fw-bold mb-1">{{ _('Bin Stocktake & Reconciliation')|forceescape }}</h1>
-                <p class="small opacity-75 mb-0">{{ _('Count physical items in a storage bin and reconcile book stock with automatic +/- adjustments') }}</p>
+                <p class="small opacity-75 mb-0">{{ _('Count physical items by expiry, opened state, and packaging unit with barcode lookup') }}</p>
             </div>
         </div>
 
@@ -91,6 +91,17 @@
                 </div>
 
                 {% if active_stocktake %}
+                <!-- Barcode Quick Lookup -->
+                <div class="p-2 rounded-3 bg-dark bg-opacity-50 border border-info border-opacity-50 mb-3">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text bg-dark text-info border-secondary"><i class="bi bi-upc-scan"></i></span>
+                        <input type="text" class="form-control bg-dark text-light border-secondary" id="stBarcodeInput" placeholder="{{ _('Scan or type barcode to select item & unit...') }}" autocomplete="off">
+                        <button type="button" class="btn btn-info text-dark fw-bold" onclick="lookupStocktakeBarcode()">{{ _('Lookup') }}</button>
+                    </div>
+                    <div class="small mt-1 d-none" id="stBarcodeFeedback"></div>
+                </div>
+
+                <!-- Record Count Line Form (with Unit + Live Preview + Opened Flag) -->
                 <form method="POST" action="{{ url_for('inventory.stocktake_record_line', stocktake_id=active_stocktake.id) }}" class="row g-2 align-items-end mb-3">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="col-md-4">
@@ -107,25 +118,40 @@
                             required=True
                         ) }}
                     </div>
-                    <div class="col-6 col-md-3">
-                        <label class="form-label small mb-1 opacity-75">{{ _('Expiration Date (Optional)') }}</label>
+                    <div class="col-6 col-md-2">
+                        <label class="form-label small mb-1 opacity-75">{{ _('Expiration') }}</label>
                         <input type="date" class="form-control form-control-sm" name="expiration_date">
                     </div>
                     <div class="col-6 col-md-2">
                         <label class="form-label small mb-1 opacity-75">{{ _('Found Qty') }}</label>
-                        <input type="number" step="0.01" min="0" class="form-control form-control-sm" name="counted_quantity" value="1" required>
+                        <input type="number" step="0.01" min="0" class="form-control form-control-sm" id="stQtyInput" name="counted_quantity" value="1" required oninput="updateStConversionPreview()">
                     </div>
-                    <div class="col-6 col-md-1">
+                    <div class="col-5 col-md-2">
+                        <label class="form-label small mb-1 opacity-75">{{ _('Count Unit') }}</label>
+                        <select class="form-select form-select-sm" id="stUnitSelect" name="unit_id" onchange="updateStConversionPreview()">
+                            <option value="">{{ _('Base Unit') }}</option>
+                        </select>
+                    </div>
+                    <div class="col-3 col-md-1">
                         <label class="form-label small mb-1 opacity-75">{{ _('Mode') }}</label>
                         <select class="form-select form-select-sm px-1" name="mode">
                             <option value="set" selected>=</option>
                             <option value="add">+</option>
                         </select>
                     </div>
-                    <div class="col-6 col-md-2">
-                        <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold w-100">
-                            <i class="bi bi-check-lg me-1"></i> {{ _('Record') }}
+                    <div class="col-4 col-md-1">
+                        <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold w-100" title="{{ _('Record') }}">
+                            <i class="bi bi-check-lg"></i>
                         </button>
+                    </div>
+                    <div class="col-12 d-flex flex-wrap align-items-center justify-content-between gap-2 pt-1">
+                        <div class="form-check form-switch m-0">
+                            <input class="form-check-input" type="checkbox" name="is_opened" value="1" id="stIsOpenedSwitch">
+                            <label class="form-check-label small" for="stIsOpenedSwitch">
+                                <i class="bi bi-box2-open text-info me-1"></i>{{ _('Opened package') }}
+                            </label>
+                        </div>
+                        <span class="small text-info fw-semibold" id="stConversionPreview"></span>
                     </div>
                 </form>
                 {% endif %}
@@ -136,7 +162,7 @@
                         <thead>
                             <tr class="small text-uppercase opacity-75">
                                 <th>{{ _('Item') }}</th>
-                                <th>{{ _('Expiration') }}</th>
+                                <th>{{ _('State / Expiry') }}</th>
                                 <th class="text-end">{{ _('Book Stock') }}</th>
                                 <th class="text-end">{{ _('Counted Qty') }}</th>
                                 <th class="text-end">{{ _('Variance') }} (&Delta;)</th>
@@ -159,16 +185,28 @@
                                     </div>
                                 </td>
                                 <td>
-                                    {% if row.expiration_date %}
-                                    <span class="badge bg-dark border border-warning text-warning">{{ row.expiration_date }}</span>
-                                    {% elif it.track_expiration %}
-                                    <span class="badge bg-warning text-dark">{{ _('None (Tracked)') }}</span>
-                                    {% else %}
-                                    <span class="opacity-50">—</span>
-                                    {% endif %}
+                                    <div class="d-flex flex-column gap-1">
+                                        <div>
+                                            {% if row.is_opened %}
+                                            <span class="badge bg-info text-dark"><i class="bi bi-box2-open-fill me-1"></i>{{ _('Opened') }}</span>
+                                            {% else %}
+                                            <span class="badge bg-dark border border-secondary opacity-75">{{ _('Sealed') }}</span>
+                                            {% endif %}
+                                        </div>
+                                        <div>
+                                            {% if row.expiration_date %}
+                                            <span class="badge bg-dark border border-warning text-warning">{{ row.expiration_date }}</span>
+                                            {% elif it.track_expiration %}
+                                            <span class="badge bg-warning text-dark">{{ _('None (Tracked)') }}</span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
                                 </td>
                                 <td class="text-end">
-                                    <strong>{{ row.book_qty }}</strong> <code>{{ it.unit.code }}</code>
+                                    <div><strong>{{ row.book_qty }}</strong> <code>{{ it.unit.code }}</code></div>
+                                    {% if row.book_pack %}
+                                    <div class="small opacity-75" style="font-size: 0.7rem;">({{ row.book_pack }})</div>
+                                    {% endif %}
                                 </td>
                                 <td class="text-end">
                                     {% if row.is_counted %}
@@ -199,6 +237,7 @@
                                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                             <input type="hidden" name="item_id" value="{{ it.id }}">
                                             <input type="hidden" name="expiration_date" value="{{ row.expiration_date.isoformat() if row.expiration_date else '' }}">
+                                            <input type="hidden" name="is_opened" value="{{ '1' if row.is_opened else '0' }}">
                                             <input type="hidden" name="mode" value="set">
                                             <input type="number" step="0.01" min="0" name="counted_quantity" value="{{ row.counted_qty if row.is_counted else row.book_qty }}" class="form-control form-control-sm text-end px-1" style="width: 72px;">
                                             <button type="submit" class="btn btn-sm btn-outline-success py-0 px-2" title="{{ _('Confirm / Save Count') }}">
@@ -265,6 +304,111 @@
     </div>
     {% endif %}
 </div>
+
+<script>
+const ST_ITEM_UNITS = {{ item_units_map | tojson }};
+const ST_BC_I18N = {
+    found: {{ _('Matched barcode') | tojson }},
+    notFound: {{ _('Barcode not found in catalog.') | tojson }}
+};
+
+function populateStUnits(units, preferredUnitId) {
+    const sel = document.getElementById('stUnitSelect');
+    if (!sel) return;
+    sel.innerHTML = '';
+    if (!units || !units.length) {
+        const o = document.createElement('option');
+        o.value = '';
+        o.textContent = '—';
+        sel.appendChild(o);
+        updateStConversionPreview();
+        return;
+    }
+    const baseCode = units[0].code;
+    units.forEach(function (u) {
+        const o = document.createElement('option');
+        o.value = String(u.unit_id);
+        o.dataset.factor = String(u.factor);
+        o.dataset.baseCode = baseCode;
+        o.textContent = u.is_base ? u.code : (u.code + ' (x' + u.factor_str + ')');
+        if (preferredUnitId && String(u.unit_id) === String(preferredUnitId)) {
+            o.selected = true;
+        } else if (!preferredUnitId && u.is_default_receive) {
+            o.selected = true;
+        }
+        sel.appendChild(o);
+    });
+    updateStConversionPreview();
+}
+
+function updateStConversionPreview() {
+    const sel = document.getElementById('stUnitSelect');
+    const qtyEl = document.getElementById('stQtyInput');
+    const prevEl = document.getElementById('stConversionPreview');
+    if (!sel || !qtyEl || !prevEl) return;
+    const opt = sel.options[sel.selectedIndex];
+    const factor = opt ? parseFloat(opt.dataset.factor || '1') : 1;
+    const baseCode = opt ? (opt.dataset.baseCode || '') : '';
+    const qty = parseFloat(qtyEl.value || '0');
+    if (factor !== 1 && Number.isFinite(qty) && qty >= 0 && baseCode) {
+        const baseTotal = Math.round(qty * factor * 100) / 100;
+        prevEl.textContent = '= ' + baseTotal + ' ' + baseCode;
+    } else {
+        prevEl.textContent = '';
+    }
+}
+
+function lookupStocktakeBarcode() {
+    const inp = document.getElementById('stBarcodeInput');
+    const fb = document.getElementById('stBarcodeFeedback');
+    const code = inp ? inp.value.trim() : '';
+    if (!code) return;
+
+    fetch('/inventory/api/barcode-lookup?code=' + encodeURIComponent(code), {
+        credentials: 'same-origin',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+    .then(function (res) {
+        if (!res.ok || !res.data || res.data.status !== 'ok') {
+            if (fb) {
+                fb.className = 'small mt-1 text-warning';
+                fb.textContent = ST_BC_I18N.notFound;
+            }
+            return;
+        }
+        const d = res.data;
+        ST_ITEM_UNITS[String(d.item_id)] = d.units || [];
+        if (window.setSearchableSelectValue) {
+            setSearchableSelectValue('stocktake_add_item', d.item_id, d.item_label, false);
+        }
+        populateStUnits(d.units, d.unit_id);
+        if (fb) {
+            fb.className = 'small mt-1 text-success';
+            fb.textContent = ST_BC_I18N.found + ': ' + d.item_name + ' [' + d.unit_code + ']';
+        }
+    })
+    .catch(function () {});
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    const hidden = document.getElementById('stocktake_add_item_hidden');
+    if (hidden) {
+        hidden.addEventListener('searchable-select:change', function (e) {
+            populateStUnits(ST_ITEM_UNITS[String(e.detail.value || '')] || [], null);
+        });
+    }
+    const bc = document.getElementById('stBarcodeInput');
+    if (bc) {
+        bc.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                lookupStocktakeBarcode();
+            }
+        });
+    }
+});
+</script>
 
 {{ render_item_image_lightbox_modal() }}
 {{ render_searchable_select_scripts() }}
