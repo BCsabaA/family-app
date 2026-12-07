@@ -83,14 +83,10 @@ TABLE_CATALOG: list[TableSpec] = [
     TableSpec("inv_transactions", "inventory", "Stock Transaction Log", is_master_data=False),
     TableSpec("inv_stocktakes", "inventory", "Bin Stocktake Sessions", is_master_data=False),
     TableSpec("inv_stocktake_lines", "inventory", "Bin Stocktake Lines", is_master_data=False),
-    # --- Shopping & Stores ---
+    # --- Shopping Stores & Aisle Routing ---
     TableSpec("core_stores", "shopping", "Stores", is_master_data=True, natural_keys=(("code",),)),
     TableSpec("core_store_tags", "shopping", "Store Tags (M:N)", is_master_data=True),
     TableSpec("shop_store_categories", "shopping", "Store Aisle Routing", is_master_data=True, natural_keys=(("store_id", "category_id"),)),
-    TableSpec("shop_lists", "shopping", "Shopping Lists", is_master_data=False),
-    TableSpec("shop_list_tags", "shopping", "Shopping List Tags (M:N)", is_master_data=False),
-    TableSpec("shop_list_items", "shopping", "Shopping List Items", is_master_data=False),
-    TableSpec("shop_item_tags", "shopping", "Shopping Item Tags (M:N)", is_master_data=False),
     # --- Family Finance ---
     TableSpec("fin_categories", "finance", "Finance Categories", is_master_data=True, natural_keys=(("name",),)),
     TableSpec("fin_wallets", "finance", "Wallets / Pockets", is_master_data=True),
@@ -101,6 +97,12 @@ TABLE_CATALOG: list[TableSpec] = [
     TableSpec("fin_transaction_tags", "finance", "Transaction Tags (M:N)", is_master_data=False),
     TableSpec("fin_transaction_splits", "finance", "Transaction Splits", is_master_data=False),
     TableSpec("fin_recurring_transactions", "finance", "Recurring Templates", is_master_data=False),
+    # --- Shopping Lists & Online Orders ---
+    TableSpec("shop_lists", "shopping", "Shopping Lists", is_master_data=False),
+    TableSpec("shop_list_tags", "shopping", "Shopping List Tags (M:N)", is_master_data=False),
+    TableSpec("shop_online_orders", "shopping", "Online Orders", is_master_data=False),
+    TableSpec("shop_list_items", "shopping", "Shopping List Items", is_master_data=False),
+    TableSpec("shop_item_tags", "shopping", "Shopping Item Tags (M:N)", is_master_data=False),
     # --- Projects, Notes, Documents, Tasks, Calendar (ordered by cross-module FKs) ---
     TableSpec("task_projects", "tasks", "Projects", is_master_data=True, natural_keys=(("code",), ("name",))),
     TableSpec("task_project_tags", "tasks", "Project Tags (M:N)", is_master_data=True),

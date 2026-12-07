@@ -24,8 +24,8 @@ from app.services.calendar_service import (
 )
 
 
-ALL_LAYERS = ("events", "tasks", "documents", "finance", "inventory", "holidays")
-DEFAULT_LAYERS = {"events", "tasks", "documents", "finance", "holidays"}
+ALL_LAYERS = ("events", "tasks", "documents", "finance", "inventory", "holidays", "orders")
+DEFAULT_LAYERS = {"events", "tasks", "documents", "finance", "holidays", "orders"}
 
 
 def _parse_event_datetimes(start_date_str: str, start_time_str: str, end_date_str: str, end_time_str: str, is_all_day: bool):

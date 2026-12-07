@@ -2,6 +2,7 @@
 from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 from flask_babel import gettext as _
+from datetime import date
 from app.blueprints.desktop.routes import POPULAR_ICONS
 from app.blueprints.shopping import shopping_bp
 from app.decorators import require_permission
@@ -17,31 +18,42 @@ from app.models.shopping import (
     Currency,
     ShoppingList,
     ShoppingListItem,
+    OnlineOrder,
     Store,
 )
 from app.models.tag import GlobalTag
 from app.services.inventory_service import get_low_stock_alerts
 from app.services.shopping_service import (
+    DELIVERY_TYPES,
+    ONLINE_ORDER_STATUSES,
+    PAYMENT_STATUSES,
     ShoppingServiceError,
     add_item_to_shopping_list,
+    attach_items_to_online_order,
     checkout_cart_items,
     create_catalog_item,
+    create_online_order,
     create_shopping_list,
     create_store,
+    delete_online_order,
+    detach_item_from_online_order,
     import_low_stock_to_list,
     query_shopping_list_items,
+    receive_online_order_to_inventory,
+    record_online_order_finance,
     remove_store_category,
+    replace_store_aisles,
+    set_online_order_status,
     set_store_category_order,
     toggle_cart_item,
     update_catalog_item,
+    update_online_order,
     update_shopping_list,
     update_shopping_list_item,
     update_store,
-    replace_store_aisles
 )
-from app.models.finance import Wallet
+from app.models.finance import FinanceCategory, Payee, Wallet
 from app.services.finance_service import sync_stores_to_payees
-from app.models.finance import Payee
 
 
 def _redirect_back(default_endpoint: str = "shopping.lists_workspace", **kwargs):
@@ -435,7 +447,24 @@ def lists_workspace():
         db.select(Wallet).filter_by(is_active=True).order_by(Wallet.name.asc())
     ).all()
     low_stock_count = len(get_low_stock_alerts())
+    payees = db.session.scalars(
+        db.select(Payee).filter_by(is_active=True).order_by(Payee.name.asc())
+    ).all()
+    currencies = db.session.scalars(
+        db.select(Currency).filter_by(is_active=True).order_by(Currency.code.asc())
+    ).all()
+    ordered_count = db.session.scalar(
+        db.select(db.func.count(ShoppingListItem.id)).filter_by(
+            list_id=current_list.id, status="ORDERED"
+        )
+    ) or 0
+    active_orders_count = db.session.scalar(
+        db.select(db.func.count(OnlineOrder.id)).filter(
+            OnlineOrder.status.notin_(("DELIVERED", "CANCELLED"))
+        )
+    ) or 0
 
+    
     return render_template(
         "shopping/lists.html",
         active_lists=active_lists,
@@ -457,6 +486,13 @@ def lists_workspace():
         tags=tags,
         wallets=wallets,
         low_stock_count=low_stock_count,
+        payees=payees,
+        currencies=currencies,
+        ordered_count=ordered_count,
+        active_orders_count=active_orders_count,
+        delivery_types=DELIVERY_TYPES,
+        payment_statuses=PAYMENT_STATUSES,
+        today=date.today().isoformat(),        
     )
 
 
@@ -723,3 +759,293 @@ def quick_add_shopping_item():
 
     next_url = request.form.get("next") or url_for("shopping.lists_workspace", list_id=list_id)
     return redirect(next_url)
+
+# =====================================================================
+# v10.4.0 — ONLINE ORDERS TRACKING WORKSPACE
+# =====================================================================
+
+
+def _parse_opt_date(val: str | None) -> date | None:
+    raw = (val or "").strip()
+    if not raw:
+        return None
+    return date.fromisoformat(raw)
+
+
+@shopping_bp.route("/orders", methods=["GET"])
+@require_permission("shopping", "READ")
+def online_orders():
+    """Render Online Orders tracking dashboard with KPI summary, filters, and putaway/finance modals."""
+    status_filter = request.args.get("status", "active").strip().lower()
+    vendor_payee_id = request.args.get("vendor_payee_id", type=int)
+    carrier_payee_id = request.args.get("carrier_payee_id", type=int)
+    delivery_type = request.args.get("delivery_type", "").strip().upper()
+    q = request.args.get("q", "").strip()
+
+    stmt = db.select(OnlineOrder).order_by(
+        OnlineOrder.pickup_deadline.asc().nullslast(),
+        OnlineOrder.expected_delivery_date.asc().nullslast(),
+        OnlineOrder.order_date.desc(),
+        OnlineOrder.id.desc(),
+    )
+
+    if status_filter == "active":
+        stmt = stmt.filter(OnlineOrder.status.notin_(("DELIVERED", "CANCELLED")))
+    elif status_filter.upper() in ONLINE_ORDER_STATUSES:
+        stmt = stmt.filter(OnlineOrder.status == status_filter.upper())
+
+    if vendor_payee_id:
+        stmt = stmt.filter(OnlineOrder.vendor_payee_id == vendor_payee_id)
+    if carrier_payee_id:
+        stmt = stmt.filter(OnlineOrder.carrier_payee_id == carrier_payee_id)
+    if delivery_type in DELIVERY_TYPES:
+        stmt = stmt.filter(OnlineOrder.delivery_type == delivery_type)
+    if q:
+        like_q = f"%{q}%"
+        stmt = stmt.filter(
+            db.or_(
+                OnlineOrder.order_number.ilike(like_q),
+                OnlineOrder.tracking_number.ilike(like_q),
+                OnlineOrder.pickup_code.ilike(like_q),
+                OnlineOrder.note.ilike(like_q),
+            )
+        )
+
+    orders = db.session.scalars(stmt).all()
+
+    all_orders = db.session.scalars(db.select(OnlineOrder)).all()
+    kpi = {
+        "ordered": sum(1 for o in all_orders if o.status in ("ORDERED", "PACKED")),
+        "shipped": sum(1 for o in all_orders if o.status == "SHIPPED"),
+        "ready": sum(1 for o in all_orders if o.status == "READY_FOR_PICKUP"),
+        "delivered": sum(1 for o in all_orders if o.status == "DELIVERED"),
+    }
+
+    payees = db.session.scalars(
+        db.select(Payee).filter_by(is_active=True).order_by(Payee.name.asc())
+    ).all()
+    carrier_payees = [p for p in payees if p.category_type == "CARRIER"] + [
+        p for p in payees if p.category_type != "CARRIER"
+    ]
+    currencies = db.session.scalars(
+        db.select(Currency).filter_by(is_active=True).order_by(Currency.code.asc())
+    ).all()
+    wallets = db.session.scalars(
+        db.select(Wallet).filter_by(is_active=True).order_by(Wallet.name.asc())
+    ).all()
+    bins = db.session.scalars(
+        db.select(InventoryBin).filter_by(is_active=True).order_by(InventoryBin.location_id.asc(), InventoryBin.name.asc())
+    ).all()
+    fin_categories = db.session.scalars(
+        db.select(FinanceCategory).filter_by(is_active=True, type="EXPENSE").order_by(FinanceCategory.name.asc())
+    ).all()
+    open_list_items = db.session.scalars(
+        db.select(ShoppingListItem)
+        .filter(ShoppingListItem.status.in_(("NEEDED", "IN_CART")))
+        .order_by(ShoppingListItem.list_id.asc(), ShoppingListItem.id.desc())
+    ).all()
+
+    return render_template(
+        "shopping/orders.html",
+        orders=orders,
+        kpi=kpi,
+        payees=payees,
+        carrier_payees=carrier_payees,
+        currencies=currencies,
+        wallets=wallets,
+        bins=bins,
+        fin_categories=fin_categories,
+        open_list_items=open_list_items,
+        order_statuses=ONLINE_ORDER_STATUSES,
+        delivery_types=DELIVERY_TYPES,
+        payment_statuses=PAYMENT_STATUSES,
+        status_filter=status_filter,
+        today=date.today(),
+    )
+
+
+@shopping_bp.route("/orders/create", methods=["POST"])
+@require_permission("shopping", "WRITE")
+def create_online_order_route():
+    """Create a new online order, optionally attaching selected shopping list items."""
+    try:
+        vendor_payee_id = request.form.get("vendor_payee_id", type=int)
+        if not vendor_payee_id:
+            raise ShoppingServiceError("Vendor payee is required.")
+
+        raw_item_ids = request.form.getlist("list_item_ids")
+        list_item_ids = [int(x) for x in raw_item_ids if str(x).strip().isdigit()]
+
+        order = create_online_order(
+            vendor_payee_id=vendor_payee_id,
+            list_item_ids=list_item_ids,
+            carrier_payee_id=request.form.get("carrier_payee_id", type=int) or None,
+            order_number=request.form.get("order_number"),
+            status=request.form.get("status", "ORDERED"),
+            delivery_type=request.form.get("delivery_type", "COURIER"),
+            tracking_number=request.form.get("tracking_number"),
+            tracking_url=request.form.get("tracking_url"),
+            pickup_code=request.form.get("pickup_code"),
+            order_date=_parse_opt_date(request.form.get("order_date")),
+            expected_delivery_date=_parse_opt_date(request.form.get("expected_delivery_date")),
+            pickup_deadline=_parse_opt_date(request.form.get("pickup_deadline")),
+            shipping_cost=request.form.get("shipping_cost", "0") or "0",
+            currency_code=request.form.get("currency_code") or getattr(current_user, "default_currency_code", "HUF") or "HUF",
+            payment_status=request.form.get("payment_status", "PREPAID"),
+            note=request.form.get("note"),
+        )
+        flash(
+            _("Online order created for '%(vendor)s' (%(count)d item(s)).", vendor=order.vendor_payee.name, count=len(order.items)),
+            "success",
+        )
+    except (ShoppingServiceError, ValueError) as exc:
+        flash(_("Could not create online order: %(error)s", error=exc), "danger")
+
+    return _redirect_back("shopping.online_orders")
+
+
+@shopping_bp.route("/orders/<int:order_id>/edit", methods=["POST"])
+@require_permission("shopping", "WRITE")
+def edit_online_order_route(order_id: int):
+    """Update an existing online order's vendor, carrier, tracking info, dates, costs, and status."""
+    if db.session.get(OnlineOrder, order_id) is None:
+        abort(404)
+
+    try:
+        carrier_id = request.form.get("carrier_payee_id", type=int)
+        update_online_order(
+            order_id=order_id,
+            vendor_payee_id=request.form.get("vendor_payee_id", type=int),
+            carrier_payee_id=carrier_id,
+            clear_carrier=(carrier_id is None),
+            order_number=request.form.get("order_number", ""),
+            status=request.form.get("status"),
+            delivery_type=request.form.get("delivery_type"),
+            tracking_number=request.form.get("tracking_number", ""),
+            tracking_url=request.form.get("tracking_url", ""),
+            pickup_code=request.form.get("pickup_code", ""),
+            order_date=_parse_opt_date(request.form.get("order_date")),
+            expected_delivery_date=_parse_opt_date(request.form.get("expected_delivery_date")),
+            pickup_deadline=_parse_opt_date(request.form.get("pickup_deadline")),
+            shipping_cost=request.form.get("shipping_cost", "0") or "0",
+            currency_code=request.form.get("currency_code"),
+            payment_status=request.form.get("payment_status"),
+            note=request.form.get("note", ""),
+        )
+        flash(_("Online order #%(id)s updated.", id=order_id), "success")
+    except (ShoppingServiceError, ValueError) as exc:
+        flash(_("Could not update online order: %(error)s", error=exc), "danger")
+
+    return _redirect_back("shopping.online_orders")
+
+
+@shopping_bp.route("/orders/<int:order_id>/status", methods=["POST"])
+@require_permission("shopping", "WRITE")
+def quick_status_online_order_route(order_id: int):
+    """Quickly advance or change an online order's status."""
+    try:
+        new_status = request.form.get("status", "").strip().upper()
+        order = set_online_order_status(order_id, new_status)
+        flash(_("Order #%(id)s status changed to %(status)s.", id=order.id, status=_(order.status)), "success")
+    except ShoppingServiceError as exc:
+        flash(str(exc), "danger")
+    return _redirect_back("shopping.online_orders")
+
+
+@shopping_bp.route("/orders/<int:order_id>/attach", methods=["POST"])
+@require_permission("shopping", "WRITE")
+def attach_order_items_route(order_id: int):
+    """Attach additional open shopping list items to an online order."""
+    try:
+        item_ids = [int(x) for x in request.form.getlist("list_item_ids") if str(x).strip().isdigit()]
+        count = attach_items_to_online_order(order_id, item_ids)
+        flash(_("Attached %(count)d item(s) to order #%(id)s.", count=count, id=order_id), "success")
+    except ShoppingServiceError as exc:
+        flash(str(exc), "danger")
+    return _redirect_back("shopping.online_orders")
+
+
+@shopping_bp.route("/orders/items/<int:list_item_id>/detach", methods=["POST"])
+@require_permission("shopping", "WRITE")
+def detach_order_item_route(list_item_id: int):
+    """Detach an item from its online order and return it to NEEDED on its shopping list."""
+    try:
+        line = detach_item_from_online_order(list_item_id)
+        flash(_("Returned '%(name)s' to shopping list.", name=line.item.name), "info")
+    except ShoppingServiceError as exc:
+        flash(str(exc), "danger")
+    return _redirect_back("shopping.online_orders")
+
+
+@shopping_bp.route("/orders/<int:order_id>/receive", methods=["POST"])
+@require_permission("shopping", "WRITE")
+def receive_online_order_route(order_id: int):
+    """Mark order delivered, receive stocked items into Inventory, and optionally log Finance expense."""
+    try:
+        fallback_bin_id = request.form.get("fallback_bin_id", type=int) or None
+        wallet_id = request.form.get("wallet_id", type=int) or None
+        paid_amount = request.form.get("paid_amount", "").strip() or None
+        wallet_amount = request.form.get("wallet_amount", "").strip() or None
+        shipping_category_id = request.form.get("shipping_category_id", type=int) or None
+
+        summary = receive_online_order_to_inventory(order_id=order_id, fallback_bin_id=fallback_bin_id)
+        fin_msg = ""
+        if wallet_id:
+            order = db.session.get(OnlineOrder, order_id)
+            if order and not order.linked_transaction_id:
+                record_online_order_finance(
+                    order_id=order_id,
+                    wallet_id=wallet_id,
+                    paid_amount=paid_amount,
+                    wallet_amount=wallet_amount,
+                    shipping_category_id=shipping_category_id,
+                )
+                fin_msg = str(_(" + Finance expense recorded!"))
+
+        flash(
+            _(
+                "Order delivered: %(stocked)d stocked item(s) received into Inventory, %(non_stocked)d non-stocked completed%(fin_msg)s",
+                stocked=summary["stocked_to_inventory"],
+                non_stocked=summary["completed_non_stocked"],
+                fin_msg=fin_msg,
+            ),
+            "success",
+        )
+    except (ShoppingServiceError, ValueError) as exc:
+        flash(_("Could not receive online order: %(error)s", error=exc), "danger")
+
+    return _redirect_back("shopping.online_orders")
+
+
+@shopping_bp.route("/orders/<int:order_id>/finance", methods=["POST"])
+@require_permission("shopping", "WRITE")
+def record_online_order_finance_route(order_id: int):
+    """Record a Finance expense (with category splits + shipping split) for an online order."""
+    try:
+        wallet_id = request.form.get("wallet_id", type=int)
+        if not wallet_id:
+            raise ShoppingServiceError("Please select a payment wallet.")
+        record_online_order_finance(
+            order_id=order_id,
+            wallet_id=wallet_id,
+            paid_amount=request.form.get("paid_amount", "").strip() or None,
+            wallet_amount=request.form.get("wallet_amount", "").strip() or None,
+            shipping_category_id=request.form.get("shipping_category_id", type=int) or None,
+        )
+        flash(_("Finance expense recorded for online order #%(id)s.", id=order_id), "success")
+    except (ShoppingServiceError, ValueError) as exc:
+        flash(_("Could not record finance expense: %(error)s", error=exc), "danger")
+
+    return _redirect_back("shopping.online_orders")
+
+
+@shopping_bp.route("/orders/<int:order_id>/delete", methods=["POST"])
+@require_permission("shopping", "WRITE")
+def delete_online_order_route(order_id: int):
+    """Delete an online order and release any non-purchased items back to NEEDED."""
+    try:
+        delete_online_order(order_id)
+        flash(_("Online order deleted."), "info")
+    except ShoppingServiceError as exc:
+        flash(str(exc), "danger")
+    return _redirect_back("shopping.online_orders")

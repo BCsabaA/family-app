@@ -419,4 +419,63 @@ def get_unified_calendar_entries(
                     },
                 )
 
+    # 7. ONLINE ORDERS (EXPECTED DELIVERY & PICKUP DEADLINES — v10.4.0)
+    if "orders" in layers and not category_id and not member_id and not project_id and not tag_id:
+        from app.models.shopping import OnlineOrder
+
+        active_orders = db.session.scalars(
+            db.select(OnlineOrder).filter(
+                OnlineOrder.status.notin_(("DELIVERED", "CANCELLED")),
+                db.or_(
+                    db.and_(
+                        OnlineOrder.expected_delivery_date.is_not(None),
+                        OnlineOrder.expected_delivery_date >= range_start,
+                        OnlineOrder.expected_delivery_date <= range_end,
+                    ),
+                    db.and_(
+                        OnlineOrder.pickup_deadline.is_not(None),
+                        OnlineOrder.pickup_deadline >= range_start,
+                        OnlineOrder.pickup_deadline <= range_end,
+                    ),
+                ),
+            )
+        ).all()
+        for order in active_orders:
+            vendor = order.vendor_payee.name if order.vendor_payee else "Online"
+            ref = f" #{order.order_number}" if order.order_number else ""
+            if q_low and q_low not in vendor.lower() and q_low not in (order.order_number or "").lower():
+                continue
+            if order.expected_delivery_date and range_start <= order.expected_delivery_date <= range_end:
+                _add(
+                    order.expected_delivery_date,
+                    {
+                        "layer": "orders",
+                        "id": f"order-deliv-{order.id}",
+                        "title": str(_("Delivery: %(vendor)s%(ref)s", vendor=vendor, ref=ref)),
+                        "time_label": str(_(order.delivery_type)),
+                        "color": "#0dcaf0",
+                        "icon": "bi-truck",
+                        "subtitle": order.carrier_payee.name if order.carrier_payee else str(_("Online Order")),
+                        "url": url_for("shopping.online_orders"),
+                        "event_obj": None,
+                    },
+                )
+            if order.pickup_deadline and range_start <= order.pickup_deadline <= range_end:
+                code_part = f" [{order.pickup_code}]" if order.pickup_code else ""
+                _add(
+                    order.pickup_deadline,
+                    {
+                        "layer": "orders",
+                        "id": f"order-pickup-{order.id}",
+                        "title": str(_("Pickup deadline: %(vendor)s%(code)s", vendor=vendor, code=code_part)),
+                        "time_label": str(_("Pickup")),
+                        "color": "#e83e8c",
+                        "icon": "bi-box2-heart-fill",
+                        "subtitle": order.carrier_payee.name if order.carrier_payee else str(_("Online Order")),
+                        "url": url_for("shopping.online_orders"),
+                        "event_obj": None,
+                    },
+                )
+
+
     return by_day

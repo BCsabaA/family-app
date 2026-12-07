@@ -6,6 +6,12 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [10.4.0] - 2026-12-06
+### Added
+- **Online Orders & Package Tracking (`shop_online_orders`):** Added dedicated `/shopping/orders` dashboard (linked in the Shopping taskbar submenu and Shopping Lists header) with multi-item bundling directly from Shopping Lists (`ORDERED` item status), vendor & carrier (`CARRIER` Payee type) linking, order/tracking numbers, clickable tracking URLs, parcel locker pickup PIN codes, delivery/payment types (`COURIER`, `PARCEL_LOCKER`, `PICKUP_POINT`, `STORE_PICKUP`, `POST`, `PREPAID`, `COD`), and 1-click status progression.
+- **1-Click Putaway & Finance Integration:** Delivering an online order receives stocked items into Inventory bins and optionally logs a categorized Finance expense including a dedicated shipping-cost split line.
+- **Calendar, Inbox & Backup Integration:** Added expected deliveries and pickup deadlines to Family Calendar (`orders` layer) and Evening Review / Inbox urgent package alerts; added `shop_online_orders` to `backup_service.py` in topological dependency order and added `online_order_id` schema upgrade in `app/cli.py`.
+
 ## [10.3.0] - 2026-12-05
 ### Added
 - **Multi-Unit of Measure (UoM) Conversions (`inv_item_units`):** Catalog items now support alternative packaging units with conversion multipliers to their base unit (e.g. `1 pack = 6 pcs`), default receive/count unit selection, and automatic packaging breakdowns on Stock and Stocktake views.

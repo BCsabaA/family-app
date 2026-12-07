@@ -32,6 +32,7 @@ from app.models.permission import ACCESS_NONE, ACCESS_READ, ACCESS_WRITE, Permis
 from app.models.shopping import (
     Country,
     Currency,
+    OnlineOrder,
     ShoppingList,
     ShoppingListItem,
     Store,
@@ -71,6 +72,7 @@ __all__ = [
     "Country",
     "Store",
     "StoreCategory",
+    "OnlineOrder",
     "ShoppingList",
     "ShoppingListItem",
     "FinanceCategory",
