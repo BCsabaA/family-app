@@ -6095,3 +6095,352 @@ msgstr "Cikk alternatív egységek"
 
 msgid "Item Barcodes"
 msgstr "Cikk vonalkódok"
+
+# --- v10.4.0: Shopping Online Orders & Carrier Tracking ---
+msgid "CARRIER"
+msgstr "Szállító / Futár"
+
+msgid "Online Orders"
+msgstr "Online rendelések"
+
+msgid "Online Orders & Package Tracking"
+msgstr "Online rendelések és csomagkövetés"
+
+msgid "Track webshop orders, carriers, parcel locker codes, inventory putaway, and shipping costs"
+msgstr "Webshopos rendelések, szállítók, csomagautomata kódok, készletbe vételezés és szállítási költségek követése"
+
+msgid "New Online Order"
+msgstr "Új online rendelés"
+
+msgid "Create Online Order"
+msgstr "Online rendelés létrehozása"
+
+msgid "Edit Online Order"
+msgstr "Online rendelés szerkesztése"
+
+msgid "Ordered / Packed"
+msgstr "Megrendelve / Csomagolva"
+
+msgid "In Transit / Shipped"
+msgstr "Úton / Feladva"
+
+msgid "Ready for Pickup"
+msgstr "Átvehető"
+
+msgid "Delivered"
+msgstr "Átvéve"
+
+msgid "ORDERED"
+msgstr "Megrendelve"
+
+msgid "PACKED"
+msgstr "Összekészítve"
+
+msgid "SHIPPED"
+msgstr "Úton / Feladva"
+
+msgid "READY_FOR_PICKUP"
+msgstr "Átvehető"
+
+msgid "DELIVERED"
+msgstr "Átvéve"
+
+msgid "COURIER"
+msgstr "Futárszolgálat"
+
+msgid "PARCEL_LOCKER"
+msgstr "Csomagautomata"
+
+msgid "PICKUP_POINT"
+msgstr "Csomagpont"
+
+msgid "STORE_PICKUP"
+msgstr "Bolti átvétel"
+
+msgid "POST"
+msgstr "Posta"
+
+msgid "PREPAID"
+msgstr "Előre fizetett"
+
+msgid "COD"
+msgstr "Utánvét"
+
+msgid "Order # / Tracking / Code"
+msgstr "Rendelésszám / Csomagszám / Kód"
+
+msgid "Search order or tracking..."
+msgstr "Rendelés vagy csomagszám keresése..."
+
+msgid "Active Orders"
+msgstr "Aktív rendelések"
+
+msgid "All Orders"
+msgstr "Összes rendelés"
+
+msgid "Vendor / Webshop"
+msgstr "Webshop / Eladó"
+
+msgid "All Vendors"
+msgstr "Összes eladó"
+
+msgid "Carrier"
+msgstr "Szállító"
+
+msgid "All Carriers"
+msgstr "Összes szállító"
+
+msgid "Ordered"
+msgstr "Rendelve"
+
+msgid "ETA"
+msgstr "Várható érkezés"
+
+msgid "Pickup by"
+msgstr "Átvételi határidő"
+
+msgid "Edit Order"
+msgstr "Rendelés szerkesztése"
+
+msgid "Delete Order"
+msgstr "Rendelés törlése"
+
+msgid "Delete this online order? Unreceived items will return to their shopping lists."
+msgstr "Törlöd ezt az online rendelést? A még át nem vett tételek visszakerülnek a bevásárlólistákra."
+
+msgid "Delivery Type"
+msgstr "Szállítás típusa"
+
+msgid "Tracking #"
+msgstr "Csomagszám"
+
+msgid "Track"
+msgstr "Követés"
+
+msgid "Pickup Code"
+msgstr "Nyitókód"
+
+msgid "Shipping"
+msgstr "Szállítás"
+
+msgid "Ordered Items"
+msgstr "Megrendelt tételek"
+
+msgid "Attach Items"
+msgstr "Tételek csatolása"
+
+msgid "Received"
+msgstr "Bevételezve"
+
+msgid "Return item to shopping list"
+msgstr "Tétel visszatétele a bevásárlólistára"
+
+msgid "No shopping list items linked (standalone package)."
+msgstr "Nincs csatolt bevásárlólista tétel (önálló csomag)."
+
+#, python-format
+msgid "Mark as %(status)s"
+msgstr "Állapot: %(status)s"
+
+msgid "Deliver & Receive"
+msgstr "Átvétel és bevételezés"
+
+msgid "Log Expense"
+msgstr "Kiadás rögzítése"
+
+#, python-format
+msgid "Txn #%(id)s"
+msgstr "Tranzakció #%(id)s"
+
+msgid "No online orders match the current filter. Select items on a Shopping List or click \"New Online Order\"."
+msgstr "Nincs a szűrőnek megfelelő online rendelés. Jelölj ki tételeket egy bevásárlólistán, vagy kattints az „Új online rendelés” gombra."
+
+msgid "Vendor / Webshop (Payee)"
+msgstr "Eladó / Webshop (Partner)"
+
+msgid "Search webshop or + add payee..."
+msgstr "Webshop keresése vagy + új partner..."
+
+msgid "Carrier / Courier (Payee)"
+msgstr "Szállító / Futár (Partner)"
+
+msgid "Search carrier (e.g. Foxpost, GLS) or + add..."
+msgstr "Szállító keresése (pl. Foxpost, GLS) vagy + új..."
+
+msgid "Order Number"
+msgstr "Megrendelésszám"
+
+msgid "Payment"
+msgstr "Fizetés"
+
+msgid "Tracking Number"
+msgstr "Csomagszám"
+
+msgid "Tracking URL"
+msgstr "Nyomkövetési link"
+
+msgid "Pickup Code / PIN"
+msgstr "Átvételi kód / PIN"
+
+msgid "Order Date"
+msgstr "Rendelés dátuma"
+
+msgid "Expected Delivery"
+msgstr "Várható érkezés"
+
+msgid "Pickup Deadline"
+msgstr "Átvételi határidő"
+
+msgid "Shipping Cost"
+msgstr "Szállítási díj"
+
+msgid "Attach Items from Shopping Lists (Optional)"
+msgstr "Tételek csatolása bevásárlólistákról (Opcionális)"
+
+msgid "Search webshop..."
+msgstr "Webshop keresése..."
+
+msgid "Search carrier..."
+msgstr "Szállító keresése..."
+
+msgid "Attach Items to Order"
+msgstr "Tételek csatolása a rendeléshez"
+
+msgid "Attach Selected"
+msgstr "Kijelöltek csatolása"
+
+msgid "Deliver & Receive Order"
+msgstr "Rendelés átvétele és bevételezése"
+
+msgid "Fallback bin for stocked items without a default bin:"
+msgstr "Tartalék tárhely az alapértelmezett polc nélküli készletezett cikkekhez:"
+
+msgid "Use item default bin or select fallback..."
+msgstr "Cikk alapértelmezett polca vagy tartalék választása..."
+
+msgid "2. Record Finance Expense (Optional)"
+msgstr "2. Pénzügyi kiadás rögzítése (Opcionális)"
+
+msgid "Leave empty to skip or select wallet..."
+msgstr "Hagyd üresen kihagyáshoz, vagy válassz tárcát..."
+
+msgid "Paid Total"
+msgstr "Fizetett végösszeg"
+
+msgid "Shipping Category"
+msgstr "Szállítási díj kategóriája"
+
+msgid "Confirm Delivery & Putaway"
+msgstr "Átvétel és bevételezés mentése"
+
+msgid "Log Order Finance Expense"
+msgstr "Rendelés kiadásának rögzítése"
+
+msgid "Select payment wallet..."
+msgstr "Fizetési tárca kiválasztása..."
+
+msgid "Wallet Deducted (if FX)"
+msgstr "Tárcából levont (devizánál)"
+
+msgid "Shipping Cost Category"
+msgstr "Szállítási díj kategóriája"
+
+msgid "Default Expense Category"
+msgstr "Alapértelmezett kiadási kategória"
+
+msgid "Record Expense"
+msgstr "Kiadás rögzítése"
+
+msgid "Order Selected Online"
+msgstr "Kijelöltek online rendelése"
+
+msgid "Ordered Online"
+msgstr "Online megrendelve"
+
+msgid "Select for online order"
+msgstr "Kijelölés online rendeléshez"
+
+msgid "Order Selected Items Online"
+msgstr "Kijelölt tételek online megrendelése"
+
+msgid "Search carrier (e.g. Foxpost, GLS)..."
+msgstr "Szállító keresése (pl. Foxpost, GLS)..."
+
+msgid "Packages"
+msgstr "Csomagok"
+
+msgid "Packages Ready for Pickup / Urgent"
+msgstr "Átvehető / Sürgős csomagok"
+
+msgid "Online orders ready at parcel lockers/pickup points or approaching pickup deadline"
+msgstr "Csomagautomatában/átvevőponton várakozó vagy közeli átvételi határidejű online rendelések"
+
+msgid "Open Online Orders"
+msgstr "Online rendelések megnyitása"
+
+msgid "Deadline"
+msgstr "Határidő"
+
+msgid "Manage / Receive"
+msgstr "Kezelés / Átvétel"
+
+#, python-format
+msgid "Delivery: %(vendor)s%(ref)s"
+msgstr "Érkezés: %(vendor)s%(ref)s"
+
+#, python-format
+msgid "Pickup deadline: %(vendor)s%(code)s"
+msgstr "Átvételi határidő: %(vendor)s%(code)s"
+
+msgid "Pickup"
+msgstr "Átvétel"
+
+msgid "Online Order"
+msgstr "Online rendelés"
+
+#, python-format
+msgid "Online order created for '%(vendor)s' (%(count)d item(s))."
+msgstr "Online rendelés létrehozva: '%(vendor)s' (%(count)d tétel)."
+
+#, python-format
+msgid "Could not create online order: %(error)s"
+msgstr "Az online rendelés létrehozása sikertelen: %(error)s"
+
+#, python-format
+msgid "Online order #%(id)s updated."
+msgstr "A(z) #%(id)s online rendelés frissítve."
+
+#, python-format
+msgid "Could not update online order: %(error)s"
+msgstr "Az online rendelés frissítése sikertelen: %(error)s"
+
+#, python-format
+msgid "Order #%(id)s status changed to %(status)s."
+msgstr "A(z) #%(id)s rendelés állapota: %(status)s."
+
+#, python-format
+msgid "Attached %(count)d item(s) to order #%(id)s."
+msgstr "%(count)d tétel csatolva a(z) #%(id)s rendeléshez."
+
+#, python-format
+msgid "Returned '%(name)s' to shopping list."
+msgstr "'%(name)s' visszakerült a bevásárlólistára."
+
+#, python-format
+msgid "Order delivered: %(stocked)d stocked item(s) received into Inventory, %(non_stocked)d non-stocked completed%(fin_msg)s"
+msgstr "Rendelés átvéve: %(stocked)d készletezett cikk bevételezve, %(non_stocked)d nem készletezett lezárva%(fin_msg)s"
+
+#, python-format
+msgid "Could not receive online order: %(error)s"
+msgstr "A rendelés átvétele sikertelen: %(error)s"
+
+#, python-format
+msgid "Finance expense recorded for online order #%(id)s."
+msgstr "Pénzügyi kiadás rögzítve a(z) #%(id)s online rendeléshez."
+
+#, python-format
+msgid "Could not record finance expense: %(error)s"
+msgstr "A pénzügyi kiadás rögzítése sikertelen: %(error)s"
+
+msgid "Online order deleted."
+msgstr "Online rendelés törölve."

@@ -56,6 +56,13 @@
                 </ul>
             </div>
 
+             <a href="{{ url_for('shopping.online_orders') }}" class="btn btn-sm btn-outline-info px-3 py-2">
+                 <i class="bi bi-truck me-1"></i> {{ _('Online Orders') }} ({{ active_orders_count or 0 }})
+             </a>
+             <button type="button" class="btn btn-sm btn-outline-primary px-3 py-2 d-none" id="orderSelectedOnlineBtn" data-bs-toggle="modal" data-bs-target="#orderSelectedModal">
+                 <i class="bi bi-bag-plus-fill me-1"></i> {{ _('Order Selected Online') }} (<span id="orderSelectedCount">0</span>)
+             </button>
+            
             <!-- 1-Click Low-Stock Import -->
             <form method="POST" action="{{ url_for('shopping.import_low_stock_route', list_id=current_list.id) }}" class="m-0">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -74,6 +81,9 @@
                 <i class="bi bi-bag-check-fill me-1"></i> {{ _('Checkout Cart') }} ({{ in_cart_count }})
             </button>
             {% endif %}
+
+            {% if ordered_count %} &middot; {{ _('Ordered Online') }}: <strong class="text-info">{{ ordered_count }}</strong>{% endif %}
+            
         </div>
     </div>
 
@@ -159,6 +169,21 @@
                                 </button>
                             </form>
                         </td>
+                         <td>
+                             <div class="d-flex align-items-center gap-1">
+                                 {% if ln.status == 'NEEDED' %}
+                                 <input class="form-check-input m-0 order-select-cb" type="checkbox" value="{{ ln.id }}" data-item-label="{{ ln.item.name }} ({{ ln.planned_quantity }} {{ ln.item.unit.code }})" onchange="updateOrderSelectedToolbar()" title="{{ _('Select for online order') }}">
+                                 {% endif %}
+                                 <form method="POST" action="{{ url_for('shopping.toggle_list_item_route', list_item_id=ln.id) }}" class="m-0">
+                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                     <input type="hidden" name="next" value="{{ request.full_path }}">
+                                     <button type="submit" class="btn btn-sm {% if ln.status == 'IN_CART' %}btn-success{% else %}btn-outline-light{% endif %} px-2 py-1" title="{{ _('Toggle In Cart') }}">
+                                         <i class="bi {% if ln.status == 'IN_CART' %}bi-cart-check-fill{% else %}bi-cart-plus{% endif %}"></i>
+                                     </button>
+                                 </form>
+                             </div>
+                         </td>
+                        
                         <td>
                             {% if row.aisle_order is not none %}
                             <span class="badge bg-primary rounded-pill me-1" title="{{ _('Store Aisle Order') }}">#{{ row.aisle_order }}</span>
@@ -252,23 +277,124 @@
 {% for item in catalog_items %}
     {% set cat_part = (' — [' ~ item.category.name ~ ']') if item.category else '' %}
     {% set mode_icon = ' 📦' if item.is_stocked else ' 🛒' %}
-    {% set _ = modal_item_opts.append({'id': item.id, 'label': item.name ~ ' (' ~ item.unit.code ~ ')' ~ cat_part ~ mode_icon}) %}
+    {% set _noop = modal_item_opts.append({'id': item.id, 'label': item.name ~ ' (' ~ item.unit.code ~ ')' ~ cat_part ~ mode_icon}) %}
 {% endfor %}
 
 {% set modal_store_opts = [] %}
 {% for st in stores %}
-    {% set _ = modal_store_opts.append({'id': st.id, 'label': st.name ~ ' (' ~ st.currency_code ~ ')'}) %}
+    {% set _noop = modal_store_opts.append({'id': st.id, 'label': st.name ~ ' (' ~ st.currency_code ~ ')'}) %}
 {% endfor %}
 
 {% set modal_bin_opts = [] %}
 {% for b in bins %}
-    {% set _ = modal_bin_opts.append({'id': b.id, 'label': b.location.name ~ ' > ' ~ b.name}) %}
+    {% set _noop = modal_bin_opts.append({'id': b.id, 'label': b.location.name ~ ' > ' ~ b.name}) %}
 {% endfor %}
 
 {% set modal_wallet_opts = [] %}
 {% for w in wallets %}
-    {% set _ = modal_wallet_opts.append({'id': w.id, 'label': w.name ~ ' (' ~ w.currency_code ~ ')'}) %}
+    {% set _noop = modal_wallet_opts.append({'id': w.id, 'label': w.name ~ ' (' ~ w.currency_code ~ ')'}) %}
 {% endfor %}
+
+{% set modal_payee_opts = [] %}
+{% for p in payees %}
+    {% set _noop = modal_payee_opts.append({'id': p.id, 'label': p.name}) %}
+{% endfor %}
+
+<!-- Create Online Order from Selected Shopping List Items Modal (v10.4.0) -->
+<div class="modal fade" id="orderSelectedModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content glass-panel border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title"><i class="bi bi-truck text-info me-2"></i>{{ _('Order Selected Items Online') }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{{ url_for('shopping.create_online_order_route') }}">
+                <div class="modal-body" style="overflow: visible;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="next" value="{{ url_for('shopping.online_orders') }}">
+                    <div id="orderSelectedHiddenInputs"></div>
+                    <div class="alert alert-info py-2 px-3 small mb-3" id="orderSelectedPreviewList"></div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">{{ _('Vendor / Webshop (Payee)') }} *</label>
+                            {{ render_searchable_select(
+                                'list_online_vendor',
+                                'vendor_payee_id',
+                                modal_payee_opts,
+                                selected_id=None,
+                                selected_label='',
+                                placeholder=_('Search webshop or + add payee...'),
+                                entity_type='payee',
+                                allow_empty=False,
+                                required=True
+                            ) }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small">{{ _('Carrier / Courier (Payee)') }}</label>
+                            {{ render_searchable_select(
+                                'list_online_carrier',
+                                'carrier_payee_id',
+                                modal_payee_opts,
+                                selected_id=None,
+                                selected_label='',
+                                placeholder=_('Search carrier (e.g. Foxpost, GLS)...'),
+                                entity_type='payee',
+                                allow_empty=True
+                            ) }}
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label small">{{ _('Order Number') }}</label>
+                            <input type="text" class="form-control form-control-sm" name="order_number" maxlength="80">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small">{{ _('Delivery Type') }}</label>
+                            <select class="form-select form-select-sm" name="delivery_type">
+                                {% for dt in delivery_types %}
+                                <option value="{{ dt }}">{{ _(dt) }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small">{{ _('Payment') }}</label>
+                            <select class="form-select form-select-sm" name="payment_status">
+                                {% for ps in payment_statuses %}
+                                <option value="{{ ps }}">{{ _(ps) }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-md-4">
+                            <label class="form-label small">{{ _('Tracking Number') }}</label>
+                            <input type="text" class="form-control form-control-sm" name="tracking_number" maxlength="120">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small">{{ _('Expected Delivery') }}</label>
+                            <input type="date" class="form-control form-control-sm" name="expected_delivery_date">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small">{{ _('Shipping Cost') }}</label>
+                            <div class="input-group input-group-sm">
+                                <input type="number" step="0.01" min="0" class="form-control" name="shipping_cost" value="0">
+                                <select class="form-select" name="currency_code" style="max-width: 78px;">
+                                    {% for cur in currencies %}
+                                    <option value="{{ cur.code }}" {% if cur.code == (current_user.default_currency_code or 'HUF') %}selected{% endif %}>{{ cur.code }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
+                    <button type="submit" class="btn btn-sm btn-info text-dark fw-bold">{{ _('Create Online Order') }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 
 <!-- Add Item to Shopping List Modal -->
 <div class="modal fade" id="addListItemModal" tabindex="-1" aria-hidden="true">
@@ -593,5 +719,30 @@
 </div>
 
 {{ render_item_image_lightbox_modal() }}
+<script>
+function updateOrderSelectedToolbar() {
+    const checked = Array.from(document.querySelectorAll('.order-select-cb:checked'));
+    const btn = document.getElementById('orderSelectedOnlineBtn');
+    const cnt = document.getElementById('orderSelectedCount');
+    const hiddenWrap = document.getElementById('orderSelectedHiddenInputs');
+    const preview = document.getElementById('orderSelectedPreviewList');
+    if (!btn || !cnt || !hiddenWrap || !preview) return;
+
+    cnt.textContent = String(checked.length);
+    btn.classList.toggle('d-none', checked.length === 0);
+    hiddenWrap.innerHTML = '';
+    const labels = [];
+    checked.forEach(function (cb) {
+        const inp = document.createElement('input');
+        inp.type = 'hidden';
+        inp.name = 'list_item_ids';
+        inp.value = cb.value;
+        hiddenWrap.appendChild(inp);
+        labels.push(cb.getAttribute('data-item-label') || cb.value);
+    });
+    preview.textContent = labels.join(' • ');
+}
+</script>
+
 {{ render_searchable_select_scripts() }}
 {% endblock %}

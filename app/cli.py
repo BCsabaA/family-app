@@ -223,6 +223,13 @@ def ensure_schema_upgrades() -> None:
 
             db.session.commit()
 
+        if "shop_list_items" in tables:
+            sli_cols = {col["name"] for col in inspector.get_columns("shop_list_items")}
+            if "online_order_id" not in sli_cols:
+                db.session.execute(
+                    text("ALTER TABLE shop_list_items ADD COLUMN online_order_id INTEGER")
+                )
+            db.session.commit()
 
 
         # v7.1.0 Master Data Audit & Lifecycle columns

@@ -11,7 +11,7 @@ from app.models.bookmark import UserBookmark
 from app.models.finance import FinanceCategory, Payee, Transaction, TransactionSplit, Wallet
 from app.models.note import Note
 from app.models.permission import ACCESS_NONE, ACCESS_READ, ACCESS_WRITE, Permission
-from app.models.shopping import ShoppingList
+from app.models.shopping import ShoppingList, OnlineOrder
 from app.models.tag import GlobalTag
 from app.models.task import TaskItem, TaskProject
 from app.models.inventory import InventoryItem
@@ -157,6 +157,14 @@ def _get_pending_review_counts() -> dict[str, int]:
         or 0
     )
 
+    urgent_orders = [
+        o for o in db.session.scalars(
+            db.select(OnlineOrder).filter(OnlineOrder.status.notin_(("DELIVERED", "CANCELLED")))
+        ).all()
+        if o.is_pickup_urgent
+    ]
+    urgent_orders_count = len(urgent_orders)
+    
     return {
         "transactions": pending_txns,
         "tasks": inbox_tasks,
@@ -165,6 +173,7 @@ def _get_pending_review_counts() -> dict[str, int]:
         "documents": expiring_docs_count,
         "missing_expiry": missing_expiry_count,
         "expired_stock": expired_stock_count,
+        "orders": urgent_orders_count,
         "total": (
             pending_txns
             + inbox_tasks
@@ -173,6 +182,7 @@ def _get_pending_review_counts() -> dict[str, int]:
             + expiring_docs_count
             + missing_expiry_count
             + expired_stock_count
+            + urgent_orders_count
         ),
     }
 
@@ -272,7 +282,7 @@ def index():
         cal_map = get_unified_calendar_entries(
             range_start=today_d,
             range_end=today_d + timedelta(days=7),
-            layers={"events", "tasks", "documents", "finance", "holidays"},
+            layers={"events", "tasks", "documents", "finance", "holidays", "orders"},
         )
         upcoming_calendar_days = sorted(cal_map.items(), key=lambda kv: kv[0])
 
@@ -344,6 +354,14 @@ def inbox_review():
         if d.expiry_state in ("EXPIRED", "EXPIRING_SOON")
     ]
 
+    urgent_orders = [
+        o for o in db.session.scalars(
+            db.select(OnlineOrder)
+            .filter(OnlineOrder.status.notin_(("DELIVERED", "CANCELLED")))
+            .order_by(OnlineOrder.pickup_deadline.asc().nullslast(), OnlineOrder.id.desc())
+        ).all()
+        if o.is_pickup_urgent
+    ]    
     missing_expiry_batches = db.session.scalars(
         db.select(InventoryBatch)
         .join(InventoryItem, InventoryBatch.item_id == InventoryItem.id)
@@ -406,6 +424,8 @@ def inbox_review():
         users=users,
         priorities=TASK_PRIORITIES,
         can_write_notes=True,
+        urgent_orders=urgent_orders,
+        
     )
 
 

@@ -29,7 +29,7 @@ from app.models.document import DocumentType
 from app.models.calendar import CalendarCategory
 
 
-PAYEE_TYPES = ["MERCHANT", "EMPLOYER", "FINANCIAL", "UTILITY", "OTHER"]
+PAYEE_TYPES = ["MERCHANT", "CARRIER", "EMPLOYER", "FINANCIAL", "UTILITY", "OTHER"]
 FINANCE_CATEGORY_TYPES = ["EXPENSE", "INCOME", "SAVING"]
 
 

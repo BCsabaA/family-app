@@ -187,6 +187,7 @@ def create_app(config_name: str | None = None) -> Flask:
                 "color": "#ffc107",
                 "links": [
                     (_("Shopping Lists (In-Store)"), url_for("shopping.lists_workspace"), "bi-cart-check"),
+                    (_("Online Orders"), url_for("shopping.online_orders"), "bi-truck"),
                     (_("Stores & Aisle Routing"), url_for("shopping.index"), "bi-shop"),
                     (_("Unified Item Catalog"), url_for("shopping.catalog"), "bi-collection"),
                 ],
