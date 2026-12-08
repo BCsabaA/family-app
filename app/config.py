@@ -17,7 +17,7 @@ class Config:
     """Base configuration."""
 
     APP_NAME = "family-app"
-    APP_VERSION = "10.4.0"
+    APP_VERSION = "10.5.0"
     APP_ENV = "development"
     EXPIRY_ALERT_DAYS = int(os.getenv("EXPIRY_ALERT_DAYS", "14"))
 

@@ -20,6 +20,7 @@ class FinanceCategory(db.Model):
     icon_class = db.Column(db.String(64), nullable=False, default="bi-tag-fill")
     sort_order = db.Column(db.Integer, nullable=False, default=100)
     is_active = db.Column(db.Boolean, nullable=False, default=True)
+    is_pending_review = db.Column(db.Boolean, nullable=False, default=False, index=True)
     created_by_id = db.Column(
         db.Integer,
         db.ForeignKey("core_users.id", ondelete="SET NULL", use_alter=True),
@@ -98,6 +99,7 @@ class Payee(db.Model):
         nullable=True,
     )
     is_active = db.Column(db.Boolean, nullable=False, default=True)
+    is_pending_review = db.Column(db.Boolean, nullable=False, default=False, index=True)
     created_by_id = db.Column(
         db.Integer,
         db.ForeignKey("core_users.id", ondelete="SET NULL", use_alter=True),
@@ -216,6 +218,13 @@ class Transaction(db.Model):
     description = db.Column(db.String(255), nullable=True)
     is_split = db.Column(db.Boolean, nullable=False, default=False)
     is_pending_review = db.Column(db.Boolean, nullable=False, default=False)  # Quick-entry flag
+    import_batch_id = db.Column(
+        db.Integer,
+        db.ForeignKey("fin_bank_import_batches.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    external_ref = db.Column(db.String(128), nullable=True, index=True)
     user_id = db.Column(
         db.Integer,
         db.ForeignKey("core_users.id", ondelete="SET NULL"),
@@ -243,6 +252,7 @@ class Transaction(db.Model):
         lazy="subquery",
         backref=db.backref("transactions", lazy=True),
     )
+    import_batch = db.relationship("BankImportBatch", back_populates="transactions")
 
     def __repr__(self) -> str:
         return f"<Transaction #{self.id} {self.transaction_type} {self.total_amount} {self.currency_code}>"
@@ -324,3 +334,94 @@ class RecurringTransaction(db.Model):
 
     def __repr__(self) -> str:
         return f"<RecurringTransaction {self.title} ({self.estimated_amount} {self.currency_code})>"
+
+class BankImportProfile(db.Model):
+    """Saved reusable column-mapping profile for CSV/XLSX bank exports (e.g. OTP, Revolut — v10.5.0)."""
+
+    __tablename__ = "fin_bank_import_profiles"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), unique=True, nullable=False)
+    default_wallet_id = db.Column(
+        db.Integer,
+        db.ForeignKey("fin_wallets.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    # 'auto', 'utf-8-sig', 'cp1250', 'latin-1'
+    file_encoding = db.Column(db.String(32), nullable=False, default="auto")
+    # 'auto', ';', ',', '\t'
+    csv_delimiter = db.Column(db.String(8), nullable=False, default="auto")
+    skip_rows = db.Column(db.Integer, nullable=False, default=0)
+    sheet_name = db.Column(db.String(120), nullable=True)
+    # 'auto' or strptime pattern (e.g. '%Y.%m.%d')
+    date_format = db.Column(db.String(32), nullable=False, default="auto")
+    # 'signed' (negative=expense, positive=income) | 'debit_credit' (separate columns)
+    amount_mode = db.Column(db.String(20), nullable=False, default="signed")
+    invert_sign = db.Column(db.Boolean, nullable=False, default=False)
+    # JSON dict mapping logical fields -> exact header name in file
+    column_mapping_json = db.Column(db.Text, nullable=False, default="{}")
+    created_by_id = db.Column(
+        db.Integer,
+        db.ForeignKey("core_users.id", ondelete="SET NULL", use_alter=True),
+        nullable=True,
+    )
+    created_at = db.Column(
+        db.DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+
+    default_wallet = db.relationship("Wallet", foreign_keys=[default_wallet_id])
+    created_by = db.relationship("User", foreign_keys=[created_by_id])
+
+    def __repr__(self) -> str:
+        return f"<BankImportProfile {self.name} ({self.amount_mode})>"
+
+
+class BankImportBatch(db.Model):
+    """Audit log entry for a completed bank statement import (supports 1-click rollback — v10.5.0)."""
+
+    __tablename__ = "fin_bank_import_batches"
+
+    id = db.Column(db.Integer, primary_key=True)
+    batch_name = db.Column(db.String(160), nullable=False, index=True)
+    profile_id = db.Column(
+        db.Integer,
+        db.ForeignKey("fin_bank_import_profiles.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    wallet_id = db.Column(
+        db.Integer,
+        db.ForeignKey("fin_wallets.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    original_filename = db.Column(db.String(255), nullable=False)
+    period_from = db.Column(db.Date, nullable=True)
+    period_to = db.Column(db.Date, nullable=True)
+    rows_total = db.Column(db.Integer, nullable=False, default=0)
+    rows_imported = db.Column(db.Integer, nullable=False, default=0)
+    rows_skipped_duplicate = db.Column(db.Integer, nullable=False, default=0)
+    rows_skipped_error = db.Column(db.Integer, nullable=False, default=0)
+    new_payees_count = db.Column(db.Integer, nullable=False, default=0)
+    new_categories_count = db.Column(db.Integer, nullable=False, default=0)
+    imported_by_id = db.Column(
+        db.Integer,
+        db.ForeignKey("core_users.id", ondelete="SET NULL", use_alter=True),
+        nullable=True,
+    )
+    created_at = db.Column(
+        db.DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+        index=True,
+    )
+
+    profile = db.relationship("BankImportProfile", foreign_keys=[profile_id])
+    wallet = db.relationship("Wallet", foreign_keys=[wallet_id])
+    imported_by = db.relationship("User", foreign_keys=[imported_by_id])
+    transactions = db.relationship("Transaction", back_populates="import_batch")
+
+    def __repr__(self) -> str:
+        return f"<BankImportBatch #{self.id} {self.batch_name} ({self.rows_imported} imported)>"

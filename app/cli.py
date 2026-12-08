@@ -231,6 +231,33 @@ def ensure_schema_upgrades() -> None:
                 )
             db.session.commit()
 
+        if "fin_payees" in tables:
+            payee_cols = {col["name"] for col in inspector.get_columns("fin_payees")}
+            if "is_pending_review" not in payee_cols:
+                db.session.execute(
+                    text("ALTER TABLE fin_payees ADD COLUMN is_pending_review BOOLEAN NOT NULL DEFAULT FALSE")
+                )
+            db.session.commit()
+
+        if "fin_categories" in tables:
+            fcat_cols = {col["name"] for col in inspector.get_columns("fin_categories")}
+            if "is_pending_review" not in fcat_cols:
+                db.session.execute(
+                    text("ALTER TABLE fin_categories ADD COLUMN is_pending_review BOOLEAN NOT NULL DEFAULT FALSE")
+                )
+            db.session.commit()
+
+        if "fin_transactions" in tables:
+            ftxn_cols = {col["name"] for col in inspector.get_columns("fin_transactions")}
+            if "import_batch_id" not in ftxn_cols:
+                db.session.execute(
+                    text("ALTER TABLE fin_transactions ADD COLUMN import_batch_id INTEGER")
+                )
+            if "external_ref" not in ftxn_cols:
+                db.session.execute(
+                    text("ALTER TABLE fin_transactions ADD COLUMN external_ref VARCHAR(128)")
+                )
+            db.session.commit()
 
         # v7.1.0 Master Data Audit & Lifecycle columns
         master_tables = [

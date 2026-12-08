@@ -6,6 +6,12 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [10.5.0] - 2026-12-07
+### Added
+- **Generalized Bank Statement Import Engine (`CSV` / `XLSX`):** Added `/admin/bank-imports` (linked in the Admin taskbar submenu, Admin dashboard, and Backup Manager) with `openpyxl` Excel support, auto-detected CSV delimiter/encoding (`UTF-8` / `Windows-1250`), header-row skipping, flexible signed vs. Debit/Credit column mapping, reusable saved profiles (`fin_bank_import_profiles`, e.g. OTP, Revolut), dry-run previews, and automatic duplicate detection via external reference or deterministic row fingerprints.
+- **Import Batch History & 1-Click Rollback (`fin_bank_import_batches`):** Saves named period batches (auto-suggested from profile + statement date range) with imported/duplicate/new master-data metrics and 1-click rollback to delete all transactions from a mistyped batch.
+- **Pending Master Data Review & Merge:** Unknown bank-imported Payees and Finance Categories are created with `is_pending_review=True` and surfaced in both Master Data (`Pending Review Only` filter) and Evening Review / Inbox with 1-click **Approve** or **Merge into existing** (reassigning transactions cleanly).
+
 ## [10.4.0] - 2026-12-06
 ### Added
 - **Online Orders & Package Tracking (`shop_online_orders`):** Added dedicated `/shopping/orders` dashboard (linked in the Shopping taskbar submenu and Shopping Lists header) with multi-item bundling directly from Shopping Lists (`ORDERED` item status), vendor & carrier (`CARRIER` Payee type) linking, order/tracking numbers, clickable tracking URLs, parcel locker pickup PIN codes, delivery/payment types (`COURIER`, `PARCEL_LOCKER`, `PICKUP_POINT`, `STORE_PICKUP`, `POST`, `PREPAID`, `COD`), and 1-click status progression.

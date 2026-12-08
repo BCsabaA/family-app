@@ -5,6 +5,8 @@ from app.models.bookmark import UserBookmark
 from app.models.calendar import CalendarCategory, CalendarEvent
 from app.models.document import DocumentFile, DocumentRecord, DocumentType
 from app.models.finance import (
+    BankImportBatch,
+    BankImportProfile,
     BudgetLine,
     FinanceCategory,
     MonthlyBudget,

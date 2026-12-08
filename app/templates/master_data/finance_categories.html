@@ -47,6 +47,7 @@
                     <option value="all" {% if request.args.get('status', 'all') == 'all' %}selected{% endif %}>{{ _('All (Active & Inactive)')|forceescape }}</option>
                     <option value="active" {% if request.args.get('status') == 'active' %}selected{% endif %}>{{ _('Active Only') }}</option>
                     <option value="inactive" {% if request.args.get('status') == 'inactive' %}selected{% endif %}>{{ _('Inactive Only') }}</option>
+                    <option value="pending" {% if request.args.get('status') == 'pending' %}selected{% endif %}>{{ _('Pending Review Only') }}</option>
                 </select>
             </div>
 
@@ -106,6 +107,7 @@
                         <td class="small">{{ c.created_at.strftime('%Y-%m-%d %H:%M') if c.created_at else '—' }}</td>
                         <td>
                             {% if c.is_active %}<span class="badge bg-success">{{ _('Active') }}</span>{% else %}<span class="badge bg-danger">{{ _('Inactive') }}</span>{% endif %}
+                            {% if c.is_pending_review %}<span class="badge bg-warning text-dark ms-1">{{ _('Pending') }}</span>{% endif %}
                         </td>
                         <td class="text-end">
                             <div class="d-inline-flex gap-1">
@@ -119,6 +121,14 @@
                                         <i class="bi {% if c.is_active %}bi-slash-circle{% else %}bi-check-circle{% endif %}"></i>
                                     </button>
                                 </form>
+                                {% if c.is_pending_review %}
+                                <form method="POST" action="{{ url_for('master_data.approve_finance_category', cat_id=c.id) }}" class="m-0">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="next" value="{{ request.full_path }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-success" title="{{ _('Approve Pending Payee') }}"><i class="bi bi-check2"></i></button>
+                                </form>
+                                {% endif %}
+                                
                             </div>
                         </td>
                     </tr>

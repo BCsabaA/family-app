@@ -6444,3 +6444,325 @@ msgstr "A pénzügyi kiadás rögzítése sikertelen: %(error)s"
 
 msgid "Online order deleted."
 msgstr "Online rendelés törölve."
+
+# --- v10.5.0: Generalized Bank Statement Import Engine (CSV / XLSX) ---
+msgid "Bank Import (CSV / XLSX)"
+msgstr "Banki import (CSV / XLSX)"
+
+msgid "Bank Import"
+msgstr "Banki import"
+
+msgid "Bank Statement Import Engine (CSV / XLSX)"
+msgstr "Banki kivonat importáló (CSV / XLSX)"
+
+msgid "Map bank export columns, save reusable profiles (e.g. OTP, Revolut), inspect dry-run previews, and load pending transactions with duplicate protection"
+msgstr "Banki export oszlopok összekötése, menthető profilok (pl. OTP, Revolut), előnézet és duplikáció-védett pending tranzakció betöltés"
+
+msgid "Pending Inbox"
+msgstr "Esti átnézés (Inbox)"
+
+msgid "Step 1: Upload Bank Export (.csv or .xlsx)"
+msgstr "1. lépés: Banki fájl feltöltése (.csv vagy .xlsx)"
+
+msgid "Upload your monthly statement exported from OTP, Revolut, or any other bank. Nothing is written to the database until you confirm the preview."
+msgstr "Töltsd fel az OTP, Revolut vagy más bank havi kivonatát. Az előnézet jóváhagyásáig semmi nem íródik az adatbázisba."
+
+msgid "Bank Statement File (.csv, .xlsx)"
+msgstr "Banki kivonat fájl (.csv, .xlsx)"
+
+msgid "Upload & Inspect Columns"
+msgstr "Feltöltés és oszlopok elemzése"
+
+msgid "STAGED FILE"
+msgstr "ELŐKÉSZÍTETT FÁJL"
+
+msgid "Detected"
+msgstr "Felismert formátum"
+
+msgid "Columns"
+msgstr "Oszlopok"
+
+msgid "Data Rows"
+msgstr "Adatsorok"
+
+msgid "Cancel / Upload Other"
+msgstr "Mégse / Másik fájl"
+
+msgid "Raw File Preview (First 5 Rows)"
+msgstr "Nyers fájl előnézet (első 5 sor)"
+
+msgid "Load Saved Profile"
+msgstr "Mentett profil betöltése"
+
+msgid "— Manual / New Profile —"
+msgstr "— Kézi / Új profil —"
+
+msgid "Target Wallet"
+msgstr "Cél pénztárca"
+
+msgid "Select wallet..."
+msgstr "Pénztárca kiválasztása..."
+
+msgid "Save / Update Profile As (Optional)"
+msgstr "Profil mentése / frissítése néven (Opcionális)"
+
+msgid "e.g. OTP HUF / Revolut EUR"
+msgstr "Pl. OTP Forint / Revolut EUR"
+
+msgid "Skip Top Rows"
+msgstr "Kihagyott fejlécsorok"
+
+msgid "Delimiter"
+msgstr "Elválasztó"
+
+msgid "Auto"
+msgstr "Automatikus"
+
+msgid "Semicolon"
+msgstr "Pontosvessző"
+
+msgid "Comma"
+msgstr "Vessző"
+
+msgid "Encoding"
+msgstr "Kódolás"
+
+msgid "Excel Sheet"
+msgstr "Excel munkalap"
+
+msgid "Date Format"
+msgstr "Dátumformátum"
+
+msgid "Amount Mode"
+msgstr "Összeg módja"
+
+msgid "Single Signed Column (-/+)"
+msgstr "Egy előjeles oszlop (-/+)"
+
+msgid "Separate Debit & Credit"
+msgstr "Külön Terhelés és Jóváírás"
+
+msgid "Column Mapping (Bank File -> Finance Transaction)"
+msgstr "Oszlop-összekötés (Banki fájl -> Pénzügyi tranzakció)"
+
+msgid "— Select column —"
+msgstr "— Oszlop kiválasztása —"
+
+msgid "Amount (- Expense / + Income)"
+msgstr "Összeg (- Kiadás / + Bevétel)"
+
+msgid "Invert sign (+ means Expense)"
+msgstr "Előjel megfordítása (+ a kiadás)"
+
+msgid "Debit / Outgoing Column"
+msgstr "Terhelés / Kiadás oszlop"
+
+msgid "Credit / Incoming Column"
+msgstr "Jóváírás / Bevétel oszlop"
+
+msgid "Payee / Partner Column"
+msgstr "Partner / Kereskedő oszlop"
+
+msgid "Category Column (Optional)"
+msgstr "Kategória oszlop (Opcionális)"
+
+msgid "— Use Payee Default / None —"
+msgstr "— Partner alapértelmezett / Nincs —"
+
+msgid "Currency Column (Optional)"
+msgstr "Pénznem oszlop (Opcionális)"
+
+msgid "— Target Wallet Currency —"
+msgstr "— Cél pénztárca pénzneme —"
+
+msgid "Description / Memo Column"
+msgstr "Közlemény / Megjegyzés oszlop"
+
+msgid "Extra Memo Column (Appended)"
+msgstr "Extra közlemény oszlop (Hozzáfűzve)"
+
+msgid "Bank Ref / Txn ID (Dedup Key)"
+msgstr "Banki azonosító (Duplikáció kulcs)"
+
+msgid "— Auto Row Fingerprint —"
+msgstr "— Automatikus sor-ujjlenyomat —"
+
+msgid "Run Dry-Run Preview"
+msgstr "Előnézet futtatása"
+
+msgid "Step 3: Dry-Run Preview & Confirm Import"
+msgstr "3. lépés: Előnézet és import jóváhagyása"
+
+msgid "New Pending Txns"
+msgstr "Új pending tételek"
+
+msgid "Duplicates Skipped"
+msgstr "Kihagyott duplikátum"
+
+msgid "New Pending Payees"
+msgstr "Új pending partnerek"
+
+msgid "Skipped / Errors"
+msgstr "Kihagyva / Hiba"
+
+msgid "New Payees (will be created as Pending)"
+msgstr "Új partnerek (pending állapotban jönnek létre)"
+
+msgid "New Categories (will be created as Pending)"
+msgstr "Új kategóriák (pending állapotban jönnek létre)"
+
+msgid "NEW"
+msgstr "ÚJ"
+
+msgid "DUPLICATE"
+msgstr "DUPLIKÁTUM"
+
+msgid "SKIP"
+msgstr "KIHAGYVA"
+
+msgid "New"
+msgstr "Új"
+
+msgid "Import Batch Name (Saved in History)"
+msgstr "Beolvasás neve (Elmentve a listanézetbe)"
+
+#, python-format
+msgid "Import %(count)d Pending Txns"
+msgstr "%(count)d pending tétel betöltése"
+
+msgid "Completed Bank Import Batches"
+msgstr "Korábbi banki beolvasások"
+
+msgid "Track loaded monthly statements by period and roll back any batch in 1 click if needed."
+msgstr "Időszakonként mentett beolvasások listája, szükség esetén 1-kattintásos visszavonással."
+
+msgid "Batch Name & File"
+msgstr "Beolvasás neve és fájl"
+
+msgid "Period"
+msgstr "Időszak"
+
+msgid "Imported / Dup / New"
+msgstr "Betöltött / Dup / Új"
+
+msgid "imported"
+msgstr "betöltve"
+
+msgid "dup"
+msgstr "dup"
+
+msgid "Roll back this batch and delete all transactions imported by it?"
+msgstr "Visszavonod ezt a beolvasást és törlöd az összes általa létrehozott tranzakciót?"
+
+msgid "Rollback Batch"
+msgstr "Beolvasás visszavonása"
+
+msgid "Rollback"
+msgstr "Visszavonás"
+
+msgid "No bank statements imported yet."
+msgstr "Még nem történt banki kivonat importálás."
+
+msgid "Saved Import Profiles"
+msgstr "Mentett import profilok"
+
+msgid "Save a column mapping once per bank account (e.g. OTP HUF, Revolut EUR) and reuse it every month."
+msgstr "Mentsd el egyszer bankszámlánként (pl. OTP Forint, Revolut EUR), majd havonta 1 kattintással előveheted."
+
+msgid "Skip"
+msgstr "Átugrás"
+
+msgid "Delete Profile"
+msgstr "Profil törlése"
+
+msgid "No profiles saved yet. Upload a bank file and enter a profile name during mapping to save one."
+msgstr "Még nincs mentett profil. Tölts fel egy banki fájlt, és adj meg egy profilnevet az oszlop-összekötésnél."
+
+msgid "Pending Review Only"
+msgstr "Csak jóváhagyandók (Pending)"
+
+msgid "Approve Pending Payee"
+msgstr "Pending partner jóváhagyása"
+
+msgid "Pending Bank-Imported Payees & Categories"
+msgstr "Banki importból érkező jóváhagyandó partnerek és kategóriák"
+
+msgid "Approve newly imported partners/categories or merge bank names (e.g. \"LIDL 1042\") into existing records"
+msgstr "Hagyd jóvá az új partnereket/kategóriákat, vagy vond össze a banki neveket (pl. „LIDL 1042”) meglévő rekordokba"
+
+msgid "Pending Payees"
+msgstr "Jóváhagyandó partnerek"
+
+msgid "Pending Finance Categories"
+msgstr "Jóváhagyandó pénzügyi kategóriák"
+
+msgid "Approve"
+msgstr "Jóváhagyás"
+
+msgid "Merge into..."
+msgstr "Összevonás ebbe..."
+
+msgid "Merge"
+msgstr "Összevonás"
+
+msgid "Bank Import Profiles"
+msgstr "Banki import profilok"
+
+msgid "Bank Import Batches"
+msgstr "Banki import csomagok"
+
+#, python-format
+msgid "File '%(name)s' loaded (%(rows)d data rows detected). Map columns below."
+msgstr "A(z) '%(name)s' fájl betöltve (%(rows)d adatsor). Kösd össze az oszlopokat alább."
+
+#, python-format
+msgid "Bank file upload failed: %(error)s"
+msgstr "A banki fájl feltöltése sikertelen: %(error)s"
+
+#, python-format
+msgid "Saved bank import profile '%(name)s'."
+msgstr "A(z) '%(name)s' banki import profil elmentve."
+
+#, python-format
+msgid "Preview failed: %(error)s"
+msgstr "Az előnézet generálása sikertelen: %(error)s"
+
+#, python-format
+msgid "Bank import '%(name)s' complete: %(imp)d pending transaction(s) created, %(dup)d duplicate(s) skipped, %(np)d new pending payee(s), %(nc)d new pending category(ies)."
+msgstr "A(z) '%(name)s' banki import kész: %(imp)d pending tranzakció, %(dup)d duplikátum kihagyva, %(np)d új pending partner, %(nc)d új pending kategória."
+
+#, python-format
+msgid "Bank import execution failed: %(error)s"
+msgstr "A banki import végrehajtása sikertelen: %(error)s"
+
+msgid "Staged bank import cancelled."
+msgstr "Az előkészített banki import megszakítva."
+
+msgid "Bank import profile deleted."
+msgstr "Banki import profil törölve."
+
+#, python-format
+msgid "Rolled back batch '%(name)s': %(count)d imported transaction(s) removed."
+msgstr "A(z) '%(name)s' beolvasás visszavonva: %(count)d importált tranzakció törölve."
+
+#, python-format
+msgid "Payee '%(name)s' approved."
+msgstr "A(z) '%(name)s' partner jóváhagyva."
+
+msgid "Please select a valid target payee to merge into."
+msgstr "Válassz ki egy érvényes cél partnert az összevonáshoz."
+
+#, python-format
+msgid "Merged payee '%(src)s' into '%(dst)s'."
+msgstr "A(z) '%(src)s' partner összevonva a(z) '%(dst)s' partnerrel."
+
+#, python-format
+msgid "Finance category '%(name)s' approved."
+msgstr "A(z) '%(name)s' pénzügyi kategória jóváhagyva."
+
+msgid "Please select a valid target category to merge into."
+msgstr "Válassz ki egy érvényes cél kategóriát az összevonáshoz."
+
+#, python-format
+msgid "Merged category '%(src)s' into '%(dst)s'."
+msgstr "A(z) '%(src)s' kategória összevonva a(z) '%(dst)s' kategóriával."
