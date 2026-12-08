@@ -1,0 +1,548 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _('Bank Import (CSV / XLSX)') }} — family-app{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4 px-3 px-lg-5">
+    <!-- Top Header -->
+    <div class="glass-panel rounded-4 p-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="rounded-4 bg-success d-flex align-items-center justify-content-center text-white shadow" style="width: 52px; height: 52px;">
+                <i class="bi bi-file-earmark-spreadsheet-fill fs-3"></i>
+            </div>
+            <div>
+                <h1 class="h4 fw-bold mb-1">{{ _('Bank Statement Import Engine (CSV / XLSX)') }}</h1>
+                <p class="small opacity-75 mb-0">{{ _('Map bank export columns, save reusable profiles (e.g. OTP, Revolut), inspect dry-run previews, and load pending transactions with duplicate protection') }}</p>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <a href="{{ url_for('desktop.inbox_review') }}" class="btn btn-sm btn-outline-warning px-3 py-2">
+                <i class="bi bi-inbox-fill me-1"></i> {{ _('Pending Inbox') }}
+            </a>
+            <a href="{{ url_for('admin.backups') }}" class="btn btn-sm btn-outline-light px-3 py-2">
+                <i class="bi bi-archive-fill me-1"></i> {{ _('Backup & Restore')|forceescape }}
+            </a>
+            <a href="{{ url_for('admin.index') }}" class="btn btn-sm btn-outline-light px-3 py-2">
+                <i class="bi bi-sliders me-1"></i> {{ _('Admin & Settings')|forceescape }}
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- LEFT COLUMN: STEP 1 UPLOAD + STEP 2 MAPPING & DRY-RUN PREVIEW -->
+        <div class="col-12 col-xl-8">
+            {% if not staged %}
+            <!-- Step 1: Upload Bank Statement File -->
+            <section class="glass-panel rounded-4 p-4 mb-4">
+                <h2 class="h5 fw-bold mb-1">
+                    <i class="bi bi-cloud-upload-fill text-info me-2"></i>{{ _('Step 1: Upload Bank Export (.csv or .xlsx)') }}
+                </h2>
+                <p class="small opacity-75 mb-3">
+                    {{ _('Upload your monthly statement exported from OTP, Revolut, or any other bank. Nothing is written to the database until you confirm the preview.') }}
+                </p>
+                <form method="POST" action="{{ url_for('admin.bank_imports_upload') }}" enctype="multipart/form-data" class="row g-3 align-items-end">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="col-md-8">
+                        <label class="form-label small fw-bold">{{ _('Bank Statement File (.csv, .xlsx)') }}</label>
+                        <input type="file" class="form-control" name="bank_file" accept=".csv,.xlsx" required>
+                    </div>
+                    <div class="col-md-4 d-grid">
+                        <button type="submit" class="btn btn-info text-dark fw-bold">
+                            <i class="bi bi-search me-1"></i> {{ _('Upload & Inspect Columns')|forceescape }}
+                        </button>
+                    </div>
+                </form>
+            </section>
+            {% else %}
+            <!-- Step 2: Column Mapping & Profile Selection -->
+            {% set cfg = staged.config %}
+            {% set cmap = cfg.mapping or {} %}
+            <section class="glass-panel rounded-4 p-4 mb-4 border border-info">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 pb-3 border-bottom border-secondary">
+                    <div>
+                        <span class="badge bg-info text-dark fw-bold mb-1">{{ _('STAGED FILE') }}</span>
+                        <h2 class="h5 fw-bold mb-0">
+                            <i class="bi bi-file-earmark-spreadsheet text-success me-1"></i>{{ staged.original_filename }}
+                        </h2>
+                        <div class="small opacity-75">
+                            {{ _('Detected') }}: <code>{{ staged.detected_encoding }}</code> &bull;
+                            {{ _('Columns') }}: <strong>{{ staged.headers|length }}</strong> &bull;
+                            {{ _('Data Rows') }}: <strong>{{ staged.total_data_rows }}</strong>
+                        </div>
+                    </div>
+                    <form method="POST" action="{{ url_for('admin.bank_imports_cancel') }}" class="m-0">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="token" value="{{ staged.token }}">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                            <i class="bi bi-x-lg me-1"></i> {{ _('Cancel / Upload Other') }}
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Sample Raw Rows -->
+                {% if staged.sample_rows %}
+                <div class="mb-4">
+                    <div class="small fw-bold text-uppercase opacity-75 mb-2">{{ _('Raw File Preview (First 5 Rows)') }}</div>
+                    <div class="table-responsive rounded-3 border border-secondary">
+                        <table class="table table-sm align-middle mb-0 small">
+                            <thead>
+                                <tr class="opacity-75">
+                                    {% for h in staged.headers %}
+                                    <th class="text-nowrap">{{ h }}</th>
+                                    {% endfor %}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for srow in staged.sample_rows %}
+                                <tr>
+                                    {% for cell in srow %}
+                                    <td class="text-nowrap" style="max-width: 180px; overflow: hidden; text-overflow: ellipsis;" title="{{ cell }}">{{ cell }}</td>
+                                    {% endfor %}
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Mapping Form -->
+                <form method="POST" action="{{ url_for('admin.bank_imports_preview') }}" id="bankMappingForm">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="token" value="{{ staged.token }}">
+
+                    <!-- Row 1: Saved Profile & Target Wallet -->
+                    <div class="row g-3 mb-3 p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary">
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold text-warning">{{ _('Load Saved Profile') }}</label>
+                            <select class="form-select form-select-sm" name="profile_id" id="bankProfileSelect" onchange="applySavedBankProfile(this.value)">
+                                <option value="">{{ _('— Manual / New Profile —') }}</option>
+                                {% for p in profiles %}
+                                <option value="{{ p.id }}" {% if cfg.profile_id == p.id %}selected{% endif %}>{{ p.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold">{{ _('Target Wallet') }} *</label>
+                            <select class="form-select form-select-sm" name="wallet_id" id="bankWalletSelect" required>
+                                <option value="">{{ _('Select wallet...') }}</option>
+                                {% for w in wallets %}
+                                <option value="{{ w.id }}" {% if cfg.wallet_id == w.id %}selected{% endif %}>{{ w.name }} ({{ w.currency_code }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small">{{ _('Save / Update Profile As (Optional)') }}</label>
+                            <input type="text" class="form-control form-control-sm" name="save_profile_name" id="saveProfileNameInput" maxlength="120" placeholder="{{ _('e.g. OTP HUF / Revolut EUR') }}">
+                        </div>
+                    </div>
+
+                    <!-- Row 2: File Format Options -->
+                    <div class="row g-2 mb-3">
+                        <div class="col-6 col-md-2">
+                            <label class="form-label small">{{ _('Skip Top Rows') }}</label>
+                            <input type="number" min="0" max="50" class="form-control form-control-sm" name="skip_rows" id="bankSkipRows" value="{{ cfg.skip_rows or 0 }}">
+                        </div>
+                        {% if staged.file_ext == '.csv' %}
+                        <div class="col-6 col-md-2">
+                            <label class="form-label small">{{ _('Delimiter') }}</label>
+                            <select class="form-select form-select-sm" name="csv_delimiter" id="bankDelimiter">
+                                <option value="auto" {% if cfg.csv_delimiter == 'auto' %}selected{% endif %}>{{ _('Auto') }}</option>
+                                <option value=";" {% if cfg.csv_delimiter == ';' %}selected{% endif %}>; ({{ _('Semicolon') }})</option>
+                                <option value="," {% if cfg.csv_delimiter == ',' %}selected{% endif %}>, ({{ _('Comma') }})</option>
+                                <option value="tab" {% if cfg.csv_delimiter == '\t' %}selected{% endif %}>TAB</option>
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-2">
+                            <label class="form-label small">{{ _('Encoding') }}</label>
+                            <select class="form-select form-select-sm" name="file_encoding" id="bankEncoding">
+                                <option value="auto" {% if cfg.file_encoding == 'auto' %}selected{% endif %}>{{ _('Auto') }}</option>
+                                <option value="utf-8-sig" {% if cfg.file_encoding == 'utf-8-sig' %}selected{% endif %}>UTF-8</option>
+                                <option value="cp1250" {% if cfg.file_encoding == 'cp1250' %}selected{% endif %}>Windows-1250 (HU)</option>
+                                <option value="latin-1" {% if cfg.file_encoding == 'latin-1' %}selected{% endif %}>Latin-1</option>
+                            </select>
+                        </div>
+                        {% elif staged.sheet_names %}
+                        <div class="col-6 col-md-4">
+                            <label class="form-label small">{{ _('Excel Sheet') }}</label>
+                            <select class="form-select form-select-sm" name="sheet_name" id="bankSheetName">
+                                {% for sn in staged.sheet_names %}
+                                <option value="{{ sn }}" {% if (cfg.sheet_name or staged.active_sheet) == sn %}selected{% endif %}>{{ sn }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        {% endif %}
+                        <div class="col-6 col-md-3">
+                            <label class="form-label small">{{ _('Date Format') }}</label>
+                            <input type="text" class="form-control form-control-sm" name="date_format" id="bankDateFormat" value="{{ cfg.date_format or 'auto' }}" placeholder="auto / %Y.%m.%d">
+                        </div>
+                        <div class="col-12 col-md-3">
+                            <label class="form-label small">{{ _('Amount Mode') }}</label>
+                            <select class="form-select form-select-sm" name="amount_mode" id="bankAmountMode" onchange="toggleAmountModeCols()">
+                                <option value="signed" {% if cfg.amount_mode != 'debit_credit' %}selected{% endif %}>{{ _('Single Signed Column (-/+)') }}</option>
+                                <option value="debit_credit" {% if cfg.amount_mode == 'debit_credit' %}selected{% endif %}>{{ _('Separate Debit & Credit')|forceescape }}</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Row 3: Column Mapping Grid -->
+                    <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary mb-3">
+                        <div class="small fw-bold text-info text-uppercase mb-2">
+                            <i class="bi bi-arrows-angle-contract me-1"></i>{{ _('Column Mapping (Bank File -> Finance Transaction)') }}
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold">{{ _('Transaction Date') }} *</label>
+                                <select class="form-select form-select-sm bank-map-select" name="map_transaction_date" id="map_transaction_date" required>
+                                    <option value="">{{ _('— Select column —') }}</option>
+                                    {% for h in staged.headers %}
+                                    <option value="{{ h }}" {% if cmap.get('transaction_date') == h %}selected{% endif %}>{{ h }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <!-- Signed Amount Column -->
+                            <div class="col-md-4 amount-mode-signed">
+                                <label class="form-label small fw-bold">{{ _('Amount (- Expense / + Income)') }} *</label>
+                                <select class="form-select form-select-sm bank-map-select" name="map_amount" id="map_amount">
+                                    <option value="">{{ _('— Select column —') }}</option>
+                                    {% for h in staged.headers %}
+                                    <option value="{{ h }}" {% if cmap.get('amount') == h %}selected{% endif %}>{{ h }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-4 amount-mode-signed d-flex align-items-end pb-1">
+                                <div class="form-check form-switch m-0">
+                                    <input class="form-check-input" type="checkbox" name="invert_sign" value="1" id="bankInvertSign" {% if cfg.invert_sign %}checked{% endif %}>
+                                    <label class="form-check-label small" for="bankInvertSign">{{ _('Invert sign (+ means Expense)') }}</label>
+                                </div>
+                            </div>
+
+                            <!-- Debit & Credit Columns -->
+                            <div class="col-md-4 amount-mode-dc d-none">
+                                <label class="form-label small fw-bold">{{ _('Debit / Outgoing Column') }}</label>
+                                <select class="form-select form-select-sm bank-map-select" name="map_debit_amount" id="map_debit_amount">
+                                    <option value="">{{ _('— None —') }}</option>
+                                    {% for h in staged.headers %}
+                                    <option value="{{ h }}" {% if cmap.get('debit_amount') == h %}selected{% endif %}>{{ h }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-4 amount-mode-dc d-none">
+                                <label class="form-label small fw-bold">{{ _('Credit / Incoming Column') }}</label>
+                                <select class="form-select form-select-sm bank-map-select" name="map_credit_amount" id="map_credit_amount">
+                                    <option value="">{{ _('— None —') }}</option>
+                                    {% for h in staged.headers %}
+                                    <option value="{{ h }}" {% if cmap.get('credit_amount') == h %}selected{% endif %}>{{ h }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label small">{{ _('Payee / Partner Column') }}</label>
+                                <select class="form-select form-select-sm bank-map-select" name="map_payee" id="map_payee">
+                                    <option value="">{{ _('— None —') }}</option>
+                                    {% for h in staged.headers %}
+                                    <option value="{{ h }}" {% if cmap.get('payee') == h %}selected{% endif %}>{{ h }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small">{{ _('Category Column (Optional)') }}</label>
+                                <select class="form-select form-select-sm bank-map-select" name="map_category" id="map_category">
+                                    <option value="">{{ _('— Use Payee Default / None —') }}</option>
+                                    {% for h in staged.headers %}
+                                    <option value="{{ h }}" {% if cmap.get('category') == h %}selected{% endif %}>{{ h }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small">{{ _('Currency Column (Optional)') }}</label>
+                                <select class="form-select form-select-sm bank-map-select" name="map_currency" id="map_currency">
+                                    <option value="">{{ _('— Target Wallet Currency —') }}</option>
+                                    {% for h in staged.headers %}
+                                    <option value="{{ h }}" {% if cmap.get('currency') == h %}selected{% endif %}>{{ h }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small">{{ _('Description / Memo Column') }}</label>
+                                <select class="form-select form-select-sm bank-map-select" name="map_description" id="map_description">
+                                    <option value="">{{ _('— None —') }}</option>
+                                    {% for h in staged.headers %}
+                                    <option value="{{ h }}" {% if cmap.get('description') == h %}selected{% endif %}>{{ h }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small">{{ _('Extra Memo Column (Appended)') }}</label>
+                                <select class="form-select form-select-sm bank-map-select" name="map_description_extra" id="map_description_extra">
+                                    <option value="">{{ _('— None —') }}</option>
+                                    {% for h in staged.headers %}
+                                    <option value="{{ h }}" {% if cmap.get('description_extra') == h %}selected{% endif %}>{{ h }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small">{{ _('Bank Ref / Txn ID (Dedup Key)') }}</label>
+                                <select class="form-select form-select-sm bank-map-select" name="map_external_ref" id="map_external_ref">
+                                    <option value="">{{ _('— Auto Row Fingerprint —') }}</option>
+                                    {% for h in staged.headers %}
+                                    <option value="{{ h }}" {% if cmap.get('external_ref') == h %}selected{% endif %}>{{ h }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end">
+                        <button type="submit" class="btn btn-primary fw-bold px-4">
+                            <i class="bi bi-eye-fill me-1"></i> {{ _('Run Dry-Run Preview') }}
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Step 3: Dry-Run Preview & Execute -->
+                {% if staged.preview %}
+                {% set pv = staged.preview %}
+                <div class="mt-4 pt-4 border-top border-secondary">
+                    <h3 class="h5 fw-bold text-success mb-3">
+                        <i class="bi bi-check2-circle me-2"></i>{{ _('Step 3: Dry-Run Preview & Confirm Import')|forceescape }}
+                    </h3>
+
+                    <div class="row g-2 mb-3 text-center">
+                        <div class="col-6 col-md-3">
+                            <div class="p-2 rounded-3 bg-dark bg-opacity-50 border border-success">
+                                <div class="small opacity-75">{{ _('New Pending Txns') }}</div>
+                                <div class="fs-5 fw-bold text-success">{{ pv.counts.new }}</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="p-2 rounded-3 bg-dark bg-opacity-50 border border-warning">
+                                <div class="small opacity-75">{{ _('Duplicates Skipped') }}</div>
+                                <div class="fs-5 fw-bold text-warning">{{ pv.counts.duplicate }}</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="p-2 rounded-3 bg-dark bg-opacity-50 border border-info">
+                                <div class="small opacity-75">{{ _('New Pending Payees') }}</div>
+                                <div class="fs-5 fw-bold text-info">{{ pv.new_payees|length }}</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="p-2 rounded-3 bg-dark bg-opacity-50 border border-secondary">
+                                <div class="small opacity-75">{{ _('Skipped / Errors') }}</div>
+                                <div class="fs-5 fw-bold {% if pv.counts.error %}text-danger{% else %}opacity-75{% endif %}">{{ pv.counts.error }}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if pv.new_payees or pv.new_categories %}
+                    <div class="alert alert-info py-2 px-3 small mb-3">
+                        {% if pv.new_payees %}
+                        <div><strong>{{ _('New Payees (will be created as Pending)') }}:</strong> {{ pv.new_payees[:15]|join(', ') }}{% if pv.new_payees|length > 15 %} (+{{ pv.new_payees|length - 15 }}){% endif %}</div>
+                        {% endif %}
+                        {% if pv.new_categories %}
+                        <div><strong>{{ _('New Categories (will be created as Pending)') }}:</strong> {{ pv.new_categories[:15]|join(', ') }}</div>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+
+                    <div class="table-responsive rounded-3 border border-secondary mb-3" style="max-height: 300px;">
+                        <table class="table table-sm table-hover align-middle mb-0 small">
+                            <thead>
+                                <tr class="opacity-75">
+                                    <th>#</th>
+                                    <th>{{ _('Status') }}</th>
+                                    <th>{{ _('Date') }}</th>
+                                    <th>{{ _('Type') }}</th>
+                                    <th class="text-end">{{ _('Amount') }}</th>
+                                    <th>{{ _('Payee') }}</th>
+                                    <th>{{ _('Category') }}</th>
+                                    <th>{{ _('Description') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for r in pv.sample_parsed %}
+                                <tr class="{% if r.status == 'DUPLICATE' %}opacity-50{% elif r.status == 'ERROR' %}table-danger{% endif %}">
+                                    <td>{{ r.row_num }}</td>
+                                    <td>
+                                        {% if r.status == 'NEW' %}<span class="badge bg-success">{{ _('NEW') }}</span>
+                                        {% elif r.status == 'DUPLICATE' %}<span class="badge bg-warning text-dark">{{ _('DUPLICATE') }}</span>
+                                        {% else %}<span class="badge bg-danger">{{ _('SKIP') }}</span>{% endif %}
+                                    </td>
+                                    <td><code>{{ r.transaction_date }}</code></td>
+                                    <td>{{ _(r.transaction_type) if r.transaction_type else '—' }}</td>
+                                    <td class="text-end fw-semibold">{{ r.amount }} {{ r.currency_code }}</td>
+                                    <td>
+                                        {{ r.payee_name or '—' }}
+                                        {% if r.payee_is_new %}<span class="badge bg-info text-dark ms-1">{{ _('New') }}</span>{% endif %}
+                                    </td>
+                                    <td>
+                                        {{ r.category_name or '—' }}
+                                        {% if r.category_is_new %}<span class="badge bg-info text-dark ms-1">{{ _('New') }}</span>{% endif %}
+                                    </td>
+                                    <td class="text-truncate" style="max-width: 220px;">{{ r.error or r.description }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <form method="POST" action="{{ url_for('admin.bank_imports_execute') }}" class="row g-2 align-items-end p-3 rounded-3 bg-dark bg-opacity-50 border border-success">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="token" value="{{ staged.token }}">
+                        <div class="col-md-8">
+                            <label class="form-label small fw-bold">{{ _('Import Batch Name (Saved in History)') }}</label>
+                            <input type="text" class="form-control form-control-sm" name="batch_name" value="{{ cfg.batch_name or pv.suggested_batch_name }}" required maxlength="160">
+                        </div>
+                        <div class="col-md-4 d-grid">
+                            <button type="submit" class="btn btn-success fw-bold" {% if pv.counts.new == 0 %}disabled{% endif %}>
+                                <i class="bi bi-database-fill-add me-1"></i> {{ _('Import %(count)d Pending Txns', count=pv.counts.new) }}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+                {% endif %}
+            </section>
+            {% endif %}
+
+            <!-- Import Batches History List (with 1-Click Rollback) -->
+            <section class="glass-panel rounded-4 p-4">
+                <h2 class="h5 fw-bold mb-1">
+                    <i class="bi bi-clock-history text-primary me-2"></i>{{ _('Completed Bank Import Batches') }} ({{ batches|length }})
+                </h2>
+                <p class="small opacity-75 mb-3">{{ _('Track loaded monthly statements by period and roll back any batch in 1 click if needed.') }}</p>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 small">
+                        <thead>
+                            <tr class="text-uppercase opacity-75">
+                                <th>{{ _('Batch Name & File')|forceescape }}</th>
+                                <th>{{ _('Wallet') }}</th>
+                                <th>{{ _('Period') }}</th>
+                                <th>{{ _('Imported / Dup / New') }}</th>
+                                <th class="text-end">{{ _('Actions') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for b in batches %}
+                            <tr>
+                                <td>
+                                    <div class="fw-bold">{{ b.batch_name }}</div>
+                                    <div class="opacity-75">{{ b.original_filename }} &bull; {{ b.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
+                                </td>
+                                <td>{{ b.wallet.name if b.wallet else '—' }}</td>
+                                <td class="text-nowrap">
+                                    {% if b.period_from and b.period_to %}
+                                    <code>{{ b.period_from }}</code> &rarr; <code>{{ b.period_to }}</code>
+                                    {% else %}—{% endif %}
+                                </td>
+                                <td class="text-nowrap">
+                                    <span class="badge bg-success">{{ b.rows_imported }} {{ _('imported') }}</span>
+                                    {% if b.rows_skipped_duplicate %}
+                                    <span class="badge bg-warning text-dark">{{ b.rows_skipped_duplicate }} {{ _('dup') }}</span>
+                                    {% endif %}
+                                    {% if b.new_payees_count or b.new_categories_count %}
+                                    <span class="badge bg-info text-dark">+{{ b.new_payees_count }}P / +{{ b.new_categories_count }}C</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <form method="POST" action="{{ url_for('admin.bank_imports_rollback_batch', batch_id=b.id) }}" class="m-0 d-inline" data-confirm="{{ _('Roll back this batch and delete all transactions imported by it?') }}" onsubmit="return confirm(this.dataset.confirm);">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" title="{{ _('Rollback Batch') }}">
+                                            <i class="bi bi-arrow-counterclockwise me-1"></i>{{ _('Rollback') }}
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center py-4 opacity-75">
+                                    {{ _('No bank statements imported yet.') }}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <!-- RIGHT COLUMN: SAVED BANK PROFILES -->
+        <div class="col-12 col-xl-4">
+            <section class="glass-panel rounded-4 p-4">
+                <h2 class="h5 fw-bold mb-1">
+                    <i class="bi bi-bookmark-star-fill text-warning me-2"></i>{{ _('Saved Import Profiles') }} ({{ profiles|length }})
+                </h2>
+                <p class="small opacity-75 mb-3">{{ _('Save a column mapping once per bank account (e.g. OTP HUF, Revolut EUR) and reuse it every month.') }}</p>
+
+                <div class="d-flex flex-column gap-2">
+                    {% for p in profiles %}
+                    <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary d-flex align-items-start justify-content-between gap-2">
+                        <div class="small">
+                            <div class="fw-bold">{{ p.name }}</div>
+                            <div class="opacity-75">
+                                {{ _('Wallet') }}: {{ p.default_wallet.name if p.default_wallet else '—' }} &bull;
+                                {{ _('Mode') }}: <code>{{ p.amount_mode }}</code>
+                                {% if p.skip_rows %} &bull; {{ _('Skip') }}: {{ p.skip_rows }}{% endif %}
+                            </div>
+                        </div>
+                        <form method="POST" action="{{ url_for('admin.bank_imports_delete_profile', profile_id=p.id) }}" class="m-0">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" title="{{ _('Delete Profile') }}">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </form>
+                    </div>
+                    {% else %}
+                    <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary small opacity-75 text-center">
+                        {{ _('No profiles saved yet. Upload a bank file and enter a profile name during mapping to save one.') }}
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+
+<script>
+const SAVED_BANK_PROFILES = {{ profiles_json | tojson }};
+
+function toggleAmountModeCols() {
+    const sel = document.getElementById('bankAmountMode');
+    if (!sel) return;
+    const isDC = sel.value === 'debit_credit';
+    document.querySelectorAll('.amount-mode-signed').forEach(function (el) { el.classList.toggle('d-none', isDC); });
+    document.querySelectorAll('.amount-mode-dc').forEach(function (el) { el.classList.toggle('d-none', !isDC); });
+}
+
+function applySavedBankProfile(profileId) {
+    const p = SAVED_BANK_PROFILES[String(profileId || '')];
+    if (!p) return;
+    const setVal = function (id, val) {
+        const el = document.getElementById(id);
+        if (el && val !== null && val !== undefined) el.value = String(val);
+    };
+    setVal('bankWalletSelect', p.default_wallet_id || '');
+    setVal('bankSkipRows', p.skip_rows || 0);
+    setVal('bankEncoding', p.file_encoding || 'auto');
+    setVal('bankDelimiter', p.csv_delimiter === '\t' ? 'tab' : (p.csv_delimiter || 'auto'));
+    setVal('bankSheetName', p.sheet_name || '');
+    setVal('bankDateFormat', p.date_format || 'auto');
+    setVal('bankAmountMode', p.amount_mode || 'signed');
+    const inv = document.getElementById('bankInvertSign');
+    if (inv) inv.checked = !!p.invert_sign;
+
+    toggleAmountModeCols();
+    const m = p.mapping || {};
+    Object.keys(m).forEach(function (k) {
+        const sel = document.getElementById('map_' + k);
+        if (sel) sel.value = m[k] || '';
+    });
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    toggleAmountModeCols();
+});
+</script>
+{% endblock %}

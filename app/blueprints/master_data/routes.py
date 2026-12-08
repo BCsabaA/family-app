@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime, time, timezone
 from decimal import Decimal
-from flask import flash, redirect, render_template, request, url_for, jsonify
+from flask import flash, redirect, render_template, request, url_for, jsonify, abort
 from flask_babel import gettext as _
 from flask_login import current_user, login_required
 from sqlalchemy import func
@@ -48,6 +48,8 @@ def _apply_common_audit_filters(stmt, model):
         stmt = stmt.filter(model.is_active.is_(True))
     elif status == "inactive":
         stmt = stmt.filter(model.is_active.is_(False))
+    elif status == "pending" and hasattr(model, "is_pending_review"):
+        stmt = stmt.filter(model.is_pending_review.is_(True))
 
     created_by = request.args.get("created_by_id", "").strip()
     if created_by == "system":
@@ -237,6 +239,8 @@ def save_payee():
         payee.category_type = category_type
         payee.store_id = store_id
         payee.default_category_id = default_category_id
+        payee.is_pending_review = False
+
         flash(_("Payee '%(name)s' updated.", name=payee.name), "success")
     else:
         payee = Payee(
@@ -457,6 +461,8 @@ def save_finance_category():
         cat.color_code = color_code
         cat.icon_class = icon_class
         cat.sort_order = sort_order
+        cat.is_pending_review = False
+        
         flash(_("Finance Category '%(name)s' updated.", name=cat.name), "success")
     else:
         cat = FinanceCategory(
@@ -2191,3 +2197,101 @@ def quick_create_entity():
     except Exception as exc:
         db.session.rollback()
         return jsonify({"status": "error", "error": str(exc)}), 400
+
+# =====================================================================
+# 15. BANK IMPORT PENDING APPROVAL & MERGE ROUTES (v10.5.0)
+# =====================================================================
+@master_data_bp.route("/payees/<int:payee_id>/approve", methods=["POST"])
+@require_permission("finance", "WRITE")
+def approve_payee(payee_id: int):
+    """Approve a bank-imported pending payee (clears is_pending_review)."""
+    payee = db.session.get(Payee, payee_id)
+    if payee is None:
+        abort(404)
+    payee.is_pending_review = False
+    db.session.commit()
+    flash(_("Payee '%(name)s' approved.", name=payee.name), "success")
+    return _redirect_back("master_data.payees_list")
+
+
+@master_data_bp.route("/payees/<int:payee_id>/merge", methods=["POST"])
+@require_permission("finance", "WRITE")
+def merge_payee(payee_id: int):
+    """Merge a pending/duplicate payee into an existing target payee, reassigning all references."""
+    from app.models.finance import RecurringTransaction, Transaction
+    from app.models.shopping import OnlineOrder
+
+    source = db.session.get(Payee, payee_id)
+    target_id = request.form.get("target_payee_id", type=int)
+    target = db.session.get(Payee, target_id) if target_id else None
+    if source is None or target is None or source.id == target.id:
+        flash(_("Please select a valid target payee to merge into."), "warning")
+        return _redirect_back("master_data.payees_list")
+
+    for txn in db.session.scalars(db.select(Transaction).filter_by(payee_id=source.id)).all():
+        txn.payee_id = target.id
+    for rec in db.session.scalars(db.select(RecurringTransaction).filter_by(payee_id=source.id)).all():
+        rec.payee_id = target.id
+    for o in db.session.scalars(db.select(OnlineOrder).filter_by(vendor_payee_id=source.id)).all():
+        o.vendor_payee_id = target.id
+    for o in db.session.scalars(db.select(OnlineOrder).filter_by(carrier_payee_id=source.id)).all():
+        o.carrier_payee_id = target.id
+    for u in db.session.scalars(db.select(User).filter_by(default_payee_id=source.id)).all():
+        u.default_payee_id = target.id
+
+    src_name = source.name
+    db.session.delete(source)
+    db.session.commit()
+    flash(_("Merged payee '%(src)s' into '%(dst)s'.", src=src_name, dst=target.name), "success")
+    return _redirect_back("master_data.payees_list")
+
+
+@master_data_bp.route("/finance-categories/<int:cat_id>/approve", methods=["POST"])
+@require_permission("finance", "WRITE")
+def approve_finance_category(cat_id: int):
+    """Approve a bank-imported pending finance category."""
+    cat = db.session.get(FinanceCategory, cat_id)
+    if cat is None:
+        abort(404)
+    cat.is_pending_review = False
+    db.session.commit()
+    flash(_("Finance category '%(name)s' approved.", name=cat.name), "success")
+    return _redirect_back("master_data.finance_categories_list")
+
+
+@master_data_bp.route("/finance-categories/<int:cat_id>/merge", methods=["POST"])
+@require_permission("finance", "WRITE")
+def merge_finance_category(cat_id: int):
+    """Merge a pending/duplicate finance category into an existing target category."""
+    from app.models.finance import BudgetLine, RecurringTransaction, TransactionSplit
+
+    source = db.session.get(FinanceCategory, cat_id)
+    target_id = request.form.get("target_category_id", type=int)
+    target = db.session.get(FinanceCategory, target_id) if target_id else None
+    if source is None or target is None or source.id == target.id:
+        flash(_("Please select a valid target category to merge into."), "warning")
+        return _redirect_back("master_data.finance_categories_list")
+
+    for sp in db.session.scalars(db.select(TransactionSplit).filter_by(category_id=source.id)).all():
+        sp.category_id = target.id
+    for p in db.session.scalars(db.select(Payee).filter_by(default_category_id=source.id)).all():
+        p.default_category_id = target.id
+    for rec in db.session.scalars(db.select(RecurringTransaction).filter_by(category_id=source.id)).all():
+        rec.category_id = target.id
+    for u in db.session.scalars(db.select(User).filter_by(default_category_id=source.id)).all():
+        u.default_category_id = target.id
+    for bl in db.session.scalars(db.select(BudgetLine).filter_by(category_id=source.id)).all():
+        existing_bl = db.session.scalar(
+            db.select(BudgetLine).filter_by(budget_id=bl.budget_id, category_id=target.id)
+        )
+        if existing_bl:
+            existing_bl.planned_amount = existing_bl.planned_amount + bl.planned_amount
+            db.session.delete(bl)
+        else:
+            bl.category_id = target.id
+
+    src_name = source.name
+    db.session.delete(source)
+    db.session.commit()
+    flash(_("Merged category '%(src)s' into '%(dst)s'.", src=src_name, dst=target.name), "success")
+    return _redirect_back("master_data.finance_categories_list")

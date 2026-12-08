@@ -429,3 +429,213 @@ def backups_import_cancel():
     discard_staged_backup(token)
     flash(_("Staged backup import cancelled."), "info")
     return redirect(url_for("admin.backups"))
+
+# =========================================================================
+# BANK STATEMENT IMPORT ENGINE (CSV / XLSX — v10.5.0)
+# =========================================================================
+
+
+@admin_bp.route("/bank-imports", methods=["GET"])
+@admin_required
+def bank_imports():
+    """Render the generalized Bank Statement Import workspace (Upload, Mapping, Profiles, Batch History)."""
+    import json
+    from app.models.finance import BankImportBatch, BankImportProfile, Wallet
+    from app.services.bank_import_service import (
+        cleanup_stale_staged_imports,
+        get_staged_bank_import,
+    )
+
+    cleanup_stale_staged_imports()
+    stage_token = (request.args.get("stage") or "").strip()
+    staged = get_staged_bank_import(stage_token) if stage_token else None
+
+    profiles = db.session.scalars(
+        db.select(BankImportProfile).order_by(BankImportProfile.name.asc())
+    ).all()
+    profiles_json = {
+        str(p.id): {
+            "id": p.id,
+            "name": p.name,
+            "default_wallet_id": p.default_wallet_id,
+            "file_encoding": p.file_encoding,
+            "csv_delimiter": p.csv_delimiter,
+            "skip_rows": p.skip_rows,
+            "sheet_name": p.sheet_name or "",
+            "date_format": p.date_format,
+            "amount_mode": p.amount_mode,
+            "invert_sign": bool(p.invert_sign),
+            "mapping": json.loads(p.column_mapping_json or "{}"),
+        }
+        for p in profiles
+    }
+
+    wallets = db.session.scalars(
+        db.select(Wallet).filter_by(is_active=True).order_by(Wallet.name.asc())
+    ).all()
+    batches = db.session.scalars(
+        db.select(BankImportBatch).order_by(BankImportBatch.created_at.desc(), BankImportBatch.id.desc()).limit(50)
+    ).all()
+
+    return render_template(
+        "admin/bank_imports.html",
+        staged=staged,
+        profiles=profiles,
+        profiles_json=profiles_json,
+        wallets=wallets,
+        batches=batches,
+    )
+
+
+@admin_bp.route("/bank-imports/upload", methods=["POST"])
+@admin_required
+def bank_imports_upload():
+    """Stage an uploaded CSV or XLSX bank statement and redirect to column mapping."""
+    from app.services.bank_import_service import BankImportError, stage_uploaded_bank_file
+
+    file_obj = request.files.get("bank_file")
+    try:
+        meta = stage_uploaded_bank_file(file_obj)
+        flash(_("File '%(name)s' loaded (%(rows)d data rows detected). Map columns below.", name=meta["original_filename"], rows=meta["total_data_rows"]), "info")
+        return redirect(url_for("admin.bank_imports", stage=meta["token"]))
+    except BankImportError as exc:
+        flash(_("Bank file upload failed: %(error)s", error=exc), "danger")
+        return redirect(url_for("admin.bank_imports"))
+
+
+@admin_bp.route("/bank-imports/preview", methods=["POST"])
+@admin_required
+def bank_imports_preview():
+    """Apply column mapping (and optionally save profile) to generate a dry-run import preview."""
+    from app.services.bank_import_service import (
+        LOGICAL_FIELDS,
+        BankImportError,
+        preview_staged_bank_import,
+        save_bank_import_profile,
+    )
+
+    token = (request.form.get("token") or "").strip()
+    try:
+        mapping = {field: (request.form.get(f"map_{field}") or "").strip() for field in LOGICAL_FIELDS}
+        wallet_id = request.form.get("wallet_id", type=int)
+        profile_id = request.form.get("profile_id", type=int) or None
+        file_encoding = (request.form.get("file_encoding") or "auto").strip()
+        csv_delimiter = request.form.get("csv_delimiter") or "auto"
+        if csv_delimiter == "tab":
+            csv_delimiter = "\t"
+        skip_rows = request.form.get("skip_rows", 0, type=int) or 0
+        sheet_name = (request.form.get("sheet_name") or "").strip()
+        date_format = (request.form.get("date_format") or "auto").strip()
+        amount_mode = (request.form.get("amount_mode") or "signed").strip()
+        invert_sign = _is_truthy(request.form.get("invert_sign"))
+        batch_name = (request.form.get("batch_name") or "").strip()
+
+        save_profile_name = (request.form.get("save_profile_name") or "").strip()
+        if save_profile_name:
+            saved_profile = save_bank_import_profile(
+                name=save_profile_name,
+                default_wallet_id=wallet_id,
+                file_encoding=file_encoding,
+                csv_delimiter=csv_delimiter,
+                skip_rows=skip_rows,
+                sheet_name=sheet_name or None,
+                date_format=date_format,
+                amount_mode=amount_mode,
+                invert_sign=invert_sign,
+                mapping=mapping,
+                profile_id=profile_id,
+            )
+            profile_id = saved_profile.id
+            flash(_("Saved bank import profile '%(name)s'.", name=saved_profile.name), "success")
+
+        config = {
+            "profile_id": profile_id,
+            "wallet_id": wallet_id,
+            "batch_name": batch_name,
+            "file_encoding": file_encoding,
+            "csv_delimiter": csv_delimiter,
+            "skip_rows": skip_rows,
+            "sheet_name": sheet_name,
+            "date_format": date_format,
+            "amount_mode": amount_mode,
+            "invert_sign": invert_sign,
+            "mapping": mapping,
+        }
+        preview_staged_bank_import(token, config)
+        return redirect(url_for("admin.bank_imports", stage=token))
+    except BankImportError as exc:
+        flash(_("Preview failed: %(error)s", error=exc), "danger")
+        return redirect(url_for("admin.bank_imports", stage=token))
+
+
+@admin_bp.route("/bank-imports/execute", methods=["POST"])
+@admin_required
+def bank_imports_execute():
+    """Execute staged bank import into pending finance transactions and log the batch."""
+    from app.services.bank_import_service import BankImportError, execute_staged_bank_import
+
+    token = (request.form.get("token") or "").strip()
+    batch_name = (request.form.get("batch_name") or "").strip()
+    try:
+        batch = execute_staged_bank_import(token, batch_name_override=batch_name or None)
+        flash(
+            _(
+                "Bank import '%(name)s' complete: %(imp)d pending transaction(s) created, %(dup)d duplicate(s) skipped, %(np)d new pending payee(s), %(nc)d new pending category(ies).",
+                name=batch.batch_name,
+                imp=batch.rows_imported,
+                dup=batch.rows_skipped_duplicate,
+                np=batch.new_payees_count,
+                nc=batch.new_categories_count,
+            ),
+            "success",
+        )
+        return redirect(url_for("admin.bank_imports"))
+    except BankImportError as exc:
+        flash(_("Bank import execution failed: %(error)s", error=exc), "danger")
+        return redirect(url_for("admin.bank_imports", stage=token))
+
+
+@admin_bp.route("/bank-imports/cancel", methods=["POST"])
+@admin_required
+def bank_imports_cancel():
+    """Discard a staged bank statement upload."""
+    from app.services.bank_import_service import discard_staged_import
+
+    discard_staged_import((request.form.get("token") or "").strip())
+    flash(_("Staged bank import cancelled."), "info")
+    return redirect(url_for("admin.bank_imports"))
+
+
+@admin_bp.route("/bank-imports/profiles/<int:profile_id>/delete", methods=["POST"])
+@admin_required
+def bank_imports_delete_profile(profile_id: int):
+    """Delete a saved bank import mapping profile."""
+    from app.services.bank_import_service import BankImportError, delete_bank_import_profile
+
+    try:
+        delete_bank_import_profile(profile_id)
+        flash(_("Bank import profile deleted."), "info")
+    except BankImportError as exc:
+        flash(str(exc), "danger")
+    return redirect(url_for("admin.bank_imports"))
+
+
+@admin_bp.route("/bank-imports/batches/<int:batch_id>/rollback", methods=["POST"])
+@admin_required
+def bank_imports_rollback_batch(batch_id: int):
+    """1-click rollback: delete all transactions imported in this batch and remove the batch entry."""
+    from app.services.bank_import_service import BankImportError, rollback_bank_import_batch
+
+    try:
+        info = rollback_bank_import_batch(batch_id)
+        flash(
+            _(
+                "Rolled back batch '%(name)s': %(count)d imported transaction(s) removed.",
+                name=info["batch_name"],
+                count=info["deleted_transactions"],
+            ),
+            "warning",
+        )
+    except BankImportError as exc:
+        flash(str(exc), "danger")
+    return redirect(url_for("admin.bank_imports"))

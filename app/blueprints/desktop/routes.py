@@ -164,7 +164,14 @@ def _get_pending_review_counts() -> dict[str, int]:
         if o.is_pickup_urgent
     ]
     urgent_orders_count = len(urgent_orders)
-    
+
+    pending_payees_count = db.session.scalar(
+        db.select(db.func.count(Payee.id)).filter_by(is_pending_review=True)
+    ) or 0
+    pending_cats_count = db.session.scalar(
+        db.select(db.func.count(FinanceCategory.id)).filter_by(is_pending_review=True)
+    ) or 0
+
     return {
         "transactions": pending_txns,
         "tasks": inbox_tasks,
@@ -174,6 +181,7 @@ def _get_pending_review_counts() -> dict[str, int]:
         "missing_expiry": missing_expiry_count,
         "expired_stock": expired_stock_count,
         "orders": urgent_orders_count,
+        "pending_master_data": pending_payees_count + pending_cats_count,
         "total": (
             pending_txns
             + inbox_tasks
@@ -183,6 +191,8 @@ def _get_pending_review_counts() -> dict[str, int]:
             + missing_expiry_count
             + expired_stock_count
             + urgent_orders_count
+            + pending_payees_count
+            + pending_cats_count
         ),
     }
 
@@ -406,6 +416,13 @@ def inbox_review():
         db.select(User).order_by(User.display_name.asc())
     ).all()
 
+    pending_payees = db.session.scalars(
+        db.select(Payee).filter_by(is_pending_review=True).order_by(Payee.name.asc())
+    ).all()
+    pending_categories = db.session.scalars(
+        db.select(FinanceCategory).filter_by(is_pending_review=True).order_by(FinanceCategory.name.asc())
+    ).all()
+
     return render_template(
         "desktop/inbox.html",
         pending_txns=pending_txns,
@@ -425,7 +442,8 @@ def inbox_review():
         priorities=TASK_PRIORITIES,
         can_write_notes=True,
         urgent_orders=urgent_orders,
-        
+        pending_payees=pending_payees,
+        pending_categories=pending_categories,        
     )
 
 

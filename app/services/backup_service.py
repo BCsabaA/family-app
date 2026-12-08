@@ -93,6 +93,8 @@ TABLE_CATALOG: list[TableSpec] = [
     TableSpec("fin_payees", "finance", "Payees / Partners", is_master_data=True, natural_keys=(("name",),)),
     TableSpec("fin_monthly_budgets", "finance", "Monthly Budgets", is_master_data=False, natural_keys=(("year_month",),)),
     TableSpec("fin_budget_lines", "finance", "Monthly Budget Lines", is_master_data=False, natural_keys=(("budget_id", "category_id"),)),
+    TableSpec("fin_bank_import_profiles", "finance", "Bank Import Profiles", is_master_data=True, natural_keys=(("name",),)),
+    TableSpec("fin_bank_import_batches", "finance", "Bank Import Batches", is_master_data=False),
     TableSpec("fin_transactions", "finance", "Finance Transactions", is_master_data=False),
     TableSpec("fin_transaction_tags", "finance", "Transaction Tags (M:N)", is_master_data=False),
     TableSpec("fin_transaction_splits", "finance", "Transaction Splits", is_master_data=False),
