@@ -15,6 +15,7 @@ from app.models.finance import (
     Transaction,
     TransactionSplit,
     Wallet,
+    PayeeAlias,
 )
 from app.models.inventory import (
     InventoryBatch,

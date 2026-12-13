@@ -160,15 +160,6 @@
                     {% for row in decorated_items %}
                     {% set ln = row.line %}
                     <tr class="{% if ln.status == 'IN_CART' %}table-active opacity-75{% endif %}">
-                        <td>
-                            <form method="POST" action="{{ url_for('shopping.toggle_list_item_route', list_item_id=ln.id) }}" class="m-0">
-                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                <input type="hidden" name="next" value="{{ request.full_path }}">
-                                <button type="submit" class="btn btn-sm {% if ln.status == 'IN_CART' %}btn-success{% else %}btn-outline-light{% endif %} px-2 py-1" title="{{ _('Toggle In Cart') }}">
-                                    <i class="bi {% if ln.status == 'IN_CART' %}bi-cart-check-fill{% else %}bi-cart-plus{% endif %}"></i>
-                                </button>
-                            </form>
-                        </td>
                          <td>
                              <div class="d-flex align-items-center gap-1">
                                  {% if ln.status == 'NEEDED' %}

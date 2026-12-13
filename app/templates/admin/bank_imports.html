@@ -1,8 +1,27 @@
 {% extends "base.html" %}
+{% from "components/_searchable_select.html" import render_searchable_select, render_searchable_select_scripts %}
 
 {% block title %}{{ _('Bank Import (CSV / XLSX)') }} — family-app{% endblock %}
 
 {% block content %}
+
+{% set bi_payee_opts = [] %}
+{% set bi_payee_default_cat_map = {} %}
+{% for py in payees %}
+    {% set _noop = bi_payee_opts.append({'id': py.id, 'label': py.name}) %}
+    {% if py.default_category %}
+        {% set _noop = bi_payee_default_cat_map.update({py.id|string: {'id': py.default_category.id, 'label': py.default_category.name ~ ' (' ~ _(py.default_category.type) ~ ')'}}) %}
+    {% endif %}
+{% endfor %}
+
+{% set bi_fcat_opts = [] %}
+{% set bi_fcat_label_map = {} %}
+{% for fc in fin_categories %}
+    {% set lbl = fc.name ~ ' (' ~ _(fc.type) ~ ')' %}
+    {% set _noop = bi_fcat_opts.append({'id': fc.id, 'label': lbl}) %}
+    {% set _noop = bi_fcat_label_map.update({fc.id|string: lbl}) %}
+{% endfor %}
+
 <div class="container-fluid py-4 px-3 px-lg-5">
     <!-- Top Header -->
     <div class="glass-panel rounded-4 p-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
@@ -12,7 +31,7 @@
             </div>
             <div>
                 <h1 class="h4 fw-bold mb-1">{{ _('Bank Statement Import Engine (CSV / XLSX)') }}</h1>
-                <p class="small opacity-75 mb-0">{{ _('Map bank export columns, save reusable profiles (e.g. OTP, Revolut), inspect dry-run previews, and load pending transactions with duplicate protection') }}</p>
+                <p class="small opacity-75 mb-0">{{ _('Map bank export columns, save reusable profiles (e.g. OTP, Revolut), reconcile existing checkout/manual transactions, and learn bank payee aliases') }}</p>
             </div>
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
@@ -29,7 +48,7 @@
     </div>
 
     <div class="row g-4">
-        <!-- LEFT COLUMN: STEP 1 UPLOAD + STEP 2 MAPPING & DRY-RUN PREVIEW -->
+        <!-- LEFT COLUMN: STEP 1 UPLOAD + STEP 2 MAPPING + STEP 3 RECONCILIATION & EXECUTE -->
         <div class="col-12 col-xl-8">
             {% if not staged %}
             <!-- Step 1: Upload Bank Statement File -->
@@ -42,13 +61,26 @@
                 </p>
                 <form method="POST" action="{{ url_for('admin.bank_imports_upload') }}" enctype="multipart/form-data" class="row g-3 align-items-end">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <div class="col-md-8">
+                    <div class="col-md-5">
                         <label class="form-label small fw-bold">{{ _('Bank Statement File (.csv, .xlsx)') }}</label>
-                        <input type="file" class="form-control" name="bank_file" accept=".csv,.xlsx" required>
+                        <input type="file" class="form-control form-control-sm" name="bank_file" accept=".csv,.xlsx" required>
                     </div>
-                    <div class="col-md-4 d-grid">
-                        <button type="submit" class="btn btn-info text-dark fw-bold">
-                            <i class="bi bi-search me-1"></i> {{ _('Upload & Inspect Columns')|forceescape }}
+                    <div class="col-6 col-md-2">
+                        <label class="form-label small fw-bold" title="{{ _('Exact 1-based row number containing column headers (e.g. 16 for OTP exports)') }}">{{ _('Header Row #') }}</label>
+                        <input type="number" min="1" max="200" class="form-control form-control-sm" name="header_row" id="uploadHeaderRow" value="1" required>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label class="form-label small">{{ _('Preset Profile (Optional)') }}</label>
+                        <select class="form-select form-select-sm" name="profile_id" onchange="syncUploadHeaderFromProfile(this.value)">
+                            <option value="">{{ _('— None / Manual —') }}</option>
+                            {% for p in profiles %}
+                            <option value="{{ p.id }}">{{ p.name }} ({{ _('Row') }} {{ (p.skip_rows or 0) + 1 }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-2 d-grid">
+                        <button type="submit" class="btn btn-sm btn-info text-dark fw-bold">
+                            <i class="bi bi-search me-1"></i> {{ _('Upload') }}
                         </button>
                     </div>
                 </form>
@@ -137,11 +169,20 @@
                         </div>
                     </div>
 
-                    <!-- Row 2: File Format Options -->
+                    <!-- Row 2: File Format & Match Tolerance Options -->
                     <div class="row g-2 mb-3">
                         <div class="col-6 col-md-2">
-                            <label class="form-label small">{{ _('Skip Top Rows') }}</label>
-                            <input type="number" min="0" max="50" class="form-control form-control-sm" name="skip_rows" id="bankSkipRows" value="{{ cfg.skip_rows or 0 }}">
+                            <label class="form-label small" title="{{ _('Exact 1-based row number containing column headers') }}">{{ _('Header Row #') }}</label>
+                            <div class="input-group input-group-sm">
+                                <input type="number" min="1" max="200" class="form-control" name="header_row" id="bankHeaderRow" value="{{ (cfg.skip_rows or 0) + 1 }}">
+                                <button type="submit"
+                                        class="btn btn-outline-info"
+                                        formaction="{{ url_for('admin.bank_imports_reload_headers') }}"
+                                        formnovalidate
+                                        title="{{ _('Reload column headers from this row / sheet') }}">
+                                    <i class="bi bi-arrow-clockwise"></i>
+                                </button>
+                            </div>
                         </div>
                         {% if staged.file_ext == '.csv' %}
                         <div class="col-6 col-md-2">
@@ -172,16 +213,20 @@
                             </select>
                         </div>
                         {% endif %}
-                        <div class="col-6 col-md-3">
+                        <div class="col-6 col-md-2">
                             <label class="form-label small">{{ _('Date Format') }}</label>
                             <input type="text" class="form-control form-control-sm" name="date_format" id="bankDateFormat" value="{{ cfg.date_format or 'auto' }}" placeholder="auto / %Y.%m.%d">
                         </div>
-                        <div class="col-12 col-md-3">
+                        <div class="col-6 col-md-2">
                             <label class="form-label small">{{ _('Amount Mode') }}</label>
                             <select class="form-select form-select-sm" name="amount_mode" id="bankAmountMode" onchange="toggleAmountModeCols()">
-                                <option value="signed" {% if cfg.amount_mode != 'debit_credit' %}selected{% endif %}>{{ _('Single Signed Column (-/+)') }}</option>
+                                <option value="signed" {% if cfg.amount_mode != 'debit_credit' %}selected{% endif %}>{{ _('Single Signed (-/+)') }}</option>
                                 <option value="debit_credit" {% if cfg.amount_mode == 'debit_credit' %}selected{% endif %}>{{ _('Separate Debit & Credit')|forceescape }}</option>
                             </select>
+                        </div>
+                        <div class="col-6 col-md-2">
+                            <label class="form-label small" title="{{ _('Max date difference in days to match existing checkout/manual transactions') }}">{{ _('Match Window (±d)') }}</label>
+                            <input type="number" min="0" max="30" class="form-control form-control-sm" name="match_window_days" id="bankMatchWindow" value="{{ cfg.match_window_days if cfg.match_window_days is defined and cfg.match_window_days is not none else 4 }}">
                         </div>
                     </div>
 
@@ -302,34 +347,41 @@
                     </div>
                 </form>
 
-                <!-- Step 3: Dry-Run Preview & Execute -->
+                <!-- Step 3: Dry-Run Preview, Reconciliation Decisions & Execute -->
                 {% if staged.preview %}
                 {% set pv = staged.preview %}
+                {% set match_cnt = pv.counts.match if pv.counts.match is defined else 0 %}
                 <div class="mt-4 pt-4 border-top border-secondary">
                     <h3 class="h5 fw-bold text-success mb-3">
-                        <i class="bi bi-check2-circle me-2"></i>{{ _('Step 3: Dry-Run Preview & Confirm Import')|forceescape }}
+                        <i class="bi bi-check2-circle me-2"></i>{{ _('Step 3: Dry-Run Preview, Reconciliation & Confirm Import')|forceescape }}
                     </h3>
 
                     <div class="row g-2 mb-3 text-center">
-                        <div class="col-6 col-md-3">
+                        <div class="col-6 col-md">
                             <div class="p-2 rounded-3 bg-dark bg-opacity-50 border border-success">
                                 <div class="small opacity-75">{{ _('New Pending Txns') }}</div>
                                 <div class="fs-5 fw-bold text-success">{{ pv.counts.new }}</div>
                             </div>
                         </div>
-                        <div class="col-6 col-md-3">
+                        <div class="col-6 col-md">
+                            <div class="p-2 rounded-3 bg-dark bg-opacity-50 border border-primary">
+                                <div class="small opacity-75">{{ _('Matched Existing') }}</div>
+                                <div class="fs-5 fw-bold text-primary">{{ match_cnt }}</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-md">
                             <div class="p-2 rounded-3 bg-dark bg-opacity-50 border border-warning">
                                 <div class="small opacity-75">{{ _('Duplicates Skipped') }}</div>
                                 <div class="fs-5 fw-bold text-warning">{{ pv.counts.duplicate }}</div>
                             </div>
                         </div>
-                        <div class="col-6 col-md-3">
+                        <div class="col-6 col-md">
                             <div class="p-2 rounded-3 bg-dark bg-opacity-50 border border-info">
                                 <div class="small opacity-75">{{ _('New Pending Payees') }}</div>
                                 <div class="fs-5 fw-bold text-info">{{ pv.new_payees|length }}</div>
                             </div>
                         </div>
-                        <div class="col-6 col-md-3">
+                        <div class="col-6 col-md">
                             <div class="p-2 rounded-3 bg-dark bg-opacity-50 border border-secondary">
                                 <div class="small opacity-75">{{ _('Skipped / Errors') }}</div>
                                 <div class="fs-5 fw-bold {% if pv.counts.error %}text-danger{% else %}opacity-75{% endif %}">{{ pv.counts.error }}</div>
@@ -348,58 +400,171 @@
                     </div>
                     {% endif %}
 
-                    <div class="table-responsive rounded-3 border border-secondary mb-3" style="max-height: 300px;">
-                        <table class="table table-sm table-hover align-middle mb-0 small">
-                            <thead>
-                                <tr class="opacity-75">
-                                    <th>#</th>
-                                    <th>{{ _('Status') }}</th>
-                                    <th>{{ _('Date') }}</th>
-                                    <th>{{ _('Type') }}</th>
-                                    <th class="text-end">{{ _('Amount') }}</th>
-                                    <th>{{ _('Payee') }}</th>
-                                    <th>{{ _('Category') }}</th>
-                                    <th>{{ _('Description') }}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for r in pv.sample_parsed %}
-                                <tr class="{% if r.status == 'DUPLICATE' %}opacity-50{% elif r.status == 'ERROR' %}table-danger{% endif %}">
-                                    <td>{{ r.row_num }}</td>
-                                    <td>
-                                        {% if r.status == 'NEW' %}<span class="badge bg-success">{{ _('NEW') }}</span>
-                                        {% elif r.status == 'DUPLICATE' %}<span class="badge bg-warning text-dark">{{ _('DUPLICATE') }}</span>
-                                        {% else %}<span class="badge bg-danger">{{ _('SKIP') }}</span>{% endif %}
-                                    </td>
-                                    <td><code>{{ r.transaction_date }}</code></td>
-                                    <td>{{ _(r.transaction_type) if r.transaction_type else '—' }}</td>
-                                    <td class="text-end fw-semibold">{{ r.amount }} {{ r.currency_code }}</td>
-                                    <td>
-                                        {{ r.payee_name or '—' }}
-                                        {% if r.payee_is_new %}<span class="badge bg-info text-dark ms-1">{{ _('New') }}</span>{% endif %}
-                                    </td>
-                                    <td>
-                                        {{ r.category_name or '—' }}
-                                        {% if r.category_is_new %}<span class="badge bg-info text-dark ms-1">{{ _('New') }}</span>{% endif %}
-                                    </td>
-                                    <td class="text-truncate" style="max-width: 220px;">{{ r.error or r.description }}</td>
-                                </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <form method="POST" action="{{ url_for('admin.bank_imports_execute') }}" class="row g-2 align-items-end p-3 rounded-3 bg-dark bg-opacity-50 border border-success">
+                    <!-- Unified Form wrapping per-row decisions + batch execution -->
+                    <form method="POST" action="{{ url_for('admin.bank_imports_execute') }}">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="hidden" name="token" value="{{ staged.token }}">
-                        <div class="col-md-8">
-                            <label class="form-label small fw-bold">{{ _('Import Batch Name (Saved in History)') }}</label>
-                            <input type="text" class="form-control form-control-sm" name="batch_name" value="{{ cfg.batch_name or pv.suggested_batch_name }}" required maxlength="160">
+
+                        <div class="table-responsive rounded-3 border border-secondary mb-3" style="overflow-x: auto; padding-bottom: 230px;">
+                            <table class="table table-sm table-hover align-middle mb-0 small">
+                                <thead>
+                                    <tr class="opacity-75">
+                                        <th>#</th>
+                                        <th>{{ _('Status') }}</th>
+                                        <th>{{ _('Date') }}</th>
+                                        <th class="text-end">{{ _('Amount') }}</th>
+                                        <th style="min-width: 220px;">{{ _('Payee') }}</th>
+                                        <th style="min-width: 210px;">{{ _('Category') }}</th>
+                                        <th>{{ _('Match / Description') }}</th>
+                                        <th>{{ _('Action') }}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for r in pv.sample_parsed %}
+                                    {% set raw_norm = (r.raw_payee_name or '')|trim|lower %}
+                                    {% set init_cat_lbl = bi_fcat_label_map.get(r.resolved_category_id|string, r.category_name or '') %}
+                                    <tr class="bank-preview-row {% if r.status == 'DUPLICATE' %}opacity-50{% elif r.status == 'ERROR' %}table-danger{% elif r.status == 'POSSIBLE_MATCH' %}table-primary bg-opacity-10{% endif %}"
+                                        data-row-num="{{ r.row_num }}"
+                                        data-row-status="{{ r.status }}"
+                                        data-raw-payee="{{ raw_norm }}">
+                                        <td>{{ r.row_num }}</td>
+                                        <td class="text-nowrap">
+                                            {% if r.status == 'NEW' %}<span class="badge bg-success">{{ _('NEW') }}</span>
+                                            {% elif r.status == 'POSSIBLE_MATCH' %}
+                                                <span class="badge bg-primary">{{ _('MATCH') }}</span>
+                                                {% if r.match_confidence == 'HIGH' %}
+                                                <span class="badge bg-info text-dark" title="{{ _('Amount, date window, and payee match') }}">{{ _('High') }}</span>
+                                                {% endif %}
+                                            {% elif r.status == 'DUPLICATE' %}<span class="badge bg-warning text-dark">{{ _('DUPLICATE') }}</span>
+                                            {% else %}<span class="badge bg-danger">{{ _('SKIP') }}</span>{% endif %}
+                                            <div class="opacity-75 mt-1" style="font-size: 0.68rem;">{{ _(r.transaction_type) if r.transaction_type else '' }}</div>
+                                        </td>
+                                        <td class="text-nowrap"><code>{{ r.transaction_date }}</code></td>
+                                        <td class="text-end fw-semibold text-nowrap {% if r.transaction_type == 'EXPENSE' %}text-danger{% elif r.transaction_type == 'INCOME' %}text-success{% endif %}">
+                                            {% if r.transaction_type == 'EXPENSE' %}-{% elif r.transaction_type == 'INCOME' %}+{% endif %}{{ r.amount }} {{ r.currency_code }}
+                                        </td>
+                                        <td class="bank-preview-payee-cell">
+                                            {% if r.status == 'NEW' %}
+                                            {{ render_searchable_select(
+                                                'bi_payee_' ~ r.row_num,
+                                                'row_payee_id_' ~ r.row_num,
+                                                bi_payee_opts,
+                                                selected_id=r.resolved_payee_id,
+                                                selected_label=r.payee_name or '',
+                                                placeholder=_('Search payee or + add...'),
+                                                entity_type='payee',
+                                                allow_empty=True,
+                                                input_name='row_payee_text_' ~ r.row_num
+                                            ) }}
+                                            {% if r.raw_payee_name %}
+                                            <div class="d-flex align-items-center gap-1 mt-1" style="font-size: 0.7rem;">
+                                                <span class="opacity-50 text-truncate" style="max-width: 175px;" title="{{ r.raw_payee_name }}">{{ _('Bank') }}: {{ r.raw_payee_name }}</span>
+                                                {% if r.payee_via_alias %}
+                                                <span class="badge bg-success-subtle text-success border border-success-subtle">{{ _('Alias') }}</span>
+                                                {% elif r.payee_is_new %}
+                                                <span class="badge bg-info text-dark bank-new-payee-badge">{{ _('New') }}</span>
+                                                {% endif %}
+                                            </div>
+                                            {% endif %}
+                                            {% else %}
+                                            <div>
+                                                {{ r.payee_name or '—' }}
+                                                {% if r.payee_via_alias %}
+                                                <span class="badge bg-success-subtle text-success border border-success-subtle ms-1">{{ _('Alias') }}</span>
+                                                {% endif %}
+                                            </div>
+                                            {% if r.payee_via_alias and r.raw_payee_name %}
+                                            <div class="opacity-50" style="font-size: 0.7rem;">{{ r.raw_payee_name }}</div>
+                                            {% endif %}
+                                            {% endif %}
+                                        </td>
+                                        <td class="bank-preview-cat-cell">
+                                            {% if r.status == 'NEW' %}
+                                            {{ render_searchable_select(
+                                                'bi_cat_' ~ r.row_num,
+                                                'row_category_id_' ~ r.row_num,
+                                                bi_fcat_opts,
+                                                selected_id=r.resolved_category_id,
+                                                selected_label=init_cat_lbl,
+                                                placeholder=_('Search category or + add...'),
+                                                entity_type='finance_category',
+                                                allow_empty=True,
+                                                input_name='row_category_text_' ~ r.row_num
+                                            ) }}
+                                            {% if r.category_is_new %}
+                                            <div class="mt-1" style="font-size: 0.7rem;">
+                                                <span class="badge bg-info text-dark">{{ _('New') }}</span>
+                                            </div>
+                                            {% endif %}
+                                            {% else %}
+                                            <span class="opacity-75">{{ init_cat_lbl or '—' }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td style="max-width: 240px;">
+                                            {% if r.status == 'POSSIBLE_MATCH' and r.matched_txn %}
+                                            {% set mt = r.matched_txn %}
+                                            <div class="p-1 px-2 rounded-2 bg-dark bg-opacity-50 border border-primary border-opacity-50">
+                                                <div class="fw-semibold text-info">
+                                                    <i class="bi bi-link-45deg me-1"></i>{{ _('Existing Txn #%(id)s', id=mt.id) }}
+                                                    (<code>{{ mt.transaction_date }}</code>{% if mt.day_diff %}, ±{{ mt.day_diff }}d{% endif %})
+                                                </div>
+                                                <div class="opacity-75 text-truncate" style="font-size: 0.74rem;">
+                                                    {{ mt.payee_name or '—' }}{% if mt.splits_summary %} &bull; {{ mt.splits_summary }}{% elif mt.description %} &bull; {{ mt.description }}{% endif %}
+                                                </div>
+                                            </div>
+                                            {% else %}
+                                            <div class="text-truncate" title="{{ r.error or r.description }}">{{ r.error or r.description }}</div>
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-nowrap">
+                                            {% if r.status == 'POSSIBLE_MATCH' %}
+                                            <select name="row_action_{{ r.row_num }}" class="form-select form-select-sm py-0" style="min-width: 145px;">
+                                                <option value="reconcile" selected>{{ _('Link & Keep Splits')|forceescape }}</option>
+                                                <option value="import_new">{{ _('Import as New') }}</option>
+                                                <option value="skip">{{ _('Skip Row') }}</option>
+                                            </select>
+                                            {% elif r.status == 'NEW' %}
+                                            <select name="row_action_{{ r.row_num }}" class="form-select form-select-sm py-0" style="min-width: 120px;">
+                                                <option value="import_new" selected>{{ _('Import Pending') }}</option>
+                                                <option value="skip">{{ _('Skip Row') }}</option>
+                                            </select>
+                                            {% else %}
+                                            <span class="opacity-50">—</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
                         </div>
-                        <div class="col-md-4 d-grid">
-                            <button type="submit" class="btn btn-success fw-bold" {% if pv.counts.new == 0 %}disabled{% endif %}>
-                                <i class="bi bi-database-fill-add me-1"></i> {{ _('Import %(count)d Pending Txns', count=pv.counts.new) }}
-                            </button>
+
+                        <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-success">
+                            <div class="d-flex flex-wrap gap-3 mb-3">
+                                <div class="form-check form-switch m-0">
+                                    <input class="form-check-input" type="checkbox" name="learn_aliases" value="1" id="chkLearnAliases" checked>
+                                    <label class="form-check-label small" for="chkLearnAliases">{{ _('Learn bank payee names as aliases when linking or reassigning') }}</label>
+                            </div>
+                                <div class="form-check form-switch m-0">
+                                    <input class="form-check-input" type="checkbox" name="approve_reconciled_pending" value="1" id="chkApproveRec" checked>
+                                    <label class="form-check-label small" for="chkApproveRec">{{ _('Approve categorized pending transactions on link') }}</label>
+                                </div>
+                            </div>
+                            <div class="row g-2 align-items-end">
+                                <div class="col-md-8">
+                                    <label class="form-label small fw-bold">{{ _('Import Batch Name (Saved in History)') }}</label>
+                                    <input type="text" class="form-control form-control-sm" name="batch_name" value="{{ cfg.batch_name or pv.suggested_batch_name }}" required maxlength="160">
+                                </div>
+                                <div class="col-md-4 d-grid">
+                                    <button type="submit" class="btn btn-success fw-bold" {% if pv.counts.new == 0 and match_cnt == 0 %}disabled{% endif %}>
+                                        <i class="bi bi-database-fill-add me-1"></i>
+                                        {% if match_cnt > 0 %}
+                                        {{ _('Import %(new)d & Link %(match)d', new=pv.counts.new, match=match_cnt)|forceescape }}
+                                        {% else %}
+                                        {{ _('Import %(count)d Pending Txns', count=pv.counts.new) }}
+                                        {% endif %}
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                     </form>
                 </div>
@@ -407,12 +572,12 @@
             </section>
             {% endif %}
 
-            <!-- Import Batches History List (with 1-Click Rollback) -->
+            <!-- Import Batches History List (with Safe 1-Click Rollback) -->
             <section class="glass-panel rounded-4 p-4">
                 <h2 class="h5 fw-bold mb-1">
                     <i class="bi bi-clock-history text-primary me-2"></i>{{ _('Completed Bank Import Batches') }} ({{ batches|length }})
                 </h2>
-                <p class="small opacity-75 mb-3">{{ _('Track loaded monthly statements by period and roll back any batch in 1 click if needed.') }}</p>
+                <p class="small opacity-75 mb-3">{{ _('Track loaded monthly statements by period. Rolling back deletes newly imported rows and safely unlinks (never deletes) reconciled checkout/manual transactions.') }}</p>
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0 small">
                         <thead>
@@ -420,7 +585,7 @@
                                 <th>{{ _('Batch Name & File')|forceescape }}</th>
                                 <th>{{ _('Wallet') }}</th>
                                 <th>{{ _('Period') }}</th>
-                                <th>{{ _('Imported / Dup / New') }}</th>
+                                <th>{{ _('Imported / Linked / Dup') }}</th>
                                 <th class="text-end">{{ _('Actions') }}</th>
                             </tr>
                         </thead>
@@ -439,6 +604,9 @@
                                 </td>
                                 <td class="text-nowrap">
                                     <span class="badge bg-success">{{ b.rows_imported }} {{ _('imported') }}</span>
+                                    {% if b.rows_reconciled %}
+                                    <span class="badge bg-primary">{{ b.rows_reconciled }} {{ _('linked') }}</span>
+                                    {% endif %}
                                     {% if b.rows_skipped_duplicate %}
                                     <span class="badge bg-warning text-dark">{{ b.rows_skipped_duplicate }} {{ _('dup') }}</span>
                                     {% endif %}
@@ -447,7 +615,7 @@
                                     {% endif %}
                                 </td>
                                 <td class="text-end text-nowrap">
-                                    <form method="POST" action="{{ url_for('admin.bank_imports_rollback_batch', batch_id=b.id) }}" class="m-0 d-inline" data-confirm="{{ _('Roll back this batch and delete all transactions imported by it?') }}" onsubmit="return confirm(this.dataset.confirm);">
+                                    <form method="POST" action="{{ url_for('admin.bank_imports_rollback_batch', batch_id=b.id) }}" class="m-0 d-inline" data-confirm="{{ _('Roll back this batch? Newly imported transactions will be deleted, while reconciled manual/checkout transactions will be preserved and unlinked.') }}" onsubmit="return confirm(this.dataset.confirm);">
                                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                         <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" title="{{ _('Rollback Batch') }}">
                                             <i class="bi bi-arrow-counterclockwise me-1"></i>{{ _('Rollback') }}
@@ -468,9 +636,9 @@
             </section>
         </div>
 
-        <!-- RIGHT COLUMN: SAVED BANK PROFILES -->
+        <!-- RIGHT COLUMN: SAVED PROFILES + LEARNED PAYEE ALIASES -->
         <div class="col-12 col-xl-4">
-            <section class="glass-panel rounded-4 p-4">
+            <section class="glass-panel rounded-4 p-4 mb-4">
                 <h2 class="h5 fw-bold mb-1">
                     <i class="bi bi-bookmark-star-fill text-warning me-2"></i>{{ _('Saved Import Profiles') }} ({{ profiles|length }})
                 </h2>
@@ -483,8 +651,9 @@
                             <div class="fw-bold">{{ p.name }}</div>
                             <div class="opacity-75">
                                 {{ _('Wallet') }}: {{ p.default_wallet.name if p.default_wallet else '—' }} &bull;
-                                {{ _('Mode') }}: <code>{{ p.amount_mode }}</code>
-                                {% if p.skip_rows %} &bull; {{ _('Skip') }}: {{ p.skip_rows }}{% endif %}
+                                {{ _('Mode') }}: <code>{{ p.amount_mode }}</code> &bull;
+                                ±{{ p.match_window_days }}d
+                                {% if p.skip_rows %} &bull; {{ _('Header Row') }}: {{ p.skip_rows + 1 }}{% endif %}
                             </div>
                         </div>
                         <form method="POST" action="{{ url_for('admin.bank_imports_delete_profile', profile_id=p.id) }}" class="m-0">
@@ -501,12 +670,68 @@
                     {% endfor %}
                 </div>
             </section>
+
+            <!-- Learned Bank Payee Aliases Card (v10.6.0) -->
+            <section class="glass-panel rounded-4 p-4">
+                <h2 class="h5 fw-bold mb-1">
+                    <i class="bi bi-diagram-3-fill text-info me-2"></i>{{ _('Learned Bank Payee Aliases') }} ({{ payee_aliases|length }})
+                </h2>
+                <p class="small opacity-75 mb-3">{{ _('Bank merchant strings (e.g. "LIDL 1042 BUDAPEST") automatically mapped to canonical payees on future imports.') }}</p>
+
+                <form method="POST" action="{{ url_for('admin.bank_imports_add_alias') }}" class="p-2 rounded-3 bg-dark bg-opacity-50 border border-secondary mb-3">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-2">
+                        <input type="text" class="form-control form-control-sm" name="alias_name" maxlength="160" placeholder="{{ _('Bank string (e.g. LIDL 1042 BUDAPEST)') }}" required>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <select class="form-select form-select-sm" name="payee_id" required>
+                            <option value="">{{ _('Target Payee...') }}</option>
+                            {% for py in payees %}
+                            <option value="{{ py.id }}">{{ py.name }}</option>
+                            {% endfor %}
+                        </select>
+                        <button type="submit" class="btn btn-sm btn-info text-dark fw-bold text-nowrap">
+                            <i class="bi bi-plus-lg"></i>
+                        </button>
+                    </div>
+                </form>
+
+                <div class="d-flex flex-column gap-2" style="max-height: 320px; overflow-y: auto;">
+                    {% for al in payee_aliases %}
+                    <div class="p-2 px-3 rounded-3 bg-dark bg-opacity-50 border border-secondary d-flex align-items-center justify-content-between gap-2 small">
+                        <div class="text-truncate">
+                            <code class="text-info">{{ al.alias_name }}</code>
+                            <span class="opacity-50 mx-1">&rarr;</span>
+                            <strong>{{ al.payee.name if al.payee else '—' }}</strong>
+                        </div>
+                        <form method="POST" action="{{ url_for('admin.bank_imports_delete_alias', alias_id=al.id) }}" class="m-0">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" title="{{ _('Delete Alias') }}">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </form>
+                    </div>
+                    {% else %}
+                    <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary small opacity-75 text-center">
+                        {{ _('No payee aliases learned yet. Merging payees in Inbox or linking matched bank rows learns them automatically.') }}
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
         </div>
     </div>
 </div>
 
 <script>
 const SAVED_BANK_PROFILES = {{ profiles_json | tojson }};
+
+function syncUploadHeaderFromProfile(profileId) {
+    const p = SAVED_BANK_PROFILES[String(profileId || '')];
+    const inp = document.getElementById('uploadHeaderRow');
+    if (inp) {
+        inp.value = p ? String((p.skip_rows || 0) + 1) : '1';
+    }
+}
 
 function toggleAmountModeCols() {
     const sel = document.getElementById('bankAmountMode');
@@ -524,12 +749,13 @@ function applySavedBankProfile(profileId) {
         if (el && val !== null && val !== undefined) el.value = String(val);
     };
     setVal('bankWalletSelect', p.default_wallet_id || '');
-    setVal('bankSkipRows', p.skip_rows || 0);
+    setVal('bankHeaderRow', (p.skip_rows || 0) + 1);
     setVal('bankEncoding', p.file_encoding || 'auto');
     setVal('bankDelimiter', p.csv_delimiter === '\t' ? 'tab' : (p.csv_delimiter || 'auto'));
     setVal('bankSheetName', p.sheet_name || '');
     setVal('bankDateFormat', p.date_format || 'auto');
     setVal('bankAmountMode', p.amount_mode || 'signed');
+    setVal('bankMatchWindow', p.match_window_days !== undefined && p.match_window_days !== null ? p.match_window_days : 4);
     const inv = document.getElementById('bankInvertSign');
     if (inv) inv.checked = !!p.invert_sign;
 
@@ -544,5 +770,82 @@ function applySavedBankProfile(profileId) {
 document.addEventListener('DOMContentLoaded', function () {
     toggleAmountModeCols();
 });
+    
+const BI_PAYEE_DEFAULT_CAT_MAP = {{ bi_payee_default_cat_map | tojson }};
+const BI_HAS_CATEGORY_COL = {{ (staged.preview.has_category_column if (staged and staged.preview and staged.preview.has_category_column is defined) else False) | tojson }};
+
+function _syncRowCategoryFromPayee(rowEl, rowNum, payeeId) {
+    const cat = BI_PAYEE_DEFAULT_CAT_MAP[String(payeeId || '')];
+    if (!cat || !window.setSearchableSelectValue) return;
+    const catHidden = document.getElementById('bi_cat_' + rowNum + '_hidden');
+    const catInput = document.getElementById('bi_cat_' + rowNum + '_input');
+    const isCatManual = rowEl && rowEl.dataset.catManual === '1';
+    const isCatEmpty = (!catHidden || !catHidden.value) && (!catInput || !catInput.value.trim());
+
+    if (!isCatManual && (!BI_HAS_CATEGORY_COL || isCatEmpty)) {
+        setSearchableSelectValue('bi_cat_' + rowNum, cat.id, cat.label, false);
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    // Auto-select unrecognized raw bank payee text on focus so user can type to search immediately
+    document.querySelectorAll('.bank-preview-payee-cell .searchable-select-input').forEach(function (inp) {
+        inp.addEventListener('focus', function () {
+            const wId = inp.id.replace('_input', '');
+            const hidden = document.getElementById(wId + '_hidden');
+            if (hidden && !hidden.value && inp.value.trim()) {
+                setTimeout(function () { inp.select(); }, 0);
+            }
+        });
+    });
+
+    // Listen for inline Payee / Category selections in the Step 3 preview table
+    document.addEventListener('searchable-select:change', function (e) {
+        const wId = e.detail && e.detail.widgetId ? e.detail.widgetId : '';
+        const newVal = String((e.detail && e.detail.value) || '');
+        const newLabel = String((e.detail && e.detail.label) || '');
+
+        if (wId.startsWith('bi_cat_')) {
+            const rNum = wId.replace('bi_cat_', '');
+            const rowEl = document.querySelector('.bank-preview-row[data-row-num="' + rNum + '"]');
+            if (rowEl) rowEl.dataset.catManual = '1';
+            return;
+        }
+
+        if (wId.startsWith('bi_payee_')) {
+            const rNum = wId.replace('bi_payee_', '');
+            const rowEl = document.querySelector('.bank-preview-row[data-row-num="' + rNum + '"]');
+            if (!rowEl) return;
+            rowEl.dataset.payeeManual = '1';
+
+            // Hide "New" badge once matched to an existing/newly created Payee ID
+            const newBadge = rowEl.querySelector('.bank-new-payee-badge');
+            if (newBadge && newVal) newBadge.classList.add('d-none');
+
+            // 1. Auto-fill this row's Category from Payee default category
+            if (newVal) {
+                _syncRowCategoryFromPayee(rowEl, rNum, newVal);
+            }
+
+            // 2. Propagate same Payee (+ default category) to all other untouched NEW rows sharing the exact same raw bank string
+            const rawKey = rowEl.getAttribute('data-raw-payee') || '';
+            if (rawKey && newVal && window.setSearchableSelectValue) {
+                document.querySelectorAll('.bank-preview-row[data-row-status="NEW"]').forEach(function (otherRow) {
+                    const otherNum = otherRow.getAttribute('data-row-num');
+                    if (otherNum === rNum) return;
+                    if ((otherRow.getAttribute('data-raw-payee') || '') !== rawKey) return;
+                    if (otherRow.dataset.payeeManual === '1') return;
+
+                    setSearchableSelectValue('bi_payee_' + otherNum, newVal, newLabel, false);
+                    const ob = otherRow.querySelector('.bank-new-payee-badge');
+                    if (ob) ob.classList.add('d-none');
+                    _syncRowCategoryFromPayee(otherRow, otherNum, newVal);
+                });
+            }
+        }
+    });
+});
 </script>
+{{ render_searchable_select_scripts() }}
+
 {% endblock %}

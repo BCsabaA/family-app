@@ -2217,9 +2217,10 @@ def approve_payee(payee_id: int):
 @master_data_bp.route("/payees/<int:payee_id>/merge", methods=["POST"])
 @require_permission("finance", "WRITE")
 def merge_payee(payee_id: int):
-    """Merge a pending/duplicate payee into an existing target payee, reassigning all references."""
-    from app.models.finance import RecurringTransaction, Transaction
+    """Merge a pending/duplicate payee into an existing target payee, preserving aliases and learning the merged bank name as a PayeeAlias (v10.6.0)."""
+    from app.models.finance import PayeeAlias, RecurringTransaction, Transaction
     from app.models.shopping import OnlineOrder
+    from app.services.bank_import_service import upsert_payee_alias
 
     source = db.session.get(Payee, payee_id)
     target_id = request.form.get("target_payee_id", type=int)
@@ -2239,10 +2240,20 @@ def merge_payee(payee_id: int):
     for u in db.session.scalars(db.select(User).filter_by(default_payee_id=source.id)).all():
         u.default_payee_id = target.id
 
+    # Reassign existing aliases before deleting source so delete-orphan does not drop them
+    db.session.execute(
+        db.update(PayeeAlias).where(PayeeAlias.payee_id == source.id).values(payee_id=target.id)
+    )
+    db.session.expire(source, ["aliases"])
+
     src_name = source.name
     db.session.delete(source)
+    db.session.flush()
+
+    # Automatically learn the merged name (e.g. 'LIDL 1042 BUDAPEST') as a PayeeAlias for future bank imports
+    upsert_payee_alias(src_name, target.id, commit=False)
     db.session.commit()
-    flash(_("Merged payee '%(src)s' into '%(dst)s'.", src=src_name, dst=target.name), "success")
+    flash(_("Merged payee '%(src)s' into '%(dst)s' (saved as bank alias).", src=src_name, dst=target.name), "success")
     return _redirect_back("master_data.payees_list")
 
 

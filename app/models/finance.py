@@ -114,6 +114,12 @@ class Payee(db.Model):
     store = db.relationship("Store")
     default_category = db.relationship("FinanceCategory")
     created_by = db.relationship("User", foreign_keys=[created_by_id])
+    aliases = db.relationship(
+        "PayeeAlias",
+        back_populates="payee",
+        cascade="all, delete-orphan",
+        order_by="PayeeAlias.alias_name.asc()",
+    )
 
     def __repr__(self) -> str:
         return f"<Payee {self.name} ({self.category_type})>"
@@ -224,6 +230,14 @@ class Transaction(db.Model):
         nullable=True,
         index=True,
     )
+    reconciled_batch_id = db.Column(
+        db.Integer,
+        db.ForeignKey("fin_bank_import_batches.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    reconciled_at = db.Column(db.DateTime(timezone=True), nullable=True)
+
     external_ref = db.Column(db.String(128), nullable=True, index=True)
     user_id = db.Column(
         db.Integer,
@@ -252,7 +266,16 @@ class Transaction(db.Model):
         lazy="subquery",
         backref=db.backref("transactions", lazy=True),
     )
-    import_batch = db.relationship("BankImportBatch", back_populates="transactions")
+    import_batch = db.relationship(
+        "BankImportBatch",
+        foreign_keys=[import_batch_id],
+        back_populates="transactions",
+    )
+    reconciled_batch = db.relationship(
+        "BankImportBatch",
+        foreign_keys=[reconciled_batch_id],
+        back_populates="reconciled_transactions",
+    )
 
     def __repr__(self) -> str:
         return f"<Transaction #{self.id} {self.transaction_type} {self.total_amount} {self.currency_code}>"
@@ -358,6 +381,8 @@ class BankImportProfile(db.Model):
     # 'signed' (negative=expense, positive=income) | 'debit_credit' (separate columns)
     amount_mode = db.Column(db.String(20), nullable=False, default="signed")
     invert_sign = db.Column(db.Boolean, nullable=False, default=False)
+    match_window_days = db.Column(db.Integer, nullable=False, default=4)
+
     # JSON dict mapping logical fields -> exact header name in file
     column_mapping_json = db.Column(db.Text, nullable=False, default="{}")
     created_by_id = db.Column(
@@ -402,6 +427,8 @@ class BankImportBatch(db.Model):
     period_to = db.Column(db.Date, nullable=True)
     rows_total = db.Column(db.Integer, nullable=False, default=0)
     rows_imported = db.Column(db.Integer, nullable=False, default=0)
+    rows_reconciled = db.Column(db.Integer, nullable=False, default=0)
+
     rows_skipped_duplicate = db.Column(db.Integer, nullable=False, default=0)
     rows_skipped_error = db.Column(db.Integer, nullable=False, default=0)
     new_payees_count = db.Column(db.Integer, nullable=False, default=0)
@@ -421,7 +448,47 @@ class BankImportBatch(db.Model):
     profile = db.relationship("BankImportProfile", foreign_keys=[profile_id])
     wallet = db.relationship("Wallet", foreign_keys=[wallet_id])
     imported_by = db.relationship("User", foreign_keys=[imported_by_id])
-    transactions = db.relationship("Transaction", back_populates="import_batch")
+    transactions = db.relationship(
+        "Transaction",
+        foreign_keys="Transaction.import_batch_id",
+        back_populates="import_batch",
+    )
+    reconciled_transactions = db.relationship(
+        "Transaction",
+        foreign_keys="Transaction.reconciled_batch_id",
+        back_populates="reconciled_batch",
+    )
 
     def __repr__(self) -> str:
         return f"<BankImportBatch #{self.id} {self.batch_name} ({self.rows_imported} imported)>"
+
+class PayeeAlias(db.Model):
+    """Maps raw bank-statement merchant names (e.g. 'LIDL 1042 BUDAPEST') to a canonical Payee (v10.6.0)."""
+
+    __tablename__ = "fin_payee_aliases"
+
+    id = db.Column(db.Integer, primary_key=True)
+    alias_name = db.Column(db.String(160), nullable=False)
+    normalized_alias = db.Column(db.String(160), unique=True, nullable=False, index=True)
+    payee_id = db.Column(
+        db.Integer,
+        db.ForeignKey("fin_payees.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    created_by_id = db.Column(
+        db.Integer,
+        db.ForeignKey("core_users.id", ondelete="SET NULL", use_alter=True),
+        nullable=True,
+    )
+    created_at = db.Column(
+        db.DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+
+    payee = db.relationship("Payee", back_populates="aliases")
+    created_by = db.relationship("User", foreign_keys=[created_by_id])
+
+    def __repr__(self) -> str:
+        return f"<PayeeAlias '{self.alias_name}' -> payee_id={self.payee_id}>"

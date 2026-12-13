@@ -431,16 +431,16 @@ def backups_import_cancel():
     return redirect(url_for("admin.backups"))
 
 # =========================================================================
-# BANK STATEMENT IMPORT ENGINE (CSV / XLSX — v10.5.0)
+# BANK STATEMENT IMPORT ENGINE & RECONCILIATION (CSV / XLSX — v10.6.0)
 # =========================================================================
 
 
 @admin_bp.route("/bank-imports", methods=["GET"])
 @admin_required
 def bank_imports():
-    """Render the generalized Bank Statement Import workspace (Upload, Mapping, Profiles, Batch History)."""
+    """Render the generalized Bank Statement Import & Reconciliation workspace."""
     import json
-    from app.models.finance import BankImportBatch, BankImportProfile, Wallet
+    from app.models.finance import BankImportBatch, BankImportProfile, Payee, PayeeAlias, Wallet, FinanceCategory
     from app.services.bank_import_service import (
         cleanup_stale_staged_imports,
         get_staged_bank_import,
@@ -465,6 +465,7 @@ def bank_imports():
             "date_format": p.date_format,
             "amount_mode": p.amount_mode,
             "invert_sign": bool(p.invert_sign),
+            "match_window_days": p.match_window_days if p.match_window_days is not None else 4,
             "mapping": json.loads(p.column_mapping_json or "{}"),
         }
         for p in profiles
@@ -476,6 +477,16 @@ def bank_imports():
     batches = db.session.scalars(
         db.select(BankImportBatch).order_by(BankImportBatch.created_at.desc(), BankImportBatch.id.desc()).limit(50)
     ).all()
+    payees = db.session.scalars(
+        db.select(Payee).filter_by(is_active=True).order_by(Payee.name.asc())
+    ).all()
+    payee_aliases = db.session.scalars(
+        db.select(PayeeAlias).order_by(PayeeAlias.alias_name.asc())
+    ).all()
+    fin_categories = db.session.scalars(
+        db.select(FinanceCategory).filter_by(is_active=True).order_by(FinanceCategory.name.asc())
+    ).all()
+
 
     return render_template(
         "admin/bank_imports.html",
@@ -484,30 +495,102 @@ def bank_imports():
         profiles_json=profiles_json,
         wallets=wallets,
         batches=batches,
+        payees=payees,
+        payee_aliases=payee_aliases,
+        fin_categories=fin_categories,
     )
 
 
 @admin_bp.route("/bank-imports/upload", methods=["POST"])
 @admin_required
 def bank_imports_upload():
-    """Stage an uploaded CSV or XLSX bank statement and redirect to column mapping."""
+    """Stage an uploaded CSV or XLSX bank statement starting from the specified 1-based header row."""
     from app.services.bank_import_service import BankImportError, stage_uploaded_bank_file
 
     file_obj = request.files.get("bank_file")
+    profile_id = request.form.get("profile_id", type=int) or None
+    raw_header_row = (request.form.get("header_row") or "").strip()
+    header_row = int(raw_header_row) if raw_header_row.isdigit() and int(raw_header_row) >= 1 else None
     try:
-        meta = stage_uploaded_bank_file(file_obj)
-        flash(_("File '%(name)s' loaded (%(rows)d data rows detected). Map columns below.", name=meta["original_filename"], rows=meta["total_data_rows"]), "info")
+        meta = stage_uploaded_bank_file(file_obj, header_row=header_row, profile_id=profile_id)
+        used_header_row = int((meta.get("config") or {}).get("skip_rows", 0)) + 1
+        flash(
+            _(
+                "File '%(name)s' loaded from header row %(row)d (%(rows)d data rows detected). Map columns below.",
+                name=meta["original_filename"],
+                row=used_header_row,
+                rows=meta["total_data_rows"],
+            ),
+            "info",
+        )
         return redirect(url_for("admin.bank_imports", stage=meta["token"]))
     except BankImportError as exc:
         flash(_("Bank file upload failed: %(error)s", error=exc), "danger")
         return redirect(url_for("admin.bank_imports"))
 
 
+@admin_bp.route("/bank-imports/reload-headers", methods=["POST"])
+@admin_required
+def bank_imports_reload_headers():
+    """Re-read column headers from the staged file after changing header row, Excel sheet, delimiter, or encoding."""
+    from app.services.bank_import_service import (
+        DEFAULT_MATCH_WINDOW_DAYS,
+        LOGICAL_FIELDS,
+        BankImportError,
+        reload_staged_bank_headers,
+    )
+
+    token = (request.form.get("token") or "").strip()
+    try:
+        if request.form.get("header_row") not in (None, ""):
+            skip_rows = max(0, (request.form.get("header_row", 1, type=int) or 1) - 1)
+        else:
+            skip_rows = max(0, request.form.get("skip_rows", 0, type=int) or 0)
+
+        csv_delimiter = request.form.get("csv_delimiter") or "auto"
+        if csv_delimiter == "tab":
+            csv_delimiter = "\t"
+
+        mapping = {field: (request.form.get(f"map_{field}") or "").strip() for field in LOGICAL_FIELDS}
+        match_window_days = request.form.get("match_window_days", DEFAULT_MATCH_WINDOW_DAYS, type=int)
+        if match_window_days is None:
+            match_window_days = DEFAULT_MATCH_WINDOW_DAYS
+
+        meta = reload_staged_bank_headers(
+            token,
+            file_encoding=(request.form.get("file_encoding") or "auto").strip(),
+            csv_delimiter=csv_delimiter,
+            skip_rows=skip_rows,
+            sheet_name=(request.form.get("sheet_name") or "").strip() or None,
+            wallet_id=request.form.get("wallet_id", type=int) or None,
+            profile_id=request.form.get("profile_id", type=int) or None,
+            date_format=(request.form.get("date_format") or "auto").strip(),
+            amount_mode=(request.form.get("amount_mode") or "signed").strip(),
+            invert_sign=_is_truthy(request.form.get("invert_sign")),
+            match_window_days=match_window_days,
+            mapping=mapping,
+        )
+        flash(
+            _(
+                "Reloaded %(cols)d column headers from row %(row)d (%(rows)d data rows).",
+                cols=len(meta["headers"]),
+                row=skip_rows + 1,
+                rows=meta["total_data_rows"],
+            ),
+            "info",
+        )
+    except BankImportError as exc:
+        flash(_("Could not reload headers: %(error)s", error=exc), "danger")
+
+    return redirect(url_for("admin.bank_imports", stage=token))
+
+
 @admin_bp.route("/bank-imports/preview", methods=["POST"])
 @admin_required
 def bank_imports_preview():
-    """Apply column mapping (and optionally save profile) to generate a dry-run import preview."""
+    """Apply column mapping (and optionally save profile) to generate a dry-run preview with reconciliation candidates."""
     from app.services.bank_import_service import (
+        DEFAULT_MATCH_WINDOW_DAYS,
         LOGICAL_FIELDS,
         BankImportError,
         preview_staged_bank_import,
@@ -523,11 +606,17 @@ def bank_imports_preview():
         csv_delimiter = request.form.get("csv_delimiter") or "auto"
         if csv_delimiter == "tab":
             csv_delimiter = "\t"
-        skip_rows = request.form.get("skip_rows", 0, type=int) or 0
+        if request.form.get("header_row") not in (None, ""):
+            skip_rows = max(0, (request.form.get("header_row", 1, type=int) or 1) - 1)
+        else:
+            skip_rows = max(0, request.form.get("skip_rows", 0, type=int) or 0)
         sheet_name = (request.form.get("sheet_name") or "").strip()
         date_format = (request.form.get("date_format") or "auto").strip()
         amount_mode = (request.form.get("amount_mode") or "signed").strip()
         invert_sign = _is_truthy(request.form.get("invert_sign"))
+        match_window_days = request.form.get("match_window_days", DEFAULT_MATCH_WINDOW_DAYS, type=int)
+        if match_window_days is None:
+            match_window_days = DEFAULT_MATCH_WINDOW_DAYS
         batch_name = (request.form.get("batch_name") or "").strip()
 
         save_profile_name = (request.form.get("save_profile_name") or "").strip()
@@ -542,6 +631,7 @@ def bank_imports_preview():
                 date_format=date_format,
                 amount_mode=amount_mode,
                 invert_sign=invert_sign,
+                match_window_days=match_window_days,
                 mapping=mapping,
                 profile_id=profile_id,
             )
@@ -559,6 +649,7 @@ def bank_imports_preview():
             "date_format": date_format,
             "amount_mode": amount_mode,
             "invert_sign": invert_sign,
+            "match_window_days": match_window_days,
             "mapping": mapping,
         }
         preview_staged_bank_import(token, config)
@@ -571,18 +662,55 @@ def bank_imports_preview():
 @admin_bp.route("/bank-imports/execute", methods=["POST"])
 @admin_required
 def bank_imports_execute():
-    """Execute staged bank import into pending finance transactions and log the batch."""
+    """Execute staged bank import: create pending txns for NEW rows and apply per-row reconciliation decisions."""
     from app.services.bank_import_service import BankImportError, execute_staged_bank_import
 
     token = (request.form.get("token") or "").strip()
     batch_name = (request.form.get("batch_name") or "").strip()
+    learn_aliases = _is_truthy(request.form.get("learn_aliases", "1"))
+    approve_reconciled_pending = _is_truthy(request.form.get("approve_reconciled_pending", "1"))
+
+    row_actions: dict[int, str] = {}
+    row_overrides: dict[int, dict] = {}
+    for k, v in request.form.items():
+        if k.startswith("row_action_"):
+            suffix = k[len("row_action_") :]
+            if suffix.isdigit():
+                row_actions[int(suffix)] = (v or "").strip().lower()
+        elif k.startswith("row_payee_id_"):
+            suffix = k[len("row_payee_id_") :]
+            if suffix.isdigit():
+                val = (v or "").strip()
+                row_overrides.setdefault(int(suffix), {})["payee_id"] = int(val) if val.isdigit() else None
+        elif k.startswith("row_payee_text_"):
+            suffix = k[len("row_payee_text_") :]
+            if suffix.isdigit():
+                row_overrides.setdefault(int(suffix), {})["payee_text"] = (v or "").strip()
+        elif k.startswith("row_category_id_"):
+            suffix = k[len("row_category_id_") :]
+            if suffix.isdigit():
+                val = (v or "").strip()
+                row_overrides.setdefault(int(suffix), {})["category_id"] = int(val) if val.isdigit() else None
+        elif k.startswith("row_category_text_"):
+            suffix = k[len("row_category_text_") :]
+            if suffix.isdigit():
+                row_overrides.setdefault(int(suffix), {})["category_text"] = (v or "").strip()
+
     try:
-        batch = execute_staged_bank_import(token, batch_name_override=batch_name or None)
+        batch = execute_staged_bank_import(
+            token,
+            batch_name_override=batch_name or None,
+            row_actions=row_actions,
+            row_overrides=row_overrides,
+            learn_aliases=learn_aliases,
+            approve_reconciled_pending=approve_reconciled_pending,
+        )
         flash(
             _(
-                "Bank import '%(name)s' complete: %(imp)d pending transaction(s) created, %(dup)d duplicate(s) skipped, %(np)d new pending payee(s), %(nc)d new pending category(ies).",
+                "Bank import '%(name)s' complete: %(imp)d pending transaction(s) created, %(rec)d existing reconciled, %(dup)d skipped, %(np)d new pending payee(s), %(nc)d new pending category(ies).",
                 name=batch.batch_name,
                 imp=batch.rows_imported,
+                rec=batch.rows_reconciled,
                 dup=batch.rows_skipped_duplicate,
                 np=batch.new_payees_count,
                 nc=batch.new_categories_count,
@@ -623,19 +751,57 @@ def bank_imports_delete_profile(profile_id: int):
 @admin_bp.route("/bank-imports/batches/<int:batch_id>/rollback", methods=["POST"])
 @admin_required
 def bank_imports_rollback_batch(batch_id: int):
-    """1-click rollback: delete all transactions imported in this batch and remove the batch entry."""
+    """Safe 1-click rollback: delete imported transactions and unlink (preserve) reconciled transactions."""
     from app.services.bank_import_service import BankImportError, rollback_bank_import_batch
 
     try:
         info = rollback_bank_import_batch(batch_id)
         flash(
             _(
-                "Rolled back batch '%(name)s': %(count)d imported transaction(s) removed.",
+                "Rolled back batch '%(name)s': %(count)d imported transaction(s) removed, %(unrec)d reconciled transaction(s) preserved & unlinked.",
                 name=info["batch_name"],
                 count=info["deleted_transactions"],
+                unrec=info["unreconciled_transactions"],
             ),
             "warning",
         )
+    except BankImportError as exc:
+        flash(str(exc), "danger")
+    return redirect(url_for("admin.bank_imports"))
+
+
+@admin_bp.route("/bank-imports/aliases/add", methods=["POST"])
+@admin_required
+def bank_imports_add_alias():
+    """Manually register a bank payee alias mapping."""
+    from app.services.bank_import_service import BankImportError, upsert_payee_alias
+
+    alias_name = (request.form.get("alias_name") or "").strip()
+    payee_id = request.form.get("payee_id", type=int)
+    if not alias_name or not payee_id:
+        flash(_("Alias name and target payee are required."), "warning")
+        return redirect(url_for("admin.bank_imports"))
+
+    try:
+        alias, _created = upsert_payee_alias(alias_name, payee_id, commit=True)
+        if alias is None:
+            flash(_("Alias matches the canonical payee name already."), "info")
+        else:
+            flash(_("Saved bank alias '%(alias)s' -> '%(payee)s'.", alias=alias.alias_name, payee=alias.payee.name), "success")
+    except BankImportError as exc:
+        flash(str(exc), "danger")
+    return redirect(url_for("admin.bank_imports"))
+
+
+@admin_bp.route("/bank-imports/aliases/<int:alias_id>/delete", methods=["POST"])
+@admin_required
+def bank_imports_delete_alias(alias_id: int):
+    """Delete a learned PayeeAlias mapping."""
+    from app.services.bank_import_service import BankImportError, delete_payee_alias
+
+    try:
+        delete_payee_alias(alias_id)
+        flash(_("Payee bank alias deleted."), "info")
     except BankImportError as exc:
         flash(str(exc), "danger")
     return redirect(url_for("admin.bank_imports"))

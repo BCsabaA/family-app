@@ -253,9 +253,33 @@ def ensure_schema_upgrades() -> None:
                 db.session.execute(
                     text("ALTER TABLE fin_transactions ADD COLUMN import_batch_id INTEGER")
                 )
+            if "reconciled_batch_id" not in ftxn_cols:
+                db.session.execute(
+                    text("ALTER TABLE fin_transactions ADD COLUMN reconciled_batch_id INTEGER")
+                )
+            if "reconciled_at" not in ftxn_cols:
+                db.session.execute(
+                    text("ALTER TABLE fin_transactions ADD COLUMN reconciled_at TIMESTAMP WITH TIME ZONE")
+                )
             if "external_ref" not in ftxn_cols:
                 db.session.execute(
                     text("ALTER TABLE fin_transactions ADD COLUMN external_ref VARCHAR(128)")
+                )
+            db.session.commit()
+
+        if "fin_bank_import_profiles" in tables:
+            bip_cols = {col["name"] for col in inspector.get_columns("fin_bank_import_profiles")}
+            if "match_window_days" not in bip_cols:
+                db.session.execute(
+                    text("ALTER TABLE fin_bank_import_profiles ADD COLUMN match_window_days INTEGER NOT NULL DEFAULT 4")
+                )
+            db.session.commit()
+
+        if "fin_bank_import_batches" in tables:
+            bib_cols = {col["name"] for col in inspector.get_columns("fin_bank_import_batches")}
+            if "rows_reconciled" not in bib_cols:
+                db.session.execute(
+                    text("ALTER TABLE fin_bank_import_batches ADD COLUMN rows_reconciled INTEGER NOT NULL DEFAULT 0")
                 )
             db.session.commit()
 
