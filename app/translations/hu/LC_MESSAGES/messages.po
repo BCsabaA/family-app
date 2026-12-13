@@ -6766,3 +6766,169 @@ msgstr "Válassz ki egy érvényes cél kategóriát az összevonáshoz."
 #, python-format
 msgid "Merged category '%(src)s' into '%(dst)s'."
 msgstr "A(z) '%(src)s' kategória összevonva a(z) '%(dst)s' kategóriával."
+
+# --- v10.6.0: Bank Reconciliation (POSSIBLE_MATCH) & Payee Aliases ---
+msgid "Map bank export columns, save reusable profiles (e.g. OTP, Revolut), reconcile existing checkout/manual transactions, and learn bank payee aliases"
+msgstr "Banki export oszlopok összekötése, menthető profilok (pl. OTP, Revolut), meglévő checkout/kézi tételek egyeztetése és banki partner-aliasok tanulása"
+
+msgid "Single Signed (-/+)"
+msgstr "Egy előjeles (-/+)"
+
+msgid "Max date difference in days to match existing checkout/manual transactions"
+msgstr "Maximális dátumeltérés napokban meglévő checkout/kézi tételek párosításához"
+
+msgid "Match Window (±d)"
+msgstr "Egyeztetési ablak (±nap)"
+
+msgid "Step 3: Dry-Run Preview, Reconciliation & Confirm Import"
+msgstr "3. lépés: Előnézet, Egyeztetés és Import jóváhagyása"
+
+msgid "Matched Existing"
+msgstr "Egyezés jelölt"
+
+msgid "Match / Description"
+msgstr "Egyezés / Közlemény"
+
+msgid "Action"
+msgstr "Művelet"
+
+msgid "MATCH"
+msgstr "EGYEZÉS"
+
+msgid "Amount, date window, and payee match"
+msgstr "Összeg, dátumablak és partner egyezik"
+
+msgid "High"
+msgstr "Magas"
+
+msgid "Alias"
+msgstr "Alias"
+
+#, python-format
+msgid "Existing Txn #%(id)s"
+msgstr "Meglévő tétel #%(id)s"
+
+msgid "Link & Keep Splits"
+msgstr "Összekapcsolás (split megtart.)"
+
+msgid "Import as New"
+msgstr "Újként betöltés"
+
+msgid "Skip Row"
+msgstr "Sor kihagyása"
+
+msgid "Import Pending"
+msgstr "Betöltés (pending)"
+
+msgid "Learn bank payee names as aliases when linking"
+msgstr "Banki partnernevek megtanulása aliasként összekapcsoláskor"
+
+msgid "Approve categorized pending transactions on link"
+msgstr "Kategorizált pending tételek jóváhagyása összekapcsoláskor"
+
+#, python-format
+msgid "Import %(new)d & Link %(match)d"
+msgstr "%(new)d betöltése és %(match)d egyeztetése"
+
+msgid "Track loaded monthly statements by period. Rolling back deletes newly imported rows and safely unlinks (never deletes) reconciled checkout/manual transactions."
+msgstr "Időszakonként mentett beolvasások. A visszavonás csak az újonnan betöltött sorokat törli, az egyeztetett checkout/kézi tételeket megőrzi."
+
+msgid "Imported / Linked / Dup"
+msgstr "Betöltött / Egyezt. / Dup"
+
+msgid "linked"
+msgstr "egyeztetve"
+
+msgid "Roll back this batch? Newly imported transactions will be deleted, while reconciled manual/checkout transactions will be preserved and unlinked."
+msgstr "Visszavonod ezt a beolvasást? Az újonnan betöltött tranzakciók törlődnek, az egyeztetett kézi/checkout tételek viszont megmaradnak (csak az összekapcsolásuk szűnik meg)."
+
+msgid "Learned Bank Payee Aliases"
+msgstr "Tanult banki partner-aliasok"
+
+msgid "Bank merchant strings (e.g. \"LIDL 1042 BUDAPEST\") automatically mapped to canonical payees on future imports."
+msgstr "Banki kereskedőnevek (pl. „LIDL 1042 BUDAPEST”), amelyeket a jövőbeli importok automatikusan a megfelelő partnerhez kötnek."
+
+msgid "Bank string (e.g. LIDL 1042 BUDAPEST)"
+msgstr "Banki név (pl. LIDL 1042 BUDAPEST)"
+
+msgid "Target Payee..."
+msgstr "Cél partner..."
+
+msgid "Delete Alias"
+msgstr "Alias törlése"
+
+msgid "No payee aliases learned yet. Merging payees in Inbox or linking matched bank rows learns them automatically."
+msgstr "Még nincs tanult partner-alias. Az Inboxban történő összevonás vagy a banki sorok összekapcsolása automatikusan megtanulja őket."
+
+msgid "Payee Bank Aliases"
+msgstr "Banki partner-aliasok"
+
+#, python-format
+msgid "Merged payee '%(src)s' into '%(dst)s' (saved as bank alias)."
+msgstr "A(z) '%(src)s' partner összevonva a(z) '%(dst)s' partnerrel (banki aliasként elmentve)."
+
+#, python-format
+msgid "Bank import '%(name)s' complete: %(imp)d pending transaction(s) created, %(rec)d existing reconciled, %(dup)d skipped, %(np)d new pending payee(s), %(nc)d new pending category(ies)."
+msgstr "A(z) '%(name)s' banki import kész: %(imp)d új pending tranzakció, %(rec)d meglévő egyeztetve, %(dup)d kihagyva, %(np)d új pending partner, %(nc)d új pending kategória."
+
+#, python-format
+msgid "Rolled back batch '%(name)s': %(count)d imported transaction(s) removed, %(unrec)d reconciled transaction(s) preserved & unlinked."
+msgstr "A(z) '%(name)s' beolvasás visszavonva: %(count)d betöltött tétel törölve, %(unrec)d egyeztetett tétel megőrizve és szétkapcsolva."
+
+msgid "Alias name and target payee are required."
+msgstr "Az alias név és a cél partner megadása kötelező."
+
+msgid "Alias matches the canonical payee name already."
+msgstr "Az alias már megegyezik a partner hivatalos nevével."
+
+#, python-format
+msgid "Saved bank alias '%(alias)s' -> '%(payee)s'."
+msgstr "Banki alias elmentve: '%(alias)s' -> '%(payee)s'."
+
+msgid "Payee bank alias deleted."
+msgstr "Banki partner-alias törölve."
+
+msgid "Exact 1-based row number containing column headers (e.g. 16 for OTP exports)"
+msgstr "A fejléc pontos sorszáma 1-től számolva (pl. OTP exportnál 16)"
+
+msgid "Header Row #"
+msgstr "Fejléc sora"
+
+msgid "Header Row"
+msgstr "Fejléc sor"
+
+msgid "Preset Profile (Optional)"
+msgstr "Profil előválasztás (Opcionális)"
+
+msgid "— None / Manual —"
+msgstr "— Nincs / Kézi —"
+
+msgid "Row"
+msgstr "Sor"
+
+msgid "Upload"
+msgstr "Feltöltés"
+
+msgid "Exact 1-based row number containing column headers"
+msgstr "Az oszlopfejléceket tartalmazó sor sorszáma (1-től)"
+
+msgid "Reload column headers from this row / sheet"
+msgstr "Oszlopnevek újratöltése ebből a sorból / munkalapról"
+
+#, python-format
+msgid "File '%(name)s' loaded from header row %(row)d (%(rows)d data rows detected). Map columns below."
+msgstr "A(z) '%(name)s' fájl betöltve a(z) %(row)d. fejlécsortól (%(rows)d adatsor). Kösd össze az oszlopokat alább."
+
+#, python-format
+msgid "Reloaded %(cols)d column headers from row %(row)d (%(rows)d data rows)."
+msgstr "%(cols)d oszlopnév újratöltve a(z) %(row)d. sorból (%(rows)d adatsor)."
+
+#, python-format
+msgid "Could not reload headers: %(error)s"
+msgstr "A fejlécek újratöltése sikertelen: %(error)s"
+
+msgid "Bank"
+msgstr "Bank"
+
+msgid "Learn bank payee names as aliases when linking or reassigning"
+msgstr "Banki partnernevek megtanulása aliasként összekapcsoláskor vagy módosításkor"

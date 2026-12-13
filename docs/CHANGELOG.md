@@ -6,6 +6,14 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [10.6.0] - 2026-12-08
+### Added
+- **Cross-Source Bank Reconciliation (`POSSIBLE_MATCH`):** Bank import dry-run preview now detects unreconciled manual, shopping-checkout, and online-order transactions in the target wallet matching exact amount within a configurable `±match_window_days` window (default `±4` days, saved per profile), allowing per-row selection to **Link & Keep Splits** (preserving existing category splits/attachments), **Import as New**, or **Skip**.
+- **Learned Bank Payee Aliases (`fin_payee_aliases`):** Automatically maps raw bank merchant strings (e.g. `LIDL 1042 BUDAPEST`) to canonical payees on future imports (inheriting default categories without creating duplicate pending payees). Aliases are learned automatically when linking reconciled bank rows or merging payees in Inbox/Master Data, and can be manually added or removed in `/admin/bank-imports`.
+- **Safe Batch Rollback & Backup Integration:** Rolling back a bank import batch deletes only transactions created by that batch (`import_batch_id`), while safely preserving and unlinking any reconciled manual/checkout transactions (`reconciled_batch_id`); registered `fin_payee_aliases` in `backup_service.py` and added idempotent schema upgrades in `app/cli.py`.
+- **1-Based Header Row Selection & Header Reload:** Upload form now supports specifying the exact 1-based physical header row number (e.g. row `16` for OTP exports, preserving blank metadata rows) plus optional saved-profile preselection and a 1-click **Reload Headers** button in Step 2.
+- **Inline Payee & Category Editing in Import Preview:** Step 3 preview now provides reusable searchable selects (`+` quick-create enabled) for both Payee and Category on every new row, with automatic Payee -> default Category fill, live propagation across identical raw bank strings, and automatic `PayeeAlias` learning on import.
+
 ## [10.5.0] - 2026-12-07
 ### Added
 - **Generalized Bank Statement Import Engine (`CSV` / `XLSX`):** Added `/admin/bank-imports` (linked in the Admin taskbar submenu, Admin dashboard, and Backup Manager) with `openpyxl` Excel support, auto-detected CSV delimiter/encoding (`UTF-8` / `Windows-1250`), header-row skipping, flexible signed vs. Debit/Credit column mapping, reusable saved profiles (`fin_bank_import_profiles`, e.g. OTP, Revolut), dry-run previews, and automatic duplicate detection via external reference or deterministic row fingerprints.
