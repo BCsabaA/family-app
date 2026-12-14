@@ -6,6 +6,17 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [10.7.0] - 2026-12-14
+### Added
+- **Finance Analytics & Charts (`/finance/analytics`):** Added a dedicated interactive Chart.js 4 analytics dashboard (linked in the Family Finance taskbar submenu and header) with currency filtering and full dark/light theme support.
+- **6 Interactive Financial Charts (AJAX Stepper APIs):**
+  1. *Monthly Budget vs. Actual by Category* (`◀ Month ▶` stepper, Active Only / All Categories toggle, vertical/horizontal switch, over-budget & uncategorized highlighting, monthly KPIs).
+  2. *Monthly Spending Breakdown* doughnut chart with category colors and total spent center label.
+  3. *Annual Monthly Overview* (`◀ Year ▶` stepper: 12-month Income vs. Planned vs. Actual grouped bars + toggleable Net Cash-Flow line and savings rate KPI).
+  4. *Cumulative Savings / Cash-Flow (YTD)* area chart.
+  5. *Top 10 Payees / Merchants* horizontal bar chart switchable between selected month and selected year.
+  6. *Category Annual Trend* 12-month Planned vs. Actual chart with dashed active-month average line.
+
 ## [10.6.1] - 2026-12-14
 ### Improved
 - **Master Data Payees Filter & Modal UX:** Added `— None (Uncategorized) —` filtering on `default_category_id` in `/master-data/payees` and upgraded the Default Finance Category input in the Add/Edit Payee modals to `render_searchable_select` (with inline `+` quick-create).

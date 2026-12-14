@@ -168,6 +168,7 @@ def create_app(config_name: str | None = None) -> Flask:
                 "links": [
                     (_("Budgets & Wallets"), url_for("finance.index"), "bi-wallet2"),
                     (_("Transactions & Splits"), url_for("finance.transactions_list"), "bi-receipt"),
+                    (_("Analytics & Charts"), url_for("finance.analytics"), "bi-bar-chart-line-fill"),
                 ],
             },
             "/inventory": {

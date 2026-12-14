@@ -1,7 +1,7 @@
 """Family Finance routes (Wallets, Payees, Categories, Budgets, Transactions, and Recurring Templates - v5.0.0)."""
 from datetime import date
 from decimal import Decimal
-from flask import abort, flash, redirect, render_template, request, url_for
+from flask import abort, flash, redirect, render_template, request, url_for, jsonify
 from flask_login import current_user
 from flask_babel import gettext as _
 from app.blueprints.desktop.routes import POPULAR_ICONS
@@ -27,11 +27,15 @@ from app.services.finance_service import (
     create_recurring_template,
     create_transaction,
     generate_recurring_transactions,
+    get_annual_analytics,
     get_budget_performance,
+    get_category_annual_trend,
+    get_monthly_analytics,
     get_net_worth_by_currency,
     get_or_create_monthly_budget,
     get_wallet_current_balance,
 )
+
 from app.services.finance_service import sync_inventory_categories_to_finance
 from app.services.finance_service import sync_stores_to_payees
 
@@ -789,3 +793,81 @@ def quick_add_transaction():
         flash(_("Could not capture quick transaction: %(error)s", error=exc), "danger")
 
     return redirect(request.form.get("next") or url_for("finance.transactions_list"))
+
+# =====================================================================
+# v10.7.0 — FINANCE ANALYTICS & CHARTS PAGE + JSON APIs
+# =====================================================================
+
+
+@finance_bp.route("/analytics", methods=["GET"])
+@require_permission("finance", "READ")
+def analytics():
+    """Render the interactive Finance Analytics & Charts dashboard (6 Chart.js views)."""
+    today = date.today()
+    currencies = db.session.scalars(
+        db.select(Currency).filter_by(is_active=True).order_by(Currency.code.asc())
+    ).all()
+    categories = db.session.scalars(
+        db.select(FinanceCategory)
+        .filter(
+            FinanceCategory.is_active.is_(True),
+            FinanceCategory.type.in_(("EXPENSE", "SAVING")),
+        )
+        .order_by(FinanceCategory.sort_order.asc(), FinanceCategory.name.asc())
+    ).all()
+
+    default_currency = getattr(current_user, "default_currency_code", None) or "HUF"
+    return render_template(
+        "finance/analytics.html",
+        currencies=currencies,
+        categories=categories,
+        default_currency=default_currency,
+        initial_year=today.year,
+        initial_month=today.month,
+    )
+
+
+@finance_bp.route("/api/charts/monthly", methods=["GET"])
+@require_permission("finance", "READ")
+def api_charts_monthly():
+    """JSON API for Monthly Planned vs. Actual, Spending Breakdown doughnut, KPIs, and Monthly Top Payees."""
+    today = date.today()
+    default_ym = f"{today.year}-{today.month:02d}"
+    year_month = (request.args.get("year_month") or default_ym).strip()
+    currency = request.args.get("currency", "").strip()
+    try:
+        data = get_monthly_analytics(year_month=year_month, currency_code=currency)
+        return jsonify({"status": "ok", **data}), 200
+    except FinanceServiceError as exc:
+        return jsonify({"status": "error", "error": str(exc)}), 400
+
+
+@finance_bp.route("/api/charts/annual", methods=["GET"])
+@require_permission("finance", "READ")
+def api_charts_annual():
+    """JSON API for Annual 12-Month Income/Planned/Actual, Cumulative Cash-Flow, KPIs, and Annual Top Payees."""
+    today = date.today()
+    year = request.args.get("year", today.year, type=int) or today.year
+    currency = request.args.get("currency", "").strip()
+    try:
+        data = get_annual_analytics(year=year, currency_code=currency)
+        return jsonify({"status": "ok", **data}), 200
+    except FinanceServiceError as exc:
+        return jsonify({"status": "error", "error": str(exc)}), 400
+
+
+@finance_bp.route("/api/charts/category-trend", methods=["GET"])
+@require_permission("finance", "READ")
+def api_charts_category_trend():
+    """JSON API for 12-month Planned vs. Actual + active-month average for a selected FinanceCategory."""
+    today = date.today()
+    year = request.args.get("year", today.year, type=int) or today.year
+    category_id = request.args.get("category_id", type=int)
+    currency = request.args.get("currency", "").strip()
+    if not category_id:
+        return jsonify({"status": "error", "error": "category_id is required."}), 400
+    try:
+        data = get_category_annual_trend(year=year, category_id=category_id, currency_code=currency)
+        return jsonify({"status": "ok", **data}), 200
+    except FinanceServiceError as exc:
+        return jsonify({"status": "error", "error": str(exc)}), 400
