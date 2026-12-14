@@ -175,7 +175,7 @@ def payees_list():
     q = request.args.get("q", "").strip()
     category_type = request.args.get("category_type", "").strip().upper()
     store_id = request.args.get("store_id", type=int)
-    default_category_id = request.args.get("default_category_id", type=int)
+    raw_default_category = request.args.get("default_category_id", "").strip().lower()
 
     stmt = db.select(Payee)
     if q:
@@ -184,8 +184,10 @@ def payees_list():
         stmt = stmt.filter(Payee.category_type == category_type)
     if store_id:
         stmt = stmt.filter(Payee.store_id == store_id)
-    if default_category_id:
-        stmt = stmt.filter(Payee.default_category_id == default_category_id)
+    if raw_default_category in ("none", "0"):
+        stmt = stmt.filter(Payee.default_category_id.is_(None))
+    elif raw_default_category.isdigit():
+        stmt = stmt.filter(Payee.default_category_id == int(raw_default_category))
 
     stmt = _apply_common_audit_filters(stmt, Payee)
     payees = db.session.scalars(stmt.order_by(Payee.is_active.desc(), Payee.name.asc())).all()

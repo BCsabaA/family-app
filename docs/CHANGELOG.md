@@ -6,6 +6,10 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [10.6.1] - 2026-12-14
+### Improved
+- **Master Data Payees Filter & Modal UX:** Added `— None (Uncategorized) —` filtering on `default_category_id` in `/master-data/payees` and upgraded the Default Finance Category input in the Add/Edit Payee modals to `render_searchable_select` (with inline `+` quick-create).
+
 ## [10.6.0] - 2026-12-08
 ### Added
 - **Cross-Source Bank Reconciliation (`POSSIBLE_MATCH`):** Bank import dry-run preview now detects unreconciled manual, shopping-checkout, and online-order transactions in the target wallet matching exact amount within a configurable `±match_window_days` window (default `±4` days, saved per profile), allowing per-row selection to **Link & Keep Splits** (preserving existing category splits/attachments), **Import as New**, or **Skip**.
