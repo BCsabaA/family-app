@@ -1,7 +1,15 @@
 {% extends "base.html" %}
+
+{% from "components/_searchable_select.html" import render_searchable_select, render_searchable_select_scripts %}
 {% block title %}{{ _('Payees Master Data') }} — family-app{% endblock %}
 
 {% block content %}
+{% set fcat_opts = [] %}
+{% for fc in fin_categories %}
+    {% set _noop = fcat_opts.append({'id': fc.id, 'label': fc.name ~ ' (' ~ _(fc.type) ~ ')'}) %}
+{% endfor %}
+
+
 <div class="container py-4">
     <!-- Header -->
     <div class="glass-panel rounded-4 p-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3 position-relative" style="z-index: 1030;">
@@ -42,15 +50,17 @@
                     {% endfor %}
                 </select>
             </div>
-            <div class="col-md-2">
-                <label class="form-label small mb-1 opacity-75">{{ _('Default Category') }}</label>
-                <select class="form-select form-select-sm" name="default_category_id">
-                    <option value="">{{ _('All Categories') }}</option>
-                    {% for fc in fin_categories %}
-                    <option value="{{ fc.id }}" {% if request.args.get('default_category_id')|int == fc.id %}selected{% endif %}>{{ fc.name }}</option>
-                    {% endfor %}
-                </select>
-            </div>
+             <div class="col-md-2">
+                 <label class="form-label small mb-1 opacity-75">{{ _('Default Category') }}</label>
+                 {% set sel_dcat = request.args.get('default_category_id', '') %}
+                 <select class="form-select form-select-sm" name="default_category_id">
+                     <option value="">{{ _('All Categories') }}</option>
+                     <option value="none" {% if sel_dcat in ('none', '0') %}selected{% endif %}>{{ _('— None (Uncategorized) —') }}</option>
+                     {% for fc in fin_categories %}
+                     <option value="{{ fc.id }}" {% if sel_dcat == (fc.id ~ '') %}selected{% endif %}>{{ fc.name }}</option>
+                     {% endfor %}
+                 </select>
+             </div>
             <div class="col-md-3">
                 <label class="form-label small mb-1 opacity-75">{{ _('Status') }}</label>
                 <select class="form-select form-select-sm" name="status">
@@ -171,7 +181,7 @@
                     <h5 class="modal-title">{{ _('Add New Payee') }}</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
-                <div class="modal-body">
+                <div class="modal-body" style="overflow: visible;">
                     <div class="mb-3">
                         <label class="form-label small">{{ _('Name') }}</label>
                         <input type="text" class="form-control" name="name" required maxlength="120">
@@ -189,13 +199,19 @@
                             {% for st in stores %}<option value="{{ st.id }}">{{ st.name }}</option>{% endfor %}
                         </select>
                     </div>
-                    <div class="mb-2">
-                        <label class="form-label small">{{ _('Default Finance Category') }}</label>
-                        <select class="form-select" name="default_category_id">
-                            <option value="">{{ _('— None —') }}</option>
-                            {% for fc in fin_categories %}<option value="{{ fc.id }}">{{ fc.name }} ({{ _(fc.type) }})</option>{% endfor %}
-                        </select>
-                    </div>
+                     <div class="mb-2">
+                         <label class="form-label small">{{ _('Default Finance Category') }}</label>
+                         {{ render_searchable_select(
+                             'add_payee_default_cat',
+                             'default_category_id',
+                             fcat_opts,
+                             selected_id=None,
+                             selected_label='',
+                             placeholder=_('Search category or + add...'),
+                             entity_type='finance_category',
+                             allow_empty=True
+                         ) }}
+                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
                     <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
@@ -219,7 +235,7 @@
                     <h5 class="modal-title">{{ _('Edit Payee') }}: {{ p.name }}</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
-                <div class="modal-body">
+                <div class="modal-body" style="overflow: visible;">
                     <div class="mb-3">
                         <label class="form-label small">{{ _('Name') }}</label>
                         <input type="text" class="form-control" name="name" value="{{ p.name }}" required maxlength="120">
@@ -241,15 +257,19 @@
                             {% endfor %}
                         </select>
                     </div>
-                    <div class="mb-2">
-                        <label class="form-label small">{{ _('Default Finance Category') }}</label>
-                        <select class="form-select" name="default_category_id">
-                            <option value="">{{ _('— None —') }}</option>
-                            {% for fc in fin_categories %}
-                            <option value="{{ fc.id }}" {% if p.default_category_id == fc.id %}selected{% endif %}>{{ fc.name }} ({{ _(fc.type) }})</option>
-                            {% endfor %}
-                        </select>
-                    </div>
+                     <div class="mb-2">
+                         <label class="form-label small">{{ _('Default Finance Category') }}</label>
+                         {{ render_searchable_select(
+                             'edit_payee_default_cat_' ~ p.id,
+                             'default_category_id',
+                             fcat_opts,
+                             selected_id=p.default_category_id,
+                             selected_label=(p.default_category.name ~ ' (' ~ _(p.default_category.type) ~ ')') if p.default_category else '',
+                             placeholder=_('Search category or + add...'),
+                             entity_type='finance_category',
+                             allow_empty=True
+                         ) }}
+                     </div>
                 </div>
                 <div class="modal-footer border-secondary">
                     <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">{{ _('Cancel') }}</button>
@@ -260,4 +280,7 @@
     </div>
 </div>
 {% endfor %}
+
+{{ render_searchable_select_scripts() }}
+
 {% endblock %}
