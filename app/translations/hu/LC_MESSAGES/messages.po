@@ -6932,3 +6932,139 @@ msgstr "Bank"
 
 msgid "Learn bank payee names as aliases when linking or reassigning"
 msgstr "Banki partnernevek megtanulása aliasként összekapcsoláskor vagy módosításkor"
+
+# --- v10.7.0: Finance Analytics & Charts ---
+msgid "Analytics & Charts"
+msgstr "Elemzések és diagramok"
+
+msgid "Finance Analytics & Charts"
+msgstr "Pénzügyi elemzések és diagramok"
+
+msgid "Visual breakdown of monthly budgets, annual cash-flow, top merchants, and category trends"
+msgstr "Havi büdzsék, éves cash-flow, top partnerek és kategória trendek vizuális elemzése"
+
+msgid "All Currencies"
+msgstr "Összes pénznem"
+
+msgid "Monthly Budget vs. Actual by Category"
+msgstr "Havi terv vs. tény kategóriánként"
+
+msgid "Previous Month"
+msgstr "Előző hónap"
+
+msgid "Next Month"
+msgstr "Következő hónap"
+
+msgid "Active Only"
+msgstr "Csak aktívak"
+
+msgid "Toggle vertical / horizontal bars"
+msgstr "Függőleges / vízszintes oszlopdiagram váltása"
+
+msgid "Remaining / Over Budget"
+msgstr "Maradék / Túllépés"
+
+msgid "Monthly Income"
+msgstr "Havi bevétel"
+
+msgid "Planned vs. Spent per Category"
+msgstr "Tervezett vs. elköltött kategóriánként"
+
+msgid "Within Budget"
+msgstr "Kereten belül"
+
+msgid "Over / Unplanned"
+msgstr "Túllépés / Nem tervezett"
+
+msgid "No planned budget or spending data for this month."
+msgstr "Nincs tervezett keret vagy költési adat ebben a hónapban."
+
+msgid "Monthly Spending Breakdown"
+msgstr "Havi költésmegoszlás"
+
+msgid "No expenses recorded in this month."
+msgstr "Nincs rögzített kiadás ebben a hónapban."
+
+msgid "Annual Overview: Income, Planned & Actual"
+msgstr "Éves összesítő: Bevétel, Tervezett és Elköltött"
+
+msgid "Previous Year"
+msgstr "Előző év"
+
+msgid "Next Year"
+msgstr "Következő év"
+
+msgid "Current Year"
+msgstr "Aktuális év"
+
+msgid "Annual Income"
+msgstr "Éves bevétel"
+
+msgid "Annual Planned Budget"
+msgstr "Éves tervezett keret"
+
+msgid "Annual Actual Spent"
+msgstr "Éves elköltött összeg"
+
+msgid "Annual Net Cash-Flow"
+msgstr "Éves nettó egyenleg"
+
+msgid "Monthly Totals: Income vs. Planned vs. Spent"
+msgstr "Havi összesen: Bevétel vs. Tervezett vs. Elköltött"
+
+msgid "Click legend items to toggle series (including Net Cash-Flow line)"
+msgstr "A jelmagyarázatra kattintva ki/bekapcsolhatók az adatsorok (a nettó vonal is)"
+
+msgid "Cumulative Savings / Cash-Flow (YTD)"
+msgstr "Kumulált megtakarítás / Cash-flow (éves)"
+
+msgid "Top 10 Payees / Merchants"
+msgstr "Top 10 partner / kereskedő"
+
+msgid "Selected Month"
+msgstr "Választott hónap"
+
+msgid "Selected Year"
+msgstr "Választott év"
+
+msgid "No merchant spending recorded in this period."
+msgstr "Nincs rögzített partneres kiadás ebben az időszakban."
+
+msgid "Category Annual Trend & Monthly Average"
+msgstr "Kategória éves trendje és havi átlaga"
+
+msgid "Inspect 12-month spending vs. planned budget for a specific category to calibrate future budgets"
+msgstr "12 hónapos terv vs. tény alakulás egy kiválasztott kategórián a következő büdzsé pontosabb tervezéséhez"
+
+msgid "No categories available"
+msgstr "Nincs elérhető kategória"
+
+msgid "Select a category to display its annual spending trend."
+msgstr "Válassz egy kategóriát az éves trend megjelenítéséhez."
+
+msgid "Spent"
+msgstr "Elköltött"
+
+msgid "Net Cash-Flow"
+msgstr "Nettó egyenleg"
+
+msgid "Cumulative Net"
+msgstr "Kumulált egyenleg"
+
+msgid "Monthly Avg (Active Months)"
+msgstr "Havi átlag (aktív hónapok)"
+
+msgid "Unassigned / No Payee"
+msgstr "Partner nélkül"
+
+msgid "Total Spent"
+msgstr "Összes költés"
+
+msgid "txns"
+msgstr "tétel"
+
+msgid "Yearly Spent"
+msgstr "Éves költés"
+
+msgid "Avg/mo"
+msgstr "Átlag/hó"

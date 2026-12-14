@@ -1,0 +1,977 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _('Analytics & Charts')|forceescape }} — family-app{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+.chart-box-lg {
+    position: relative;
+    height: 360px;
+}
+.chart-box-md {
+    position: relative;
+    height: 320px;
+}
+.stepper-label {
+    min-width: 165px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4 px-3 px-lg-5">
+    {% include "finance/_nav.html" %}
+
+    <!-- Top Header & Currency Selector -->
+    <div class="glass-panel rounded-4 p-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="rounded-4 d-flex align-items-center justify-content-center text-white shadow" style="width: 52px; height: 52px; background-color: #0dcaf0;">
+                <i class="bi bi-bar-chart-line-fill fs-3 text-dark"></i>
+            </div>
+            <div>
+                <h1 class="h4 fw-bold mb-1">{{ _('Finance Analytics & Charts')|forceescape }}</h1>
+                <p class="small opacity-75 mb-0">{{ _('Visual breakdown of monthly budgets, annual cash-flow, top merchants, and category trends') }}</p>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <div class="input-group input-group-sm" style="width: auto;">
+                <span class="input-group-text bg-dark text-info border-secondary"><i class="bi bi-currency-exchange"></i></span>
+                <select id="analyticsCurrencySelect" class="form-select form-select-sm" onchange="reloadAllCharts()">
+                    <option value="ALL">{{ _('All Currencies') }}</option>
+                    {% for cur in currencies %}
+                    <option value="{{ cur.code }}" {% if cur.code == default_currency %}selected{% endif %}>{{ cur.code }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <a href="{{ url_for('finance.index') }}" class="btn btn-sm btn-outline-light px-3">
+                <i class="bi bi-wallet2 me-1"></i> {{ _('Budgets & Wallets')|forceescape }}
+            </a>
+            <a href="{{ url_for('finance.transactions_list') }}" class="btn btn-sm btn-outline-info px-3">
+                <i class="bi bi-receipt me-1"></i> {{ _('Transactions') }}
+            </a>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION 1: MONTHLY BUDGET VS ACTUAL + SPENDING BREAKDOWN DOUGHNUT     -->
+    <!-- ===================================================================== -->
+    <section class="glass-panel rounded-4 p-4 mb-4">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3 pb-3 border-bottom border-secondary">
+            <div>
+                <h2 class="h5 fw-bold mb-0">
+                    <i class="bi bi-calendar-month text-info me-2"></i>{{ _('Monthly Budget vs. Actual by Category') }}
+                </h2>
+            </div>
+
+            <!-- Month Stepper + Display Controls -->
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <div class="btn-group btn-group-sm" role="group" aria-label="Month Stepper">
+                    <button type="button" class="btn btn-outline-info px-3" id="prevMonthBtn" onclick="stepMonth(-1)" title="{{ _('Previous Month') }}">
+                        <i class="bi bi-chevron-left"></i>
+                    </button>
+                    <span class="btn btn-dark border-info text-info fw-bold stepper-label disabled opacity-100" id="monthlyStepperLabel">—</span>
+                    <button type="button" class="btn btn-outline-info px-3" id="nextMonthBtn" onclick="stepMonth(1)" title="{{ _('Next Month') }}">
+                        <i class="bi bi-chevron-right"></i>
+                    </button>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="resetToCurrentMonth()">
+                    {{ _('Current') }}
+                </button>
+                <div class="btn-group btn-group-sm" role="group">
+                    <button type="button" class="btn btn-info text-dark fw-semibold" id="btnMonthlyActiveOnly" onclick="setMonthlyFilter(true)">
+                        {{ _('Active Only') }}
+                    </button>
+                    <button type="button" class="btn btn-outline-info" id="btnMonthlyShowAll" onclick="setMonthlyFilter(false)">
+                        {{ _('All Categories') }}
+                    </button>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-light" id="btnMonthlyOrientation" onclick="toggleMonthlyOrientation()" title="{{ _('Toggle vertical / horizontal bars') }}">
+                    <i class="bi bi-bar-chart-steps"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Monthly KPI Strip -->
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-lg-3">
+                <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary">
+                    <div class="small opacity-75">{{ _('Planned Budget') }}</div>
+                    <div class="fs-5 fw-bold text-primary" id="kpiMonthPlanned">0</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary">
+                    <div class="small opacity-75">{{ _('Actual Spent') }}</div>
+                    <div class="fs-5 fw-bold text-warning" id="kpiMonthActual">0</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary">
+                    <div class="small opacity-75">{{ _('Remaining / Over Budget') }}</div>
+                    <div class="fs-5 fw-bold" id="kpiMonthDiff">0</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary">
+                    <div class="small opacity-75">{{ _('Monthly Income') }}</div>
+                    <div class="fs-5 fw-bold text-success" id="kpiMonthIncome">0</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts 1 & 2 -->
+        <div class="row g-4">
+            <div class="col-12 col-xl-8">
+                <div class="p-3 rounded-4 bg-dark bg-opacity-25 border border-secondary h-100">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                        <span class="small fw-bold text-uppercase opacity-75">{{ _('Planned vs. Spent per Category') }}</span>
+                        <span class="small opacity-75">
+                            <span class="badge bg-primary me-1">&nbsp;</span>{{ _('Planned') }}
+                            <span class="badge bg-success ms-2 me-1">&nbsp;</span>{{ _('Within Budget') }}
+                            <span class="badge bg-danger ms-2 me-1">&nbsp;</span>{{ _('Over / Unplanned') }}
+                        </span>
+                    </div>
+                    <div class="chart-box-lg">
+                        <canvas id="monthlyBudgetChart"></canvas>
+                        <div id="monthlyBudgetEmpty" class="d-none position-absolute top-50 start-50 translate-middle text-center small opacity-75">
+                            <i class="bi bi-bar-chart fs-2 d-block mb-1 opacity-50"></i>{{ _('No planned budget or spending data for this month.') }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-xl-4">
+                <div class="p-3 rounded-4 bg-dark bg-opacity-25 border border-secondary h-100">
+                    <div class="small fw-bold text-uppercase opacity-75 mb-2">{{ _('Monthly Spending Breakdown') }}</div>
+                    <div class="chart-box-lg">
+                        <canvas id="monthlyDoughnutChart"></canvas>
+                        <div id="monthlyDoughnutEmpty" class="d-none position-absolute top-50 start-50 translate-middle text-center small opacity-75">
+                            <i class="bi bi-pie-chart fs-2 d-block mb-1 opacity-50"></i>{{ _('No expenses recorded in this month.') }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION 2: ANNUAL OVERVIEW (INCOME / PLANNED / ACTUAL) + CASH-FLOW    -->
+    <!-- ===================================================================== -->
+    <section class="glass-panel rounded-4 p-4 mb-4">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3 pb-3 border-bottom border-secondary">
+            <div>
+                <h2 class="h5 fw-bold mb-0">
+                    <i class="bi bi-graph-up-arrow text-success me-2"></i>{{ _('Annual Overview: Income, Planned & Actual')|forceescape }}
+                </h2>
+            </div>
+
+            <!-- Year Stepper -->
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <div class="btn-group btn-group-sm" role="group" aria-label="Year Stepper">
+                    <button type="button" class="btn btn-outline-success px-3" id="prevYearBtn" onclick="stepYear(-1)" title="{{ _('Previous Year') }}">
+                        <i class="bi bi-chevron-left"></i>
+                    </button>
+                    <span class="btn btn-dark border-success text-success fw-bold px-4 disabled opacity-100" id="annualStepperLabel" style="min-width: 90px;">—</span>
+                    <button type="button" class="btn btn-outline-success px-3" id="nextYearBtn" onclick="stepYear(1)" title="{{ _('Next Year') }}">
+                        <i class="bi bi-chevron-right"></i>
+                    </button>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="resetToCurrentYear()">
+                    {{ _('Current Year') }}
+                </button>
+            </div>
+        </div>
+
+        <!-- Annual KPI Strip -->
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-lg-3">
+                <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary">
+                    <div class="small opacity-75">{{ _('Annual Income') }}</div>
+                    <div class="fs-5 fw-bold text-success" id="kpiYearIncome">0</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary">
+                    <div class="small opacity-75">{{ _('Annual Planned Budget') }}</div>
+                    <div class="fs-5 fw-bold text-primary" id="kpiYearPlanned">0</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary">
+                    <div class="small opacity-75">{{ _('Annual Actual Spent') }}</div>
+                    <div class="fs-5 fw-bold text-danger" id="kpiYearActual">0</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="p-3 rounded-3 bg-dark bg-opacity-50 border border-secondary">
+                    <div class="small opacity-75">{{ _('Annual Net Cash-Flow') }}</div>
+                    <div class="d-flex align-items-baseline gap-2">
+                        <span class="fs-5 fw-bold" id="kpiYearNet">0</span>
+                        <span class="badge bg-dark border border-secondary small" id="kpiYearSavingsRate">—</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chart 3: Annual Monthly Income / Planned / Actual + Net Line -->
+        <div class="p-3 rounded-4 bg-dark bg-opacity-25 border border-secondary mb-4">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                <span class="small fw-bold text-uppercase opacity-75">{{ _('Monthly Totals: Income vs. Planned vs. Spent') }}</span>
+                <span class="small opacity-75">{{ _('Click legend items to toggle series (including Net Cash-Flow line)') }}</span>
+            </div>
+            <div class="chart-box-lg">
+                <canvas id="annualOverviewChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Charts 4 & 5: Cumulative Cash-Flow + Top Payees -->
+        <div class="row g-4">
+            <div class="col-12 col-xl-6">
+                <div class="p-3 rounded-4 bg-dark bg-opacity-25 border border-secondary h-100">
+                    <div class="small fw-bold text-uppercase opacity-75 mb-2">
+                        <i class="bi bi-piggy-bank text-success me-1"></i>{{ _('Cumulative Savings / Cash-Flow (YTD)') }}
+                    </div>
+                    <div class="chart-box-md">
+                        <canvas id="cumulativeCashflowChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-xl-6">
+                <div class="p-3 rounded-4 bg-dark bg-opacity-25 border border-secondary h-100">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                        <span class="small fw-bold text-uppercase opacity-75">
+                            <i class="bi bi-shop text-warning me-1"></i>{{ _('Top 10 Payees / Merchants') }}
+                        </span>
+                        <div class="btn-group btn-group-sm" role="group">
+                            <button type="button" class="btn btn-warning text-dark fw-semibold" id="btnPayeesMonthly" onclick="setPayeesScope('monthly')">
+                                {{ _('Selected Month') }}
+                            </button>
+                            <button type="button" class="btn btn-outline-warning" id="btnPayeesAnnual" onclick="setPayeesScope('annual')">
+                                {{ _('Selected Year') }}
+                            </button>
+                        </div>
+                    </div>
+                    <div class="chart-box-md">
+                        <canvas id="topPayeesChart"></canvas>
+                        <div id="topPayeesEmpty" class="d-none position-absolute top-50 start-50 translate-middle text-center small opacity-75">
+                            <i class="bi bi-shop fs-2 d-block mb-1 opacity-50"></i>{{ _('No merchant spending recorded in this period.') }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION 3: SINGLE CATEGORY ANNUAL TREND (12 MONTHS + AVERAGE LINE)    -->
+    <!-- ===================================================================== -->
+    <section class="glass-panel rounded-4 p-4">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3 pb-3 border-bottom border-secondary">
+            <div>
+                <h2 class="h5 fw-bold mb-0">
+                    <i class="bi bi-activity text-warning me-2"></i>{{ _('Category Annual Trend & Monthly Average')|forceescape }}
+                </h2>
+                <p class="small opacity-75 mb-0">{{ _('Inspect 12-month spending vs. planned budget for a specific category to calibrate future budgets') }}</p>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <select id="trendCategorySelect" class="form-select form-select-sm" style="min-width: 220px;" onchange="loadCategoryTrend()">
+                    {% for cat in categories %}
+                    <option value="{{ cat.id }}">{{ cat.name }}</option>
+                    {% else %}
+                    <option value="">{{ _('No categories available') }}</option>
+                    {% endfor %}
+                </select>
+                <span class="badge bg-dark border border-secondary px-2 py-2 small" id="trendSummaryBadge">—</span>
+            </div>
+        </div>
+
+        <div class="chart-box-md">
+            <canvas id="categoryTrendChart"></canvas>
+            <div id="categoryTrendEmpty" class="d-none position-absolute top-50 start-50 translate-middle text-center small opacity-75">
+                {{ _('Select a category to display its annual spending trend.') }}
+            </div>
+        </div>
+    </section>
+</div>
+
+<script>
+const ANALYTICS_LOCALE = {{ (current_locale or 'en') | tojson }};
+const INIT_YEAR = {{ initial_year }};
+const INIT_MONTH = {{ initial_month }};
+
+const CHART_I18N = {
+    planned: {{ _('Planned') | tojson }},
+    actual: {{ _('Spent') | tojson }},
+    income: {{ _('Income') | tojson }},
+    netCashflow: {{ _('Net Cash-Flow') | tojson }},
+    cumulativeNet: {{ _('Cumulative Net') | tojson }},
+    activeAvg: {{ _('Monthly Avg (Active Months)') | tojson }},
+    uncategorized: {{ _('Uncategorized') | tojson }},
+    unassignedPayee: {{ _('Unassigned / No Payee') | tojson }},
+    totalSpent: {{ _('Total Spent') | tojson }},
+    txns: {{ _('txns') | tojson }},
+    yearlySpent: {{ _('Yearly Spent') | tojson }},
+    avgShort: {{ _('Avg/mo') | tojson }},
+    monthsFullEn: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+    monthsFullHu: ['január', 'február', 'március', 'április', 'május', 'június', 'július', 'augusztus', 'szeptember', 'október', 'november', 'december'],
+    monthsShortEn: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+    monthsShortHu: ['Jan', 'Feb', 'Már', 'Ápr', 'Máj', 'Jún', 'Júl', 'Aug', 'Sze', 'Okt', 'Nov', 'Dec']
+};
+
+const state = {
+    mYear: INIT_YEAR,
+    mMonth: INIT_MONTH,
+    aYear: INIT_YEAR,
+    monthlyActiveOnly: true,
+    monthlyHorizontal: false,
+    payeesScope: 'monthly',
+    monthlyData: null,
+    annualData: null,
+    charts: {
+        monthlyBudget: null,
+        monthlyDoughnut: null,
+        annualOverview: null,
+        cumulative: null,
+        topPayees: null,
+        categoryTrend: null
+    }
+};
+
+function isLightMode() {
+    return document.body.classList.contains('theme-mode-light');
+}
+
+function getThemeColors() {
+    if (isLightMode()) {
+        return {
+            text: '#1e293b',
+            muted: '#475569',
+            grid: 'rgba(15, 23, 42, 0.1)',
+            tooltipBg: 'rgba(15, 23, 42, 0.92)'
+        };
+    }
+    return {
+        text: '#e2e8f0',
+        muted: '#94a3b8',
+        grid: 'rgba(255, 255, 255, 0.1)',
+        tooltipBg: 'rgba(15, 23, 42, 0.94)'
+    };
+}
+
+function getSelectedCurrency() {
+    const sel = document.getElementById('analyticsCurrencySelect');
+    return sel ? sel.value : 'ALL';
+}
+
+function fmtMoney(val, currency) {
+    const num = Number(val || 0);
+    const localeStr = ANALYTICS_LOCALE === 'hu' ? 'hu-HU' : 'en-US';
+    const maxDec = (currency === 'HUF') ? 0 : 2;
+    const formatted = new Intl.NumberFormat(localeStr, {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: maxDec
+    }).format(num);
+    return (currency && currency !== 'ALL') ? (formatted + ' ' + currency) : formatted;
+}
+
+function getMonthLabelsShort() {
+    return ANALYTICS_LOCALE === 'hu' ? CHART_I18N.monthsShortHu : CHART_I18N.monthsShortEn;
+}
+
+function formatYearMonthTitle(y, m) {
+    if (ANALYTICS_LOCALE === 'hu') {
+        return y + '. ' + CHART_I18N.monthsFullHu[m - 1];
+    }
+    return CHART_I18N.monthsFullEn[m - 1] + ' ' + y;
+}
+
+function pad2(n) {
+    return String(n).padStart(2, '0');
+}
+
+function destroyChart(key) {
+    if (state.charts[key]) {
+        state.charts[key].destroy();
+        state.charts[key] = null;
+    }
+}
+
+// Custom plugin to display total spending inside the doughnut hole
+const doughnutCenterTextPlugin = {
+    id: 'doughnutCenterText',
+    afterDraw(chart) {
+        const opts = chart.config.options.plugins.doughnutCenterText;
+        if (!opts || !opts.text) return;
+        const { ctx, chartArea } = chart;
+        if (!chartArea) return;
+        const cx = (chartArea.left + chartArea.right) / 2;
+        const cy = (chartArea.top + chartArea.bottom) / 2;
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = opts.subColor || '#94a3b8';
+        ctx.font = '600 11px system-ui, sans-serif';
+        ctx.fillText(opts.subText || '', cx, cy - 11);
+        ctx.fillStyle = opts.color || '#f8fafc';
+        ctx.font = '700 15px system-ui, sans-serif';
+        ctx.fillText(opts.text, cx, cy + 9);
+        ctx.restore();
+    }
+};
+
+// =====================================================================
+// MONTHLY CHARTS (1: Budget vs Actual, 2: Spending Doughnut)
+// =====================================================================
+
+function loadMonthlyCharts() {
+    const ym = state.mYear + '-' + pad2(state.mMonth);
+    const curr = getSelectedCurrency();
+    document.getElementById('monthlyStepperLabel').textContent = formatYearMonthTitle(state.mYear, state.mMonth);
+
+    fetch('/finance/api/charts/monthly?year_month=' + encodeURIComponent(ym) + '&currency=' + encodeURIComponent(curr), {
+        credentials: 'same-origin',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+        if (!data || data.status !== 'ok') return;
+        state.monthlyData = data;
+        renderMonthlyKPIs(data);
+        renderMonthlyBudgetBar(data);
+        renderMonthlyDoughnut(data);
+        if (state.payeesScope === 'monthly') {
+            renderTopPayeesChart();
+        }
+    })
+    .catch(function (err) { console.error('Monthly analytics load failed:', err); });
+}
+
+function renderMonthlyKPIs(data) {
+    const k = data.kpi;
+    const c = data.currency;
+    document.getElementById('kpiMonthPlanned').textContent = fmtMoney(k.total_planned, c);
+    document.getElementById('kpiMonthActual').textContent = fmtMoney(k.total_actual, c);
+    const diffEl = document.getElementById('kpiMonthDiff');
+    diffEl.textContent = (k.difference > 0 ? '+' : '') + fmtMoney(k.difference, c);
+    diffEl.className = 'fs-5 fw-bold ' + (k.difference < 0 ? 'text-danger' : 'text-success');
+    document.getElementById('kpiMonthIncome').textContent = fmtMoney(k.total_income, c);
+}
+
+function renderMonthlyBudgetBar(data) {
+    destroyChart('monthlyBudget');
+    const emptyEl = document.getElementById('monthlyBudgetEmpty');
+    const canvas = document.getElementById('monthlyBudgetChart');
+
+    let rows = data.categories || [];
+    if (state.monthlyActiveOnly) {
+        rows = rows.filter(function (r) { return r.has_activity; });
+    }
+
+    if (!rows.length) {
+        emptyEl.classList.remove('d-none');
+        return;
+    }
+    emptyEl.classList.add('d-none');
+
+    const tc = getThemeColors();
+    const curr = data.currency;
+    const labels = rows.map(function (r) { return r.is_uncategorized ? CHART_I18N.uncategorized : r.name; });
+    const plannedVals = rows.map(function (r) { return r.planned; });
+    const actualVals = rows.map(function (r) { return r.actual; });
+    const actualColors = rows.map(function (r) {
+        return r.is_over ? 'rgba(220, 53, 69, 0.85)' : 'rgba(25, 135, 84, 0.85)';
+    });
+
+    state.charts.monthlyBudget = new Chart(canvas, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    label: CHART_I18N.planned,
+                    data: plannedVals,
+                    backgroundColor: 'rgba(13, 110, 253, 0.72)',
+                    borderColor: 'rgba(13, 110, 253, 1)',
+                    borderWidth: 1,
+                    borderRadius: 4
+                },
+                {
+                    label: CHART_I18N.actual,
+                    data: actualVals,
+                    backgroundColor: actualColors,
+                    borderWidth: 1,
+                    borderRadius: 4
+                }
+            ]
+        },
+        options: {
+            indexAxis: state.monthlyHorizontal ? 'y' : 'x',
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+                legend: { labels: { color: tc.text } },
+                tooltip: {
+                    backgroundColor: tc.tooltipBg,
+                    callbacks: {
+                        label: function (ctx) {
+                            const v = state.monthlyHorizontal ? ctx.parsed.x : ctx.parsed.y;
+                            return ctx.dataset.label + ': ' + fmtMoney(v, curr);
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    ticks: { color: tc.text },
+                    grid: { color: tc.grid }
+                },
+                y: {
+                    beginAtZero: true,
+                    ticks: { color: tc.text },
+                    grid: { color: tc.grid }
+                }
+            }
+        }
+    });
+}
+
+function renderMonthlyDoughnut(data) {
+    destroyChart('monthlyDoughnut');
+    const emptyEl = document.getElementById('monthlyDoughnutEmpty');
+    const canvas = document.getElementById('monthlyDoughnutChart');
+
+    const spentRows = (data.categories || []).filter(function (r) { return r.actual > 0; });
+    if (!spentRows.length) {
+        emptyEl.classList.remove('d-none');
+        return;
+    }
+    emptyEl.classList.add('d-none');
+
+    const tc = getThemeColors();
+    const curr = data.currency;
+    const totalSpent = data.kpi.total_actual;
+
+    state.charts.monthlyDoughnut = new Chart(canvas, {
+        type: 'doughnut',
+        data: {
+            labels: spentRows.map(function (r) { return r.is_uncategorized ? CHART_I18N.uncategorized : r.name; }),
+            datasets: [{
+                data: spentRows.map(function (r) { return r.actual; }),
+                backgroundColor: spentRows.map(function (r) { return r.color || '#0d6efd'; }),
+                borderWidth: 1,
+                borderColor: isLightMode() ? '#ffffff' : '#0f172a'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '62%',
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: { color: tc.text, boxWidth: 12, padding: 10, font: { size: 11 } }
+                },
+                doughnutCenterText: {
+                    subText: CHART_I18N.totalSpent,
+                    text: fmtMoney(totalSpent, curr),
+                    color: tc.text,
+                    subColor: tc.muted
+                },
+                tooltip: {
+                    backgroundColor: tc.tooltipBg,
+                    callbacks: {
+                        label: function (ctx) {
+                            const val = ctx.parsed || 0;
+                            const pct = totalSpent > 0 ? ((val / totalSpent) * 100).toFixed(1) : '0.0';
+                            return ctx.label + ': ' + fmtMoney(val, curr) + ' (' + pct + '%)';
+                        }
+                    }
+                }
+            }
+        },
+        plugins: [doughnutCenterTextPlugin]
+    });
+}
+
+// =====================================================================
+// ANNUAL CHARTS (3: Income/Planned/Actual, 4: Cumulative Cash-Flow)
+// =====================================================================
+
+function loadAnnualCharts() {
+    const curr = getSelectedCurrency();
+    document.getElementById('annualStepperLabel').textContent = String(state.aYear);
+
+    fetch('/finance/api/charts/annual?year=' + encodeURIComponent(state.aYear) + '&currency=' + encodeURIComponent(curr), {
+        credentials: 'same-origin',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+        if (!data || data.status !== 'ok') return;
+        state.annualData = data;
+        renderAnnualKPIs(data);
+        renderAnnualOverviewBar(data);
+        renderCumulativeCashflow(data);
+        if (state.payeesScope === 'annual') {
+            renderTopPayeesChart();
+        }
+    })
+    .catch(function (err) { console.error('Annual analytics load failed:', err); });
+
+    loadCategoryTrend();
+}
+
+function renderAnnualKPIs(data) {
+    const k = data.kpi;
+    const c = data.currency;
+    document.getElementById('kpiYearIncome').textContent = fmtMoney(k.total_income, c);
+    document.getElementById('kpiYearPlanned').textContent = fmtMoney(k.total_planned, c);
+    document.getElementById('kpiYearActual').textContent = fmtMoney(k.total_actual, c);
+
+    const netEl = document.getElementById('kpiYearNet');
+    netEl.textContent = (k.net_cashflow > 0 ? '+' : '') + fmtMoney(k.net_cashflow, c);
+    netEl.className = 'fs-5 fw-bold ' + (k.net_cashflow < 0 ? 'text-danger' : 'text-success');
+
+    const rateEl = document.getElementById('kpiYearSavingsRate');
+    rateEl.textContent = (k.savings_rate !== null && k.savings_rate !== undefined) ? (k.savings_rate + '%') : '—';
+}
+
+function renderAnnualOverviewBar(data) {
+    destroyChart('annualOverview');
+    const tc = getThemeColors();
+    const curr = data.currency;
+    const months = data.months || [];
+
+    state.charts.annualOverview = new Chart(document.getElementById('annualOverviewChart'), {
+        type: 'bar',
+        data: {
+            labels: getMonthLabelsShort(),
+            datasets: [
+                {
+                    label: CHART_I18N.income,
+                    data: months.map(function (m) { return m.income; }),
+                    backgroundColor: 'rgba(25, 135, 84, 0.8)',
+                    borderRadius: 4,
+                    order: 2
+                },
+                {
+                    label: CHART_I18N.planned,
+                    data: months.map(function (m) { return m.planned; }),
+                    backgroundColor: 'rgba(13, 110, 253, 0.72)',
+                    borderRadius: 4,
+                    order: 2
+                },
+                {
+                    label: CHART_I18N.actual,
+                    data: months.map(function (m) { return m.actual; }),
+                    backgroundColor: 'rgba(220, 53, 69, 0.82)',
+                    borderRadius: 4,
+                    order: 2
+                },
+                {
+                    type: 'line',
+                    label: CHART_I18N.netCashflow,
+                    data: months.map(function (m) { return m.net; }),
+                    borderColor: '#ffc107',
+                    backgroundColor: 'rgba(255, 193, 7, 0.18)',
+                    borderWidth: 2,
+                    tension: 0.25,
+                    pointRadius: 3,
+                    order: 1
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+                legend: { labels: { color: tc.text } },
+                tooltip: {
+                    backgroundColor: tc.tooltipBg,
+                    callbacks: {
+                        label: function (ctx) {
+                            return ctx.dataset.label + ': ' + fmtMoney(ctx.parsed.y, curr);
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: { ticks: { color: tc.text }, grid: { color: tc.grid } },
+                y: { ticks: { color: tc.text }, grid: { color: tc.grid } }
+            }
+        }
+    });
+}
+
+function renderCumulativeCashflow(data) {
+    destroyChart('cumulative');
+    const tc = getThemeColors();
+    const curr = data.currency;
+    const months = data.months || [];
+    const vals = months.map(function (m) { return m.cumulative_net; });
+    const finalVal = vals.length ? vals[vals.length - 1] : 0;
+    const lineColor = finalVal >= 0 ? '#20c997' : '#dc3545';
+    const fillColor = finalVal >= 0 ? 'rgba(32, 201, 151, 0.2)' : 'rgba(220, 53, 69, 0.2)';
+
+    state.charts.cumulative = new Chart(document.getElementById('cumulativeCashflowChart'), {
+        type: 'line',
+        data: {
+            labels: getMonthLabelsShort(),
+            datasets: [{
+                label: CHART_I18N.cumulativeNet,
+                data: vals,
+                borderColor: lineColor,
+                backgroundColor: fillColor,
+                fill: true,
+                borderWidth: 2.5,
+                tension: 0.25,
+                pointRadius: 3
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+                legend: { labels: { color: tc.text } },
+                tooltip: {
+                    backgroundColor: tc.tooltipBg,
+                    callbacks: {
+                        label: function (ctx) {
+                            return ctx.dataset.label + ': ' + fmtMoney(ctx.parsed.y, curr);
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: { ticks: { color: tc.text }, grid: { color: tc.grid } },
+                y: { ticks: { color: tc.text }, grid: { color: tc.grid } }
+            }
+        }
+    });
+}
+
+// =====================================================================
+// CHART 5: TOP 10 PAYEES / MERCHANTS (MONTHLY OR ANNUAL)
+// =====================================================================
+
+function renderTopPayeesChart() {
+    destroyChart('topPayees');
+    const emptyEl = document.getElementById('topPayeesEmpty');
+    const src = state.payeesScope === 'annual' ? state.annualData : state.monthlyData;
+    const rows = (src && src.top_payees) ? src.top_payees : [];
+    const curr = src ? src.currency : getSelectedCurrency();
+
+    if (!rows.length) {
+        emptyEl.classList.remove('d-none');
+        return;
+    }
+    emptyEl.classList.add('d-none');
+
+    const tc = getThemeColors();
+    state.charts.topPayees = new Chart(document.getElementById('topPayeesChart'), {
+        type: 'bar',
+        data: {
+            labels: rows.map(function (r) { return r.name || CHART_I18N.unassignedPayee; }),
+            datasets: [{
+                label: CHART_I18N.actual,
+                data: rows.map(function (r) { return r.amount; }),
+                backgroundColor: 'rgba(255, 193, 7, 0.78)',
+                borderColor: 'rgba(255, 193, 7, 1)',
+                borderWidth: 1,
+                borderRadius: 4
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: tc.tooltipBg,
+                    callbacks: {
+                        label: function (ctx) {
+                            const item = rows[ctx.dataIndex];
+                            return fmtMoney(ctx.parsed.x, curr) + ' (' + item.count + ' ' + CHART_I18N.txns + ')';
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: { beginAtZero: true, ticks: { color: tc.text }, grid: { color: tc.grid } },
+                y: { ticks: { color: tc.text }, grid: { display: false } }
+            }
+        }
+    });
+}
+
+// =====================================================================
+// CHART 6: CATEGORY ANNUAL TREND + ACTIVE-MONTH AVERAGE LINE
+// =====================================================================
+
+function loadCategoryTrend() {
+    const sel = document.getElementById('trendCategorySelect');
+    const catId = sel ? sel.value : '';
+    const emptyEl = document.getElementById('categoryTrendEmpty');
+    const badgeEl = document.getElementById('trendSummaryBadge');
+
+    if (!catId) {
+        destroyChart('categoryTrend');
+        emptyEl.classList.remove('d-none');
+        if (badgeEl) badgeEl.textContent = '—';
+        return;
+    }
+
+    const curr = getSelectedCurrency();
+    fetch('/finance/api/charts/category-trend?year=' + encodeURIComponent(state.aYear) + '&category_id=' + encodeURIComponent(catId) + '&currency=' + encodeURIComponent(curr), {
+        credentials: 'same-origin',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+        if (!data || data.status !== 'ok') return;
+        emptyEl.classList.add('d-none');
+        renderCategoryTrendChart(data);
+    })
+    .catch(function (err) { console.error('Category trend load failed:', err); });
+}
+
+function renderCategoryTrendChart(data) {
+    destroyChart('categoryTrend');
+    const tc = getThemeColors();
+    const curr = data.currency;
+    const months = data.months || [];
+    const avgVal = data.summary.avg_active_months || 0;
+    const catColor = data.category.color || '#0dcaf0';
+
+    const badgeEl = document.getElementById('trendSummaryBadge');
+    if (badgeEl) {
+        badgeEl.textContent =
+            CHART_I18N.yearlySpent + ': ' + fmtMoney(data.summary.total_actual, curr) +
+            ' • ' + CHART_I18N.avgShort + ': ' + fmtMoney(avgVal, curr);
+    }
+
+    state.charts.categoryTrend = new Chart(document.getElementById('categoryTrendChart'), {
+        type: 'bar',
+        data: {
+            labels: getMonthLabelsShort(),
+            datasets: [
+                {
+                    label: CHART_I18N.planned,
+                    data: months.map(function (m) { return m.planned; }),
+                    backgroundColor: 'rgba(13, 110, 253, 0.5)',
+                    borderRadius: 4,
+                    order: 2
+                },
+                {
+                    label: data.category.name + ' (' + CHART_I18N.actual + ')',
+                    data: months.map(function (m) { return m.actual; }),
+                    backgroundColor: catColor,
+                    borderRadius: 4,
+                    order: 2
+                },
+                {
+                    type: 'line',
+                    label: CHART_I18N.activeAvg,
+                    data: months.map(function () { return avgVal; }),
+                    borderColor: '#ffc107',
+                    borderDash: [6, 4],
+                    borderWidth: 2,
+                    pointRadius: 0,
+                    order: 1
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+                legend: { labels: { color: tc.text } },
+                tooltip: {
+                    backgroundColor: tc.tooltipBg,
+                    callbacks: {
+                        label: function (ctx) {
+                            return ctx.dataset.label + ': ' + fmtMoney(ctx.parsed.y, curr);
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: { ticks: { color: tc.text }, grid: { color: tc.grid } },
+                y: { beginAtZero: true, ticks: { color: tc.text }, grid: { color: tc.grid } }
+            }
+        }
+    });
+}
+
+// =====================================================================
+// STEPPER & TOGGLE CONTROLS
+// =====================================================================
+
+function stepMonth(delta) {
+    state.mMonth += delta;
+    if (state.mMonth < 1) {
+        state.mMonth = 12;
+        state.mYear -= 1;
+    } else if (state.mMonth > 12) {
+        state.mMonth = 1;
+        state.mYear += 1;
+    }
+    loadMonthlyCharts();
+}
+
+function resetToCurrentMonth() {
+    state.mYear = INIT_YEAR;
+    state.mMonth = INIT_MONTH;
+    loadMonthlyCharts();
+}
+
+function stepYear(delta) {
+    state.aYear += delta;
+    loadAnnualCharts();
+}
+
+function resetToCurrentYear() {
+    state.aYear = INIT_YEAR;
+    loadAnnualCharts();
+}
+
+function setMonthlyFilter(activeOnly) {
+    state.monthlyActiveOnly = activeOnly;
+    const bAct = document.getElementById('btnMonthlyActiveOnly');
+    const bAll = document.getElementById('btnMonthlyShowAll');
+    bAct.className = activeOnly ? 'btn btn-info text-dark fw-semibold' : 'btn btn-outline-info';
+    bAll.className = !activeOnly ? 'btn btn-info text-dark fw-semibold' : 'btn btn-outline-info';
+    if (state.monthlyData) renderMonthlyBudgetBar(state.monthlyData);
+}
+
+function toggleMonthlyOrientation() {
+    state.monthlyHorizontal = !state.monthlyHorizontal;
+    if (state.monthlyData) renderMonthlyBudgetBar(state.monthlyData);
+}
+
+function setPayeesScope(scope) {
+    state.payeesScope = scope;
+    const bM = document.getElementById('btnPayeesMonthly');
+    const bA = document.getElementById('btnPayeesAnnual');
+    bM.className = scope === 'monthly' ? 'btn btn-warning text-dark fw-semibold' : 'btn btn-outline-warning';
+    bA.className = scope === 'annual' ? 'btn btn-warning text-dark fw-semibold' : 'btn btn-outline-warning';
+    renderTopPayeesChart();
+}
+
+function reloadAllCharts() {
+    loadMonthlyCharts();
+    loadAnnualCharts();
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    reloadAllCharts();
+});
+</script>
+{% endblock %}
