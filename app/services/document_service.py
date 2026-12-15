@@ -68,8 +68,14 @@ def get_documents_storage_dir() -> Path:
 
 
 def get_document_file_path(doc_file: DocumentFile) -> Path:
-    """Return full filesystem Path for a DocumentFile."""
-    return get_documents_storage_dir() / doc_file.stored_filename
+    """Return full filesystem Path for a DocumentFile, falling back to instance/documents if needed."""
+    primary = get_documents_storage_dir() / doc_file.stored_filename
+    if primary.exists():
+        return primary
+    fallback = Path(current_app.instance_path) / "documents" / doc_file.stored_filename
+    if fallback.exists():
+        return fallback
+    return primary
 
 
 def save_document_file(

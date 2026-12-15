@@ -1,6 +1,6 @@
 """Routes for Documents Vault (Iratok): CRUD, filtering, 2-group uploads, inline scan view, and ZIP download (v9.1.0)."""
 from datetime import date, timedelta
-from flask import abort, flash, redirect, render_template, request, send_file, url_for
+from flask import abort, current_app, flash, redirect, render_template, request, send_file, url_for
 from flask_login import current_user
 from flask_babel import gettext as _
 from app.blueprints.documents import documents_bp
@@ -200,6 +200,8 @@ def detail(doc_id: int):
         alert_days = doc.doc_type.default_alert_days if doc.doc_type else 30
         default_reminder_date = doc.valid_until - timedelta(days=alert_days)
 
+    missing_file_ids = {f.id for f in doc.files if not get_document_file_path(f).exists()}
+
     return render_template(
         "documents/detail.html",
         doc=doc,
@@ -211,6 +213,7 @@ def detail(doc_id: int):
         notes_list=notes_list,
         default_reminder_date=default_reminder_date,
         today_iso=date.today().isoformat(),
+        missing_file_ids=missing_file_ids,
     )
 
 
@@ -309,6 +312,9 @@ def view_file(file_id: int):
 
     fp = get_document_file_path(doc_file)
     if not fp.exists():
+        current_app.logger.warning(
+            "DocumentFile #%s missing on disk (expected path: %s)", doc_file.id, fp
+        )
         abort(404)
 
     return send_file(
@@ -329,6 +335,9 @@ def download_file(file_id: int):
 
     fp = get_document_file_path(doc_file)
     if not fp.exists():
+        current_app.logger.warning(
+            "DocumentFile #%s missing on disk (expected path: %s)", doc_file.id, fp
+        )
         abort(404)
 
     dl_name = doc_file.stored_filename if doc_file.file_kind == "SCAN" else doc_file.original_filename

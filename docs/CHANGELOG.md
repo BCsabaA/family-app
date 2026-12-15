@@ -6,6 +6,11 @@ Versioning follows the project's `X.Y.Z` scheme:
 - **Y:** New feature or enhancement added
 - **Z:** Bug fixes, patches, or minor maintenance
 
+## [10.7.1] - 2026-12-14
+### Fixed & Improved
+- **Mobile Taskbar Fit:** Hid the active app label on extra-small screens (`d-none d-sm-inline`, icon + caret only) and weather city name below medium screens (`d-none d-md-inline`), preventing the weather and date/clock buttons from clipping on mobile viewports.
+- **Documents Storage Diagnostics:** Added fallback resolution to `instance/documents`, server warning logging on missing physical files, and a `Missing on disk` badge on the Document detail page.
+
 ## [10.7.0] - 2026-12-14
 ### Added
 - **Finance Analytics & Charts (`/finance/analytics`):** Added a dedicated interactive Chart.js 4 analytics dashboard (linked in the Family Finance taskbar submenu and header) with currency filtering and full dark/light theme support.

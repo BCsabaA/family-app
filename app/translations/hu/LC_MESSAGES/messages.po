@@ -7068,3 +7068,10 @@ msgstr "Éves költés"
 
 msgid "Avg/mo"
 msgstr "Átlag/hó"
+
+# --- v10.7.1: Mobile Taskbar Compact Mode & Missing Document File Indicator ---
+msgid "File not found on server storage"
+msgstr "A fájl nem található a szerver tárhelyén"
+
+msgid "Missing on disk"
+msgstr "Hiányzik a lemezről"
