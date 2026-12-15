@@ -157,6 +157,12 @@
                                 <div class="opacity-75" style="font-size: 0.72rem;">{{ f.human_size }} &bull; {{ f.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
                             </div>
                         </div>
+                        {% if missing_file_ids is defined and f.id in missing_file_ids %}
+                        <span class="badge bg-danger ms-1" title="{{ _('File not found on server storage') }}">
+                            <i class="bi bi-exclamation-triangle-fill me-1"></i>{{ _('Missing on disk') }}
+                        </span>
+                        {% endif %}
+                        
                         <div class="d-inline-flex gap-1">
                             <a href="{{ url_for('documents.view_file', file_id=f.id) }}" target="_blank" class="btn btn-sm btn-outline-info py-0 px-2" title="{{ _('View in New Tab') }}">
                                 <i class="bi bi-eye"></i>
@@ -220,6 +226,12 @@
                                 <div class="opacity-75" style="font-size: 0.72rem;">{{ f.human_size }} &bull; {{ f.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
                             </div>
                         </div>
+                        {% if missing_file_ids is defined and f.id in missing_file_ids %}
+                        <span class="badge bg-danger ms-1" title="{{ _('File not found on server storage') }}">
+                            <i class="bi bi-exclamation-triangle-fill me-1"></i>{{ _('Missing on disk') }}
+                        </span>
+                        {% endif %}
+                        
                         <div class="d-inline-flex gap-1">
                             <a href="{{ url_for('documents.download_file', file_id=f.id) }}" class="btn btn-sm btn-outline-success py-0 px-2" title="{{ _('Download Attachment') }}">
                                 <i class="bi bi-download"></i>
